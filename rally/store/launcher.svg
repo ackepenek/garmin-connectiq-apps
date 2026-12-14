@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="520" viewBox="0 0 520 520">
+  <defs>
+    <radialGradient id="ball" cx="38%" cy="32%" r="75%">
+      <stop offset="0" stop-color="#ECFFB0"/><stop offset="0.45" stop-color="#C8F560"/><stop offset="1" stop-color="#86B523"/>
+    </radialGradient>
+    <clipPath id="c"><circle cx="300" cy="260" r="180"/></clipPath>
+  </defs>
+  <circle cx="260" cy="260" r="258" fill="#000"/>
+  <!-- speed lines: three sports -->
+  <g stroke-width="30" stroke-linecap="round">
+    <path d="M40 190 H120" stroke="#5AA9FF"/>
+    <path d="M30 260 H100" stroke="#FFB23F"/>
+    <path d="M40 330 H120" stroke="#C8F560" stroke-opacity="0.8"/>
+  </g>
+  <circle cx="300" cy="260" r="180" fill="url(#ball)"/>
+  <g clip-path="url(#c)" fill="none" stroke="#000" stroke-width="26" stroke-linecap="round">
+    <path d="M176 110 Q300 260 176 410"/>
+    <path d="M424 110 Q300 260 424 410"/>
+  </g>
+</svg>
