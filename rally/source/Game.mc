@@ -33,6 +33,7 @@ class Game {
     // ---- scoring ----
 
     function point(side as Number) as Void {
+        dbg("game.point " + side);
         var ev = match.point(side);
         if (ev == 0) {
             return;
@@ -44,6 +45,7 @@ class Game {
     }
 
     function undo() as Void {
+        dbg("game.undo");
         if (match.undo()) {
             popSide = -1;
             showToast(Rez.Strings.Undone);
@@ -53,6 +55,7 @@ class Game {
     }
 
     function swapLast() as Void {
+        dbg("game.swapLast");
         var side = match.swapLast();
         if (side >= 0) {
             popSide = side;
@@ -122,6 +125,7 @@ class Game {
     // ---- recording ----
 
     hidden function startSession() as Void {
+        dbg("game.startSession");
         var subSport = Activity.SUB_SPORT_PADEL;
         var mainSport = Activity.SPORT_RACKET;
         var name = "Padel";
@@ -157,6 +161,9 @@ class Game {
         var text = match.scoreText();
         if (text.length() == 0) {
             text = "-";
+        } else if (text.length() > 31) {
+            // The FIT string field holds 32 bytes, one is the end byte.
+            text = text.substring(0, 31) as String;
         }
         (_fScore as FitContributor.Field).setData(text);
         (_fSetsUs as FitContributor.Field).setData(match.sa);
@@ -170,6 +177,7 @@ class Game {
     }
 
     function pause() as Void {
+        dbg("game.pause");
         if (isRecording()) {
             (_session as ActivityRecording.Session).stop();
             vibrate([[60, 150]]);
@@ -177,12 +185,14 @@ class Game {
     }
 
     function resume() as Void {
+        dbg("game.resume");
         if (_session != null && !isRecording()) {
             (_session as ActivityRecording.Session).start();
         }
     }
 
     function save() as Void {
+        dbg("game.save");
         if (_session != null) {
             var s = _session as ActivityRecording.Session;
             writeFields();
@@ -195,12 +205,14 @@ class Game {
     }
 
     function saveIfRecording() as Void {
+        dbg("game.saveIfRecording");
         if (_session != null) {
             save();
         }
     }
 
     function discard() as Void {
+        dbg("game.discard");
         if (_session != null) {
             var s = _session as ActivityRecording.Session;
             if (s.isRecording()) {

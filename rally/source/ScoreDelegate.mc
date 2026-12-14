@@ -1,10 +1,11 @@
 import Toybox.Lang;
+import Toybox.System;
 import Toybox.Timer;
 import Toybox.WatchUi;
 
 // Buttons:
 //   UP = us +1, DOWN = them +1
-//   BACK = undo, hold BACK = give the last point to the other side
+//   BACK = undo (pause menu when there is nothing to undo), hold BACK = give the last point to the other side
 //   START = pause menu (resume, save, discard)
 //   swipe left/right = Score / Match / Stats screens
 class ScoreDelegate extends WatchUi.BehaviorDelegate {
@@ -24,10 +25,11 @@ class ScoreDelegate extends WatchUi.BehaviorDelegate {
 
     function onKey(evt as WatchUi.KeyEvent) as Boolean {
         var key = evt.getKey();
-        if (key == WatchUi.KEY_UP) {
-            _game.point(US);
-        } else if (key == WatchUi.KEY_DOWN) {
-            _game.point(THEM);
+        dbg("onKey " + key);
+        if (key == WatchUi.KEY_UP || key == WatchUi.KEY_DOWN) {
+            // Not handled here: on the real watch UP/DOWN arrive as
+            // onPreviousPage/onNextPage. Returning false lets that happen.
+            return false;
         } else if (key == WatchUi.KEY_ENTER || key == WatchUi.KEY_START) {
             _game.pause();
             pushPauseMenu(_game);
@@ -35,18 +37,18 @@ class ScoreDelegate extends WatchUi.BehaviorDelegate {
         } else if (key == WatchUi.KEY_ESC || key == WatchUi.KEY_LAP) {
             // Handled in onKeyPressed / onKeyReleased.
             return true;
-        } else {
-            return false;
         }
-        _view.changed();
-        return true;
+        return false;
     }
 
     function onKeyPressed(evt as WatchUi.KeyEvent) as Boolean {
         var key = evt.getKey();
+        dbg("onKeyPressed " + key);
         if (key == WatchUi.KEY_ESC || key == WatchUi.KEY_LAP) {
             _backDown = true;
             _holdDone = false;
+            // A release can be lost (e.g. a menu opened while BACK was held).
+            _holdTimer.stop();
             _holdTimer.start(method(:onBackHeld), HOLD_MS, false);
             return true;
         }
@@ -55,11 +57,20 @@ class ScoreDelegate extends WatchUi.BehaviorDelegate {
 
     function onKeyReleased(evt as WatchUi.KeyEvent) as Boolean {
         var key = evt.getKey();
+        dbg("onKeyReleased " + key);
         if (key == WatchUi.KEY_ESC || key == WatchUi.KEY_LAP) {
             _holdTimer.stop();
             if (_backDown && !_holdDone) {
-                _game.undo();
-                _view.changed();
+                if (_game.match.canUndo()) {
+                    _game.undo();
+                    _view.changed();
+                } else {
+                    // Nothing to undo: BACK opens the pause menu, so the user can always leave.
+                    _backDown = false;
+                    _game.pause();
+                    pushPauseMenu(_game);
+                    return true;
+                }
             }
             _backDown = false;
             return true;
@@ -68,6 +79,7 @@ class ScoreDelegate extends WatchUi.BehaviorDelegate {
     }
 
     function onBackHeld() as Void {
+        dbg("onBackHeld");
         if (_backDown) {
             _holdDone = true;
             _game.swapLast();
@@ -76,23 +88,34 @@ class ScoreDelegate extends WatchUi.BehaviorDelegate {
     }
 
     function onBack() as Boolean {
+        dbg("onBack");
         return true;
     }
 
     function onMenu() as Boolean {
+        dbg("onMenu");
         return true;
     }
 
+    // DOWN button: point for them.
     function onNextPage() as Boolean {
+        dbg("onNextPage");
+        _game.point(THEM);
+        _view.changed();
         return true;
     }
 
+    // UP button: point for us.
     function onPreviousPage() as Boolean {
+        dbg("onPreviousPage");
+        _game.point(US);
+        _view.changed();
         return true;
     }
 
     function onSwipe(evt as WatchUi.SwipeEvent) as Boolean {
         var dir = evt.getDirection();
+        dbg("onSwipe " + dir);
         if (dir == WatchUi.SWIPE_LEFT) {
             _view.movePage(1);
         } else if (dir == WatchUi.SWIPE_RIGHT) {
@@ -102,6 +125,7 @@ class ScoreDelegate extends WatchUi.BehaviorDelegate {
     }
 
     function onTap(evt as WatchUi.ClickEvent) as Boolean {
+        dbg("onTap");
         return true;
     }
 }

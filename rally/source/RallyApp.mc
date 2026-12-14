@@ -8,10 +8,12 @@ class RallyApp extends Application.AppBase {
     var game as Game?;
 
     function initialize() {
+        dbg("app.init");
         AppBase.initialize();
     }
 
     function onStop(state as Dictionary?) as Void {
+        dbg("app.onStop");
         // App closed by the system while recording: keep the match.
         if (game != null) {
             (game as Game).saveIfRecording();
@@ -19,6 +21,7 @@ class RallyApp extends Application.AppBase {
     }
 
     function getInitialView() as [WatchUi.Views] or [WatchUi.Views, WatchUi.InputDelegates] {
+        dbg("app.getInitialView");
         return [buildSportMenu(), new SportMenuDelegate()];
     }
 }
@@ -113,6 +116,7 @@ class SportMenuDelegate extends WatchUi.Menu2InputDelegate {
     }
 
     function onSelect(item as WatchUi.MenuItem) as Void {
+        dbg("sportMenu.onSelect " + item.getId());
         var sport = (item as SportItem).sport;
         Application.Storage.setValue("lastSport", sport);
         var game = new Game(sport);
@@ -122,6 +126,7 @@ class SportMenuDelegate extends WatchUi.Menu2InputDelegate {
     }
 
     function onBack() as Void {
+        dbg("sportMenu.onBack");
         WatchUi.popView(WatchUi.SLIDE_RIGHT);
     }
 }
@@ -137,6 +142,7 @@ class PauseMenuDelegate extends WatchUi.Menu2InputDelegate {
     }
 
     function onSelect(item as WatchUi.MenuItem) as Void {
+        dbg("pauseMenu.onSelect " + item.getId());
         var id = item.getId();
         if (id == :resume) {
             onBack();
@@ -150,6 +156,7 @@ class PauseMenuDelegate extends WatchUi.Menu2InputDelegate {
     }
 
     function onBack() as Void {
+        dbg("pauseMenu.onBack");
         _game.resume();
         WatchUi.popView(WatchUi.SLIDE_DOWN);
     }
@@ -164,6 +171,7 @@ class DiscardDelegate extends WatchUi.ConfirmationDelegate {
     }
 
     function onResponse(response as WatchUi.Confirm) as Boolean {
+        dbg("discard.onResponse " + response);
         if (response == WatchUi.CONFIRM_YES) {
             _game.discard();
             System.exit();
@@ -178,4 +186,11 @@ function pushPauseMenu(game as Game) as Void {
     menu.addItem(new WatchUi.MenuItem(str(Rez.Strings.Save), game.match.scoreText(), :save, {}));
     menu.addItem(new WatchUi.MenuItem(str(Rez.Strings.Discard), null, :discard, {}));
     WatchUi.pushView(menu, new PauseMenuDelegate(game), WatchUi.SLIDE_UP);
+}
+
+// Debug log line: "hh:mm:ss <ms since boot> <msg>". Goes to GARMIN/APPS/LOGS/RALLY.TXT on the watch.
+function dbg(msg as String) as Void {
+    var t = System.getClockTime();
+    System.println(t.hour.format("%02d") + ":" + t.min.format("%02d") + ":" + t.sec.format("%02d") +
+        " " + System.getTimer() + " " + msg);
 }

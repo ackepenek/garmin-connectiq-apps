@@ -39,16 +39,24 @@ class ScoreView extends WatchUi.View {
     }
 
     function onShow() as Void {
+        dbg("ScoreView.onShow");
         _tick.start(method(:onTick), 1000, true);
     }
 
     function onHide() as Void {
+        dbg("ScoreView.onHide");
         _tick.stop();
         _anim.stop();
         _animOn = false;
     }
 
+    hidden var _ticks as Number = 0;
+
     function onTick() as Void {
+        _ticks += 1;
+        if (_ticks % 5 == 0) {
+            dbg("alive tick " + _ticks);
+        }
         WatchUi.requestUpdate();
     }
 
@@ -100,7 +108,7 @@ class ScoreView extends WatchUi.View {
             (_game.toastId != null && now < _game.toastUntil);
         if (busy && !_animOn) {
             _animOn = true;
-            _anim.start(method(:onAnim), 40, false);
+            _anim.start(method(:onAnim), 50, false);
         }
     }
 
