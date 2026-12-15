@@ -1,0 +1,102 @@
+# Push to main with items under "## Unreleased" in rally/CHANGELOG.md
+# -> new minor version, .iq build, changelog + tag commit, GitHub release, Connect IQ Store upload.
+# No items under "## Unreleased" -> nothing happens.
+name: release-rally
+on:
+  push:
+    branches: [main]
+    paths: ['rally/**']
+  workflow_dispatch:
+concurrency: release-rally
+permissions:
+  contents: write
+  issues: write
+env:
+  SDK_ZIP: connectiq-sdk-lin-9.3.1-2026-12-07-7ab200325.zip
+  CHANGELOG: rally/CHANGELOG.md
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+
+      - name: Next version
+        id: ver
+        run: |
+          awk '/^## Unreleased/{f=1;next} /^## /{f=0} f' "$CHANGELOG" | sed '/^[[:space:]]*$/d' > whatsnew.md
+          if [ ! -s whatsnew.md ]; then echo "Nothing under Unreleased, no release."; echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          last=$(grep -m1 -oE '^## [0-9]+\.[0-9]+\.[0-9]+' "$CHANGELOG" | cut -c4-)
+          IFS=. read -r ma mi pa <<< "${last:-0.0.0}"
+          v="$ma.$((mi+1)).0"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "Release $v"; cat whatsnew.md
+
+      - if: steps.ver.outputs.skip != 'true'
+        uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+
+      - if: steps.ver.outputs.skip != 'true'
+        uses: actions/cache@v4
+        with: { path: ~/sdk, key: '${{ env.SDK_ZIP }}' }
+
+      - name: SDK, device files, key
+        if: steps.ver.outputs.skip != 'true'
+        env:
+          DEV_PASS: ${{ secrets.CIQ_DEVICES_PASS }}
+          KEY_B64: ${{ secrets.CIQ_DEVELOPER_KEY }}
+        run: |
+          if [ ! -d ~/sdk ]; then
+            curl -sSLo sdk.zip "https://developer.garmin.com/downloads/connect-iq/sdks/$SDK_ZIP"
+            mkdir -p ~/sdk && unzip -q sdk.zip -d ~/sdk
+          fi
+          sdk=$(dirname "$(dirname "$(find ~/sdk -path '*/bin/monkeyc' | head -1)")")
+          echo "SDK=$sdk" >> "$GITHUB_ENV"
+          mkdir -p ~/.Garmin/ConnectIQ/Devices
+          gpg -d --batch --pinentry-mode loopback --passphrase "$DEV_PASS" ci/fr965-device.tar.gz.gpg \
+            | tar -xz -C ~/.Garmin/ConnectIQ/Devices
+          echo "$KEY_B64" | base64 -d > ~/developer_key.der
+
+      - name: Build .iq
+        if: steps.ver.outputs.skip != 'true'
+        run: make package APP=rally SDK="$SDK" KEY=~/developer_key.der VERSION=${{ steps.ver.outputs.version }}
+
+      - name: Changelog, commit, tag
+        if: steps.ver.outputs.skip != 'true'
+        run: |
+          v=${{ steps.ver.outputs.version }}
+          sed -i "0,/^## Unreleased/s//## Unreleased\n\n## $v/" "$CHANGELOG"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "release rally $v"
+          git tag "rally-v$v"
+          git push origin HEAD:main "rally-v$v"
+
+      - name: GitHub release
+        if: steps.ver.outputs.skip != 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: rally-v${{ steps.ver.outputs.version }}
+          name: Rally ${{ steps.ver.outputs.version }}
+          body_path: whatsnew.md
+          files: dist/rally-${{ steps.ver.outputs.version }}.iq
+
+      - name: Connect IQ Store upload
+        id: store
+        if: steps.ver.outputs.skip != 'true' && vars.CIQ_STORE_APP_ID != ''
+        continue-on-error: true
+        env:
+          GARMIN_USERNAME: ${{ secrets.GARMIN_USERNAME }}
+          GARMIN_PASSWORD: ${{ secrets.GARMIN_PASSWORD }}
+        run: |
+          v=${{ steps.ver.outputs.version }}
+          python3 tools/ciq_store.py --app-id "${{ vars.CIQ_STORE_APP_ID }}" \
+            --iq "dist/rally-$v.iq" --version "$v" --whats-new whatsnew.md
+
+      - name: Issue if the store upload failed
+        if: steps.store.outcome == 'failure'
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          v=${{ steps.ver.outputs.version }}
+          gh issue create --title "Upload Rally $v to the Connect IQ Store" --body \
+            "The automatic upload failed (see run ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}). Download rally-$v.iq from release rally-v$v and upload it in the Garmin developer dashboard."

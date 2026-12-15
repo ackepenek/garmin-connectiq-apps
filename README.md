@@ -116,8 +116,18 @@ make build APP=hayalet
 
 ## Versions
 - One tag per app release: `rally-v0.1.0`. `make package` takes the version from the tag.
-- Write changes in `<app>/CHANGELOG.md` before you tag.
-- Release: update CHANGELOG, commit, `git tag rally-v0.2.0`, `make package`, push with tags.
+- Release is automatic (`.github/workflows/release-rally.yml`). Add lines under `## Unreleased` in
+  `rally/CHANGELOG.md` and push to main. CI takes the next minor version, builds the `.iq`, moves the
+  lines under the new version, commits, tags `rally-vX.Y.0`, makes a GitHub release and uploads to the
+  Connect IQ Store (`tools/ciq_store.py`). No lines under `## Unreleased` means no release.
+  Run `make test` before you push: CI does not run the tests (they need the simulator).
+- If the store upload fails, CI opens an issue: upload the `.iq` from the release by hand.
+- One-time CI setup:
+  - `ci/fr965-device.tar.gz.gpg`: `tar -czf - -C ~/.Garmin/ConnectIQ/Devices fr965 | gpg -c -o ci/fr965-device.tar.gz.gpg`
+    (the device files come only from the SDK Manager, which needs a login).
+  - Secrets: `CIQ_DEVICES_PASS` (the gpg password), `CIQ_DEVELOPER_KEY` (`base64 -w0` of the key),
+    `GARMIN_USERNAME`, `GARMIN_PASSWORD` (account without two-step verification).
+  - Variable: `CIQ_STORE_APP_ID` (store app UUID from the dashboard URL). Not set means no store upload.
 
 ## License
 

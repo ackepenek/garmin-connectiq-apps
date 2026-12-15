@@ -1,0 +1,157 @@
+#!/usr/bin/env python3
+"""Upload a new .iq version of an app to the Connect IQ Store.
+
+Garmin has no public upload API. This script uses the same endpoints as the
+developer dashboard (idea taken from NxT-Solutions/Traceway, MIT license).
+It can break when Garmin changes the site. The account must sign in without
+two-step verification.
+
+Env: GARMIN_USERNAME, GARMIN_PASSWORD.
+Usage: ciq_store.py --app-id UUID --iq FILE --version X.Y.Z [--whats-new FILE]
+"""
+import argparse
+import http.cookiejar
+import json
+import os
+import re
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+import uuid
+
+API = "https://apps.garmin.com/api/ciq-developerservices"
+SERVICE = "https://apps.garmin.com/api/auth/login?returnTo=%2Fen-US%2Fdeveloper%2Fdashboard"
+SIGN_IN = ("https://sso.garmin.com/sso/signin?service=" + urllib.parse.quote(SERVICE, safe="")
+           + "&clientId=APPS_LIBRARY&embedWidget=true")
+UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
+
+
+class StoreError(Exception):
+    pass
+
+
+class Store:
+    def __init__(self):
+        self.jar = http.cookiejar.CookieJar()
+        self.opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.jar))
+
+    def call(self, method, url, ok=(200,), data=None, headers=None):
+        req = urllib.request.Request(url, data=data, method=method)
+        req.add_header("User-Agent", UA)
+        for k, v in (headers or {}).items():
+            req.add_header(k, v)
+        try:
+            with self.opener.open(req, timeout=120) as resp:
+                status, body = resp.status, resp.read()
+        except urllib.error.HTTPError as e:
+            status, body = e.code, e.read()
+        if status not in ok:
+            short = url.split("?")[0]
+            raise StoreError(f"{method} {short} -> HTTP {status}: {body[:300]!r}")
+        return body
+
+    def json_call(self, method, url, ok=(200,), data=None, headers=None):
+        body = self.call(method, url, ok, data, {"Accept": "application/json", **(headers or {})})
+        return json.loads(body) if body.strip() else {}
+
+    def login(self, user, password):
+        html = self.call("GET", SIGN_IN).decode("utf-8", "replace")
+        fields = dict(re.findall(r'<input[^>]*name="([^"]+)"[^>]*value="([^"]*)"', html))
+        fields.update(username=user, password=password, embed="true")
+        html = self.call("POST", SIGN_IN, data=urllib.parse.urlencode(fields).encode(),
+                         headers={"Content-Type": "application/x-www-form-urlencoded",
+                                  "Origin": "https://sso.garmin.com"}).decode("utf-8", "replace")
+        m = re.search(r"ticket=([A-Za-z0-9-]+)", html)
+        if not m:
+            st = re.search(r'var status\s*=\s*"([^"]*)"', html)
+            raise StoreError("sign-in failed (status: %s). Check the user, the password, "
+                             "and that two-step verification is off." % (st.group(1) if st else "unknown"))
+        self.call("GET", SERVICE + "&ticket=" + m.group(1), ok=(200, 302))
+        if not any("apps.garmin.com" in c.domain for c in self.jar):
+            raise StoreError("sign-in gave no apps.garmin.com session")
+
+    def developer_id(self, app_id):
+        data = self.json_call("GET", f"{API}/developers")
+        items = data if isinstance(data, list) else [data]
+        ids = []
+        for it in items:
+            if isinstance(it, dict):
+                ids += [str(it[k]) for k in ("id", "developerId") if it.get(k)]
+            elif isinstance(it, str):
+                ids.append(it)
+        for dev in ids:
+            body = self.call("GET", f"{API}/developers/{dev}/apps?locale=en-US")
+            if app_id.lower() in body.decode("utf-8", "replace").lower():
+                return dev
+        raise StoreError(f"app {app_id} not found under this account")
+
+
+def multipart(parts):
+    """parts: list of (name, filename or None, content type, bytes)."""
+    b = uuid.uuid4().hex
+    out = b""
+    for name, fname, ctype, data in parts:
+        disp = f'form-data; name="{name}"' + (f'; filename="{fname}"' if fname else "")
+        out += (f"--{b}\r\nContent-Disposition: {disp}\r\nContent-Type: {ctype}\r\n\r\n").encode()
+        out += data + b"\r\n"
+    out += f"--{b}--\r\n".encode()
+    return out, f"multipart/form-data; boundary={b}"
+
+
+def set_whats_new(store, dev, app_id, version, temp_id, text):
+    url = f"{API}/developers/{dev}/apps/{app_id}"
+    meta = store.json_call("GET", f"{url}/metadata?isShadowApp=false")
+    locs = meta.get("localizedAppModel") or []
+    en = [m for m in locs if any(isinstance(v, str) and re.fullmatch(r"en([-_].*)?", v, re.I)
+                                 for k, v in m.items() if "loc" in k.lower() or "lang" in k.lower())]
+    for m in en or locs:
+        m["appWhatsNew"] = text[:4000]
+    meta["tempFileId"] = temp_id
+    meta["externalAppVersion"] = version
+    body, ctype = multipart([("appMetadata", "blob", "application/json", json.dumps(meta).encode())])
+    store.json_call("PUT", url, ok=(200, 201, 204), data=body, headers={"Content-Type": ctype})
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--app-id", required=True, help="store app id (UUID from the dashboard URL)")
+    ap.add_argument("--iq", required=True)
+    ap.add_argument("--version", required=True)
+    ap.add_argument("--whats-new")
+    a = ap.parse_args()
+    if not re.fullmatch(r"\d+\.\d+\.\d+", a.version):
+        sys.exit("::error::version must be X.Y.Z")
+    user, pw = os.environ.get("GARMIN_USERNAME"), os.environ.get("GARMIN_PASSWORD")
+    if not user or not pw:
+        sys.exit("::error::GARMIN_USERNAME and GARMIN_PASSWORD are needed")
+    try:
+        store = Store()
+        store.login(user, pw)
+        dev = store.developer_id(a.app_id)
+        with open(a.iq, "rb") as f:
+            body, ctype = multipart([("appBinaryFile", os.path.basename(a.iq),
+                                      "application/octet-stream", f.read())])
+        q = urllib.parse.urlencode({"isNewAppVersion": "true", "appVersion": a.version, "appId": a.app_id})
+        res = store.json_call("POST", f"{API}/iqFiles/validate?{q}", data=body,
+                              headers={"Content-Type": ctype})
+        temp_id = res.get("tempFileId")
+        if not temp_id:
+            raise StoreError(f"validate gave no tempFileId: {str(res)[:300]}")
+        store.json_call("POST", f"{API}/developers/{dev}/apps/{a.app_id}/version?locale=en-US&juniorAppUpdate=false",
+                        ok=(200, 201, 204), data=json.dumps({"tempFileId": temp_id, "appVersion": a.version}).encode(),
+                        headers={"Content-Type": "application/json"})
+        print(f"uploaded {a.version}")
+        if a.whats_new:
+            try:
+                with open(a.whats_new, encoding="utf-8") as f:
+                    set_whats_new(store, dev, a.app_id, a.version, temp_id, f.read().strip())
+                print("what's new saved")
+            except (StoreError, ValueError, OSError) as e:
+                print(f"::warning::version uploaded, but what's new not saved: {e}")
+    except (StoreError, ValueError, OSError) as e:
+        sys.exit(f"::error::{e}")
+
+
+if __name__ == "__main__":
+    main()
