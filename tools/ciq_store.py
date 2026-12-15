@@ -7,7 +7,7 @@ It can break when Garmin changes the site. The account must sign in without
 two-step verification.
 
 Env: GARMIN_USERNAME, GARMIN_PASSWORD.
-Usage: ciq_store.py --app-id UUID --iq FILE --version X.Y.Z [--whats-new FILE]
+Usage: ciq_store.py --app-id UUID [--iq FILE --version X.Y.Z [--whats-new FILE]] [--screens DIR]
 """
 import argparse
 import http.cookiejar
@@ -116,12 +116,16 @@ def set_whats_new(store, dev, app_id, version, temp_id, text):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--app-id", required=True, help="store app id (UUID from the dashboard URL)")
-    ap.add_argument("--iq", required=True)
-    ap.add_argument("--version", required=True)
+    ap.add_argument("--iq", help="new version to upload (needs --version)")
+    ap.add_argument("--version")
     ap.add_argument("--whats-new")
+    ap.add_argument("--screens", help="folder of PNGs that replace the store screenshots")
+    ap.add_argument("--show", action="store_true", help="print the field names of the store listing (no values)")
     a = ap.parse_args()
-    if not re.fullmatch(r"\d+\.\d+\.\d+", a.version):
-        sys.exit("::error::version must be X.Y.Z")
+    if not a.iq and not a.screens and not a.show:
+        sys.exit("::error::give --iq, --screens or --show")
+    if a.iq and not re.fullmatch(r"\d+\.\d+\.\d+", a.version or ""):
+        sys.exit("::error::--iq needs --version X.Y.Z")
     user, pw = os.environ.get("GARMIN_USERNAME"), os.environ.get("GARMIN_PASSWORD")
     if not user or not pw:
         sys.exit("::error::GARMIN_USERNAME and GARMIN_PASSWORD are needed")
@@ -129,28 +133,77 @@ def main():
         store = Store()
         store.login(user, pw)
         dev = store.developer_id(a.app_id)
-        with open(a.iq, "rb") as f:
-            body, ctype = multipart([("appBinaryFile", os.path.basename(a.iq),
-                                      "application/octet-stream", f.read())])
-        q = urllib.parse.urlencode({"isNewAppVersion": "true", "appVersion": a.version, "appId": a.app_id})
-        res = store.json_call("POST", f"{API}/iqFiles/validate?{q}", data=body,
-                              headers={"Content-Type": ctype})
-        temp_id = res.get("tempFileId")
-        if not temp_id:
-            raise StoreError(f"validate gave no tempFileId: {str(res)[:300]}")
-        store.json_call("POST", f"{API}/developers/{dev}/apps/{a.app_id}/version?locale=en-US&juniorAppUpdate=false",
-                        ok=(200, 201, 204), data=json.dumps({"tempFileId": temp_id, "appVersion": a.version}).encode(),
-                        headers={"Content-Type": "application/json"})
-        print(f"uploaded {a.version}")
-        if a.whats_new:
-            try:
-                with open(a.whats_new, encoding="utf-8") as f:
-                    set_whats_new(store, dev, a.app_id, a.version, temp_id, f.read().strip())
-                print("what's new saved")
-            except (StoreError, ValueError, OSError) as e:
-                print(f"::warning::version uploaded, but what's new not saved: {e}")
+        if a.show:
+            meta = store.json_call("GET", f"{API}/developers/{dev}/apps/{a.app_id}/metadata?isShadowApp=false")
+            print(json.dumps(skeleton(meta), indent=1))
+        if a.iq:
+            upload_version(store, dev, a)
+        if a.screens:
+            replace_screenshots(store, dev, a.app_id, a.screens)
     except (StoreError, ValueError, OSError) as e:
         sys.exit(f"::error::{e}")
+
+
+def upload_version(store, dev, a):
+    with open(a.iq, "rb") as f:
+        body, ctype = multipart([("appBinaryFile", os.path.basename(a.iq),
+                                  "application/octet-stream", f.read())])
+    q = urllib.parse.urlencode({"isNewAppVersion": "true", "appVersion": a.version, "appId": a.app_id})
+    res = store.json_call("POST", f"{API}/iqFiles/validate?{q}", data=body,
+                          headers={"Content-Type": ctype})
+    temp_id = res.get("tempFileId")
+    if not temp_id:
+        raise StoreError(f"validate gave no tempFileId: {str(res)[:300]}")
+    store.json_call("POST", f"{API}/developers/{dev}/apps/{a.app_id}/version?locale=en-US&juniorAppUpdate=false",
+                    ok=(200, 201, 204), data=json.dumps({"tempFileId": temp_id, "appVersion": a.version}).encode(),
+                    headers={"Content-Type": "application/json"})
+    print(f"uploaded {a.version}")
+    if a.whats_new:
+        try:
+            with open(a.whats_new, encoding="utf-8") as f:
+                set_whats_new(store, dev, a.app_id, a.version, temp_id, f.read().strip())
+            print("what's new saved")
+        except (StoreError, ValueError, OSError) as e:
+            print(f"::warning::version uploaded, but what's new not saved: {e}")
+
+
+def skeleton(v):
+    """Shape of a JSON value without its data: keys, types, list sizes (CI logs may be public)."""
+    if isinstance(v, dict):
+        return {k: skeleton(x) for k, x in v.items()}
+    if isinstance(v, list):
+        return [f"{len(v)} items"] + ([skeleton(v[0])] if v else [])
+    return type(v).__name__
+
+
+def screenshot_ids(meta):
+    """Ids of the store screenshots, from any list under a key with 'screenshot' in its name."""
+    ids = []
+    for k, v in meta.items():
+        if "screenshot" in k.lower() and isinstance(v, list):
+            for s in v:
+                if isinstance(s, dict):
+                    sid = s.get("id") or s.get("screenshotId")
+                    if sid:
+                        ids.append(str(sid))
+    return ids
+
+
+def replace_screenshots(store, dev, app_id, folder):
+    """Upload the PNGs of folder in name order, then delete the screenshots that were there before."""
+    files = sorted(f for f in os.listdir(folder) if f.lower().endswith(".png"))
+    if not files:
+        raise StoreError(f"no PNG files in {folder}")
+    url = f"{API}/developers/{dev}/apps/{app_id}"
+    old = screenshot_ids(store.json_call("GET", f"{url}/metadata?isShadowApp=false"))
+    for i, name in enumerate(files):
+        with open(os.path.join(folder, name), "rb") as f:
+            body, ctype = multipart([("screenshotFile", name, "image/png", f.read())])
+        store.call("POST", f"{url}/screenshots?orderValue={i}&juniorAppUpdate=false", ok=(200, 201, 204),
+                   data=body, headers={"Content-Type": ctype, "Accept": "application/json"})
+    for sid in old:
+        store.call("DELETE", f"{url}/screenshots/{sid}?juniorAppUpdate=false", ok=(200, 202, 204))
+    print(f"screenshots: {len(files)} uploaded, {len(old)} old removed")
 
 
 if __name__ == "__main__":

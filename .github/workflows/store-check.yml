@@ -1,0 +1,12 @@
+# Manual run: sign in to the Connect IQ Store and print the field names of the Rally listing (no values).
+name: store-check
+on: workflow_dispatch
+jobs:
+  show:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GARMIN_USERNAME: ${{ secrets.GARMIN_USERNAME }}
+          GARMIN_PASSWORD: ${{ secrets.GARMIN_PASSWORD }}
+        run: python3 tools/ciq_store.py --app-id "${{ vars.CIQ_STORE_APP_ID }}" --show

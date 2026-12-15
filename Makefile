@@ -1,4 +1,4 @@
-# Connect IQ apps for Forerunner 965. Usage: make build|test|run|package [APP=rally]
+# Connect IQ apps for Forerunner 965. Usage: make build|test|run|package|screens [APP=rally]
 SDK    ?= $(HOME)/.Garmin/ConnectIQ/Sdks/connectiq-sdk-lin-9.3.1-2026-12-07-7ab200325
 KEY    ?= $(HOME)/.Garmin/developer_key.der
 DEVICE ?= fr965
@@ -9,7 +9,7 @@ VERSION := $(if $(VERSION),$(VERSION),dev)
 
 MC = $(SDK)/bin/monkeyc -f $(APP)/monkey.jungle -y $(KEY) -l 2
 
-.PHONY: build test run package clean
+.PHONY: build test run package clean screens
 build:
 	@mkdir -p $(APP)/bin
 	$(MC) -d $(DEVICE) -o $(APP)/bin/$(APP).prg -w
@@ -31,3 +31,9 @@ package:
 
 clean:
 	rm -rf */bin dist
+
+# Store screenshots: screens build + simulator on its own X display (close any open simulator first)
+screens:
+	@mkdir -p $(APP)/bin
+	$(SDK)/bin/monkeyc -f $(APP)/screens.jungle -y $(KEY) -l 2 -d $(DEVICE) -o $(APP)/bin/$(APP)-screens.prg -w
+	SDK=$(SDK) tools/screens.sh $(APP)/bin/$(APP)-screens.prg $(DEVICE) $(APP)/store/screens
