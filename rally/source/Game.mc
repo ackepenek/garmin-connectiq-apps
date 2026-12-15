@@ -28,6 +28,8 @@ class Game {
     var overlaySide as Number = US;
     var overlayEnds as Boolean = false;
     var overlayUntil as Number = 0;
+    // Win animations (game, set, match).
+    var fx as Fx;
     var lastPointAt as Number = 0;
 
     // False when the FIT recording could not start: the score still works.
@@ -41,6 +43,7 @@ class Game {
 
     function initialize(s as Number, r as Array<Number>?, firstServer as Number, savedLog as Array?, savedResults as Array?) {
         sport = s;
+        fx = new Fx(s);
         rules = cleanRules(s, r);
         match = new Match(s, rules, firstServer);
         if (savedLog != null) {
@@ -82,11 +85,15 @@ class Game {
         toastText = null;
         overlayEv = 0;
         var ends = match.changeEnds;
+        fx.stop();
         if ((match.isPadel() && ev == EV_GAME) || ev == EV_SET) {
             overlayEv = ev;
             overlaySide = side;
             overlayEnds = ends;
-            overlayUntil = now + (ev == EV_SET ? 2600 : 1700);
+            // The scene plays first, then the score card.
+            overlayUntil = now + fx.play(ev, side, now) + (ev == EV_SET ? 2400 : 1600);
+        } else if (ev == EV_MATCH) {
+            fx.play(ev, side, now);
         } else if (ends && ev == EV_POINT) {
             showToast(str(Rez.Strings.ChangeEnds), C_WHITE, 3500);
         } else if (match.interval) {
@@ -157,6 +164,7 @@ class Game {
     hidden function afterCorrection() as Void {
         popSide = -1;
         overlayEv = 0;
+        fx.stop();
         _haptics.play(VIBE_UNDO, null);
         if (match.dropped > 0) {
             showToast(match.dropped + " " + str(Rez.Strings.PointsDropped), C_WARN, 3000);
@@ -172,6 +180,7 @@ class Game {
         match = new Match(sport, rules, firstServer);
         popSide = -1;
         overlayEv = 0;
+        fx.stop();
         toastText = null;
         _haptics.play(VIBE_INFO, null);
         saved();

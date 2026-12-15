@@ -51,8 +51,21 @@ def radial(a, s, color):
             f'fill="{color}" dy="{r_dy}"><textPath href="#{pid}" startOffset="50%" text-anchor="middle">{s}</textPath></text>')
 
 
+def text_w(s, size):
+    """Width estimate of bold condensed text (wide caps, narrow lower case and dots)."""
+    w = 0.0
+    for ch in s:
+        if ch in " ·.,:":
+            w += 0.28
+        elif ch.isupper() or ch.isdigit():
+            w += 0.62
+        else:
+            w += 0.52
+    return w * size
+
+
 def pill(x, y, s, color, filled, w=None):
-    w = w or max(120, len(s) * 13 + 36)
+    w = w or max(120, round(text_w(s, 24)) + 44)
     px, py = P(x - w / 2, y - 23)
     if filled:
         box = f'<rect x="{px:.0f}" y="{py:.0f}" width="{w}" height="46" rx="23" fill="{color}"/>'

@@ -1,5 +1,19 @@
 # Rally changelog
 
+## 0.3.0
+- Win animations: a game or set win plays one of 10 scenes in random order (never the same twice in a row):
+  smash into the glass, back glass bounce (padel) / feather rain (badminton) / spike into sand (volleyball),
+  net cord, top-down rally, lob, three bounces, zoom and burst, comet around the bezel, racket spin, fireworks.
+- Won match: trophy with light rays, then confetti on the result screen.
+- Every point: a small ball flies from the button to the score, a ring shows where it lands.
+- Match point: the bezel glows in the color of the side that can win.
+- Score card slides in after the scene; "Change ends" shows during the scene too.
+- Opening scene: the ball of the last sport bounces, a racket hits it, RALLY pops in. Any key skips it.
+- Sport menu shows each sport's ball; the serve screen has a ball going between US and THEM.
+- Vector art only (no bitmaps): shaded padel ball, volleyball, shuttle, rackets, feathers, trophy.
+- Menu: "Animations" on / off (saved). Off: no scenes, no intro, no extra frames.
+- Scenes never block a key: a new point or undo stops them. Frames run only while something moves.
+
 ## 0.2.0
 - One activity, many matches: new match after a match, saved only on Save. Matches won / lost on screen and in FIT.
 - Padel options: golden point, star point, best of 1, super tiebreak to 10, score style 0-15-30-40.

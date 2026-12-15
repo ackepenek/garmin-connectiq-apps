@@ -117,4 +117,7 @@
     <string id="FitMatchesUs">Kazanılan maç</string>
     <string id="FitMatchesThem">Kaybedilen maç</string>
     <string id="FitNoUnit"> </string>
+    <string id="Animations">Animasyonlar</string>
+    <string id="On">Açık</string>
+    <string id="Off">Kapalı</string>
 </strings>

@@ -25,6 +25,9 @@ const C_HEART = 0xFF5A5F;
 const C_WARN = 0xFF6B6B;
 
 const POP_MS = 320;
+const FLY_MS = 360;      // a small ball flies from the button to the score
+const LAND_MS = 420;     // ring around the score after the ball lands
+const CARD_IN_MS = 380;  // the score card slides in after a scene
 const PAGES = 3;
 const PAGE_BACK_MS = 10000;   // other pages go back to the Score page after this time
 
@@ -141,11 +144,14 @@ class ScoreView extends WatchUi.View {
         }
         var accent = sportColor(_game.sport);
         var now = System.getTimer();
+        var fx = _game.fx;
         if (_page == 0) {
-            if (_game.match.over != 0) {
-                drawResult(dc, accent);
+            if (fx.active(now) && (_game.match.over != 0 || (_game.overlayEv != 0 && now < _game.overlayUntil))) {
+                drawScene(dc, now);
+            } else if (_game.match.over != 0) {
+                drawResult(dc, accent, now);
             } else if (_game.overlayEv != 0 && now < _game.overlayUntil) {
-                drawOverlay(dc);
+                drawOverlay(dc, now);
             } else {
                 drawScore(dc, accent);
             }
@@ -159,9 +165,16 @@ class ScoreView extends WatchUi.View {
     }
 
     hidden function scheduleAnim(now as Number) as Void {
-        var busy = (_game.popSide >= 0 && now - _game.popAt < POP_MS);
+        var busy = (_game.popSide >= 0 && now - _game.popAt < popDelay() + POP_MS + LAND_MS)
+            || _game.fx.busy(now)
+            || (_game.overlayEv != 0 && now < cardStart() + CARD_IN_MS);
         // Toast and overlay end on time, not only at the next 1 s tick.
-        var wait = 50;
+        var wait = FRAME_MS;
+        if (!busy && _page == 0 && matchPointSide() != -2) {
+            // The match point pulse is slow: fewer frames save battery.
+            busy = true;
+            wait = 100;
+        }
         if (!busy) {
             var ends = [] as Array<Number>;
             if (_game.toastText != null && now < _game.toastUntil) {
@@ -199,11 +212,37 @@ class ScoreView extends WatchUi.View {
 
     // ---- score page ----
 
+    // Side at match point: US, THEM, 2 for both, -2 for nobody (or animations off).
+    hidden function matchPointSide() as Number {
+        var m = _game.match;
+        if (m.over != 0 || !animEnabled()) {
+            return -2;
+        }
+        var up = m.peek(US) == EV_MATCH;
+        var down = m.peek(THEM) == EV_MATCH;
+        if (up && down) {
+            return 2;
+        }
+        return up ? US : (down ? THEM : -2);
+    }
+
+    // The number pop waits for the flying ball.
+    hidden function popDelay() as Number {
+        return animEnabled() ? FLY_MS : 0;
+    }
+
+    // When the score card starts: after the scene, if one played.
+    hidden function cardStart() as Number {
+        var fx = _game.fx;
+        return fx.scene >= 0 ? fx.at + fx.dur : _game.popAt;
+    }
+
     hidden function drawScore(dc as Graphics.Dc, accent as Number) as Void {
         var m = _game.match;
         var cx = dc.getWidth() / 2;
         var now = System.getTimer();
 
+        drawPulse(dc, now);
         drawHints(dc, true);
 
         // Header: sport, match number in this session, set.
@@ -212,18 +251,18 @@ class ScoreView extends WatchUi.View {
         var setName = _game.sport == SPORT_BADMINTON ? Rez.Strings.GameUp : Rez.Strings.SetUp;
         head += " · " + str(setName) + " " + m.setNumber();
         dc.setColor(accent, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, 54, Graphics.FONT_XTINY, head, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        drawFit(dc, cx, 54, Graphics.FONT_XTINY, head, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER, 0);
 
         // Second line: tiebreak rule, or finished sets, or the clock.
         if (m.isTiebreak()) {
             var tb = m.isSuperTiebreak() ? Rez.Strings.SuperTiebreak : Rez.Strings.Tiebreak;
             dc.setColor(C_WHITE, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, 86, Graphics.FONT_XTINY, str(tb), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            drawFit(dc, cx, 86, Graphics.FONT_XTINY, str(tb), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER, 0);
         } else {
             var hist = m.scoreText();
             dc.setColor(C_SOFT, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, 84, Graphics.FONT_TINY, hist.length() > 0 ? hist : clockText(),
-                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            drawFit(dc, cx, 84, Graphics.FONT_TINY, hist.length() > 0 ? hist : clockText(),
+                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER, 0);
         }
 
         // Toast, else the banner (match point, set point, deuce ...).
@@ -242,8 +281,18 @@ class ScoreView extends WatchUi.View {
         var sizeB = base;
         var colA = C_US;
         var colB = C_THEM;
-        var t = now - _game.popAt;
-        if (_game.popSide >= 0 && t < POP_MS) {
+        var t = now - _game.popAt - popDelay();
+        if (_game.popSide >= 0 && t >= 0 && t < POP_MS + LAND_MS) {
+            // Ring around the score where the ball landed.
+            var lk = t.toFloat() / (POP_MS + LAND_MS);
+            var ly = _game.popSide == US ? 200 : 322;
+            var lc = _game.popSide == US ? C_US : C_THEM;
+            dc.setColor(fade(lc, lk), Graphics.COLOR_TRANSPARENT);
+            dc.setPenWidth(3);
+            dc.drawEllipse(cx + 8, ly, toN(60 + 70 * easeOut(lk)), toN(36 + 30 * easeOut(lk)));
+            dc.setPenWidth(1);
+        }
+        if (_game.popSide >= 0 && t >= 0 && t < POP_MS) {
             var k = 1.0 - t.toFloat() / POP_MS;
             // Steps of 8 px, so only a few font sizes are created.
             var grow = ((base * 0.22 * k * k) / 8).toNumber() * 8;
@@ -257,6 +306,7 @@ class ScoreView extends WatchUi.View {
         }
         drawRow(dc, cx, 200, US, sizeA, colA);
         drawRow(dc, cx, 322, THEM, sizeB, colB);
+        drawFly(dc, cx, now);
 
         // Divider with the name of the small column.
         dc.setColor(C_LINE, Graphics.COLOR_TRANSPARENT);
@@ -331,49 +381,133 @@ class ScoreView extends WatchUi.View {
 
     // ---- game / set won card (does not block input) ----
 
-    hidden function drawOverlay(dc as Graphics.Dc) as Void {
+    // [title, us number, them number] of the game / set / match just won.
+    hidden function eventTitle() as Array {
+        var g = _game;
+        var m = g.match;
+        var side = m.over != 0 ? (m.over == 1 ? US : THEM) : g.overlaySide;
+        var who = str(side == US ? Rez.Strings.Us : Rez.Strings.Them);
+        if (m.over != 0) {
+            return [str(m.over == 1 ? Rez.Strings.YouWon : Rez.Strings.YouLost), m.sa, m.sb];
+        }
+        if (g.overlayEv == EV_SET && m.sets.size() > 0) {
+            var setName = g.sport == SPORT_BADMINTON ? Rez.Strings.GameUp : Rez.Strings.SetUp;
+            var last = m.sets[m.sets.size() - 1];
+            return [str(setName) + " " + m.sets.size() + " · " + who, last[0], last[1]];
+        }
+        return [str(Rez.Strings.GameUp) + " · " + who, m.ga, m.gb];
+    }
+
+    // A win scene: the animation, the title on top, the score at the bottom.
+    hidden function drawScene(dc as Graphics.Dc, now as Number) as Void {
+        var fx = _game.fx;
+        try {
+            fx.draw(dc, now);
+        } catch (e) {
+            dbg("fx draw failed");
+            fx.stop();
+        }
+        var cx = dc.getWidth() / 2;
+        var info = eventTitle();
+        var color = fx.side == US ? C_US : C_THEM;
+        var k = easeOut(seg(now - fx.at, 0, 300));
+        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+        drawFit(dc, cx, toN(84 - 20 * (1.0 - k)), numFont(36), info[0] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER, 0);
+        if (_game.match.over == 0 && _game.overlayEnds) {
+            // Change ends must be seen at once, not only after the scene.
+            pill(dc, cx, 132, str(Rez.Strings.ChangeEnds), C_WHITE, true);
+        }
+        var y = toN(388 + 20 * (1.0 - k));
+        dc.setColor(C_US, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx - 18, y, numFont(48), (info[1] as Number).toString(), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.setColor(C_CHROME, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx, y, numFont(34), "–", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.setColor(C_THEM, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx + 18, y, numFont(48), (info[2] as Number).toString(), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+    }
+
+    // Small ball from the pressed button to the score, with a tail.
+    hidden function drawFly(dc as Graphics.Dc, cx as Number, now as Number) as Void {
+        if (_game.popSide < 0 || !animEnabled()) {
+            return;
+        }
+        var t = now - _game.popAt;
+        if (t < 0 || t >= FLY_MS) {
+            return;
+        }
+        var side = _game.popSide;
+        var a = (side == US ? ANG_UP : ANG_DOWN) * PI_F / 180.0;
+        var x0 = cx + 196 * Math.cos(a);
+        var y0 = cx - 196 * Math.sin(a);
+        var x1 = cx + 8;
+        var y1 = side == US ? 200 : 322;
+        var col = side == US ? C_US : C_THEM;
+        for (var g = 4; g >= 0; g--) {
+            var k = easeInOut(clamp01((t - g * 22) / FLY_MS.toFloat()));
+            // Arc: up from the straight line.
+            var x = x0 + (x1 - x0) * k;
+            var y = y0 + (y1 - y0) * k - 70 * 4.0 * k * (1.0 - k);
+            if (g > 0) {
+                dc.setColor(fade(col, 0.3 + g * 0.15), Graphics.COLOR_TRANSPARENT);
+                dc.fillCircle(toN(x), toN(y), toN(9 - g * 1.4));
+            } else {
+                var nx = x0 + (x1 - x0) * clamp01(k + 0.05);
+                var ny = y0 + (y1 - y0) * clamp01(k + 0.05) - 70 * 4.0 * clamp01(k + 0.05) * (1.0 - clamp01(k + 0.05));
+                var ang = (nx == x && ny == y) ? 0.0 : Math.atan2(ny - y, nx - x).toFloat();
+                drawBall(dc, _game.sport, x, y, 11, (k * 9.0).toFloat(), ang);
+            }
+        }
+    }
+
+    // Match point: the bezel breathes in the color of the side that can win.
+    hidden function drawPulse(dc as Graphics.Dc, now as Number) as Void {
+        var side = matchPointSide();
+        if (side == -2) {
+            return;
+        }
+        var col = side == US ? C_US : (side == THEM ? C_THEM : C_WHITE);
+        var k = 0.5 + 0.5 * Math.sin(now / 1000.0 * 2.0 * PI_F * 0.9);
+        var cx = dc.getWidth() / 2;
+        dc.setColor(fade(col, (0.82 - 0.5 * k).toFloat()), Graphics.COLOR_TRANSPARENT);
+        // At the very edge, under the button arcs and away from the hint words.
+        dc.setPenWidth(toN(3 + 3 * k));
+        dc.drawCircle(cx, cx, cx - 3);
+        dc.setPenWidth(1);
+    }
+
+    hidden function drawOverlay(dc as Graphics.Dc, now as Number) as Void {
         var g = _game;
         var m = g.match;
         var cx = dc.getWidth() / 2;
         var side = g.overlaySide;
         var color = side == US ? C_US : C_THEM;
-        var who = str(side == US ? Rez.Strings.Us : Rez.Strings.Them);
 
-        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+        // Slides up and fades in after the scene.
+        var k = easeBack(seg(now - cardStart(), 0, CARD_IN_MS));
+        var dy = toN(60 * (1.0 - k));
+        var fk = 1.0 - seg(now - cardStart(), 0, CARD_IN_MS * 0.6);
+        var info = eventTitle();
+
+        dc.setColor(fade(color, fk), Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(3);
         // Inside the circle and away from the button arcs.
-        dc.drawRoundedRectangle(cx - 165, 122, 330, 228, 36);
+        dc.drawRoundedRectangle(cx - 165, 122 + dy, 330, 228, 36);
         dc.setPenWidth(1);
+        drawFit(dc, cx, 160 + dy, numFont(40), info[0] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER, 300);
 
-        var title = "";
-        var x = 0;
-        var y = 0;
-        if (g.overlayEv == EV_SET) {
-            var setName = g.sport == SPORT_BADMINTON ? Rez.Strings.GameUp : Rez.Strings.SetUp;
-            title = str(setName) + " " + m.sets.size() + " · " + who;
-            var last = m.sets[m.sets.size() - 1];
-            x = last[0];
-            y = last[1];
-        } else {
-            title = str(Rez.Strings.GameUp) + " · " + who;
-            x = m.ga;
-            y = m.gb;
-        }
-        dc.drawText(cx, 160, numFont(40), title, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-
-        dc.setColor(C_US, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx - 26, 238, numFont(96), x.toString(), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
-        dc.setColor(C_CHROME, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, 238, numFont(60), "–", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-        dc.setColor(C_THEM, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx + 26, 238, numFont(96), y.toString(), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.setColor(fade(C_US, fk), Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx - 26, 238 + dy, numFont(96), (info[1] as Number).toString(), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.setColor(fade(C_CHROME, fk), Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx, 238 + dy, numFont(60), "–", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.setColor(fade(C_THEM, fk), Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx + 26, 238 + dy, numFont(96), (info[2] as Number).toString(), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
 
         if (g.overlayEnds) {
-            pill(dc, cx, 316, str(Rez.Strings.ChangeEnds), C_WHITE, true);
+            pill(dc, cx, 316 + dy, str(Rez.Strings.ChangeEnds), C_WHITE, true);
         } else {
             var server = m.serve;
-            dc.setColor(server == US ? C_US : C_THEM, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, 316, Graphics.FONT_TINY,
+            dc.setColor(fade(server == US ? C_US : C_THEM, fk), Graphics.COLOR_TRANSPARENT);
+            dc.drawText(cx, 316 + dy, Graphics.FONT_TINY,
                 str(Rez.Strings.ServeNext) + " " + str(server == US ? Rez.Strings.Us : Rez.Strings.Them),
                 Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         }
@@ -382,19 +516,22 @@ class ScoreView extends WatchUi.View {
 
     // ---- match over ----
 
-    hidden function drawResult(dc as Graphics.Dc, accent as Number) as Void {
+    hidden function drawResult(dc as Graphics.Dc, accent as Number, now as Number) as Void {
         var g = _game;
         var m = g.match;
         var cx = dc.getWidth() / 2;
         var won = m.over == 1;
+        if (g.fx.confetti(now)) {
+            g.fx.drawConfetti(dc, now);
+        }
         drawHints(dc, false);
 
         dc.setColor(accent, Graphics.COLOR_TRANSPARENT);
         dc.drawText(cx, 52, Graphics.FONT_XTINY, _upper[g.sport] + " · " + str(Rez.Strings.MatchShort) + g.matchNumber(),
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(won ? C_US : C_THEM, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, 104, numFont(50), str(won ? Rez.Strings.YouWon : Rez.Strings.YouLost),
-            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        drawFit(dc, cx, 104, numFont(50), str(won ? Rez.Strings.YouWon : Rez.Strings.YouLost),
+            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER, 0);
 
         var text = "";
         for (var i = 0; i < m.sets.size(); i++) {
@@ -403,7 +540,7 @@ class ScoreView extends WatchUi.View {
             text += (i > 0 ? "  " : "") + (s[2] == SET_SUPER ? "[" + one + "]" : one);
         }
         dc.setColor(C_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, 168, numFont(m.sets.size() > 3 ? 40 : 52), text, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        drawFit(dc, cx, 168, numFont(m.sets.size() > 3 ? 40 : 52), text, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER, 0);
 
         drawBars(dc, cx, 246);
 
@@ -420,7 +557,7 @@ class ScoreView extends WatchUi.View {
 
         pill(dc, cx, 368, str(Rez.Strings.NextMatchHint), accent, true);
         dc.setColor(C_GRAY, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, 410, Graphics.FONT_XTINY, str(Rez.Strings.UndoHint), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        drawFit(dc, cx, 410, Graphics.FONT_XTINY, str(Rez.Strings.UndoHint), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER, 0);
     }
 
     // Who won each game (padel) or each of the last points (other sports).
@@ -451,8 +588,8 @@ class ScoreView extends WatchUi.View {
         var m = g.match;
         var cx = dc.getWidth() / 2;
         dc.setColor(accent, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, 64, Graphics.FONT_XTINY, str(Rez.Strings.MatchUp) + " " + g.matchNumber() + " · " + _upper[g.sport],
-            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        drawFit(dc, cx, 64, Graphics.FONT_XTINY, str(Rez.Strings.MatchUp) + " " + g.matchNumber() + " · " + _upper[g.sport],
+            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER, 0);
 
         var setName = str(g.sport == SPORT_BADMINTON ? Rez.Strings.GameWord : Rez.Strings.Set);
         var rows = [] as Array<Array>;
@@ -495,8 +632,8 @@ class ScoreView extends WatchUi.View {
             var r = g.results[n - 1];
             var res = r[0] as Number;
             dc.setColor(res == 1 ? C_US : (res == 2 ? C_THEM : C_GRAY), Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, 366, Graphics.FONT_XTINY, str(Rez.Strings.LastMatch) + " " + (r[1] as String),
-                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            drawFit(dc, cx, 366, Graphics.FONT_XTINY, str(Rez.Strings.LastMatch) + " " + (r[1] as String),
+                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER, 0);
         }
     }
 
@@ -589,15 +726,15 @@ class ScoreView extends WatchUi.View {
     // Filled pill: color background, black text. Outline pill: color border and text.
     hidden function pill(dc as Graphics.Dc, cx as Number, y as Number, text as String, color as Number, filled as Boolean) as Void {
         // At most 300 px wide: the MENU hint of the START button is just right of it.
-        var font = numFont(30);
-        var w = dc.getTextWidthInPixels(text, font) + 36;
-        if (w > 300) {
-            font = numFont(24);
-            w = dc.getTextWidthInPixels(text, font) + 30;
+        // The text gets a smaller font, then "…", but never leaves the pill or the screen.
+        var room = rowWidth(y - 23 > SY ? y + 23 : y - 23, 40);
+        if (room > 300) {
+            room = 300;
         }
-        if (w > 300) {
-            w = 300;
-        }
+        var ft = fitText(dc, text, numFont(30), room - 32, 16);
+        var font = ft[0] as Graphics.FontType;
+        text = ft[1] as String;
+        var w = dc.getTextWidthInPixels(text, font) + 32;
         var h = 46;
         if (filled) {
             dc.setColor(color, Graphics.COLOR_TRANSPARENT);

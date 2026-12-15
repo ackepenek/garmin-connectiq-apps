@@ -1,7 +1,9 @@
 import Toybox.Application;
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.Math;
 import Toybox.System;
+import Toybox.Timer;
 import Toybox.WatchUi;
 
 // View flow (only one or two views on the stack, so BACK can never get lost):
@@ -29,6 +31,10 @@ class RallyApp extends Application.AppBase {
 
     function getInitialView() as [WatchUi.Views] or [WatchUi.Views, WatchUi.InputDelegates] {
         dbg("app.getInitialView");
+        if (animEnabled()) {
+            var intro = new IntroView(lastSport());
+            return [intro, new IntroDelegate(intro)];
+        }
         return [buildSportMenu(), new SportMenuDelegate()];
     }
 }
@@ -184,7 +190,7 @@ class ContinueItem extends WatchUi.CustomMenuItem {
             dc.setColor(color, Graphics.COLOR_TRANSPARENT);
         }
         dc.drawText(cx, h / 2 - 16, Graphics.FONT_SMALL, str(Rez.Strings.Continue), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-        dc.drawText(cx, h / 2 + 20, Graphics.FONT_XTINY, _text, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        drawFit(dc, cx, h / 2 + 20, Graphics.FONT_XTINY, _text, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER, 300);
     }
 }
 
@@ -209,12 +215,13 @@ class SportItem extends WatchUi.CustomMenuItem {
             dc.setColor(color, Graphics.COLOR_TRANSPARENT);
             dc.fillRoundedRectangle(cx - 170, 6, 340, h - 12, 24);
             dc.setColor(C_INK, Graphics.COLOR_TRANSPARENT);
-            dc.fillCircle(x + 14, h / 2, 9);
+            dc.fillCircle(x + 14, h / 2, 17);
+            drawBall(dc, sport, x + 14, h / 2, 14, 0.5, -0.7);
+            dc.setColor(C_INK, Graphics.COLOR_TRANSPARENT);
             dc.drawText(x + 40, h / 2 - 16, Graphics.FONT_MEDIUM, str(names[sport]), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
-            dc.drawText(x + 40, h / 2 + 20, Graphics.FONT_XTINY, rulesSummary(sport, savedRules(sport)), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+            drawFit(dc, x + 40, h / 2 + 20, Graphics.FONT_XTINY, rulesSummary(sport, savedRules(sport)), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER, 254);
         } else {
-            dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-            dc.fillCircle(x + 14, h / 2, 9);
+            drawBall(dc, sport, x + 14, h / 2, 11, 0.5, -0.7);
             dc.setColor(C_SOFT, Graphics.COLOR_TRANSPARENT);
             dc.drawText(x + 40, h / 2, Graphics.FONT_SMALL, str(names[sport]), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
         }
@@ -386,11 +393,41 @@ class SetupDelegate extends WatchUi.Menu2InputDelegate {
 class ServeView extends WatchUi.View {
     hidden var _sport as Number;
     hidden var _game as Game?;
+    hidden var _timer as Timer.Timer?;
+    hidden var _start as Number = 0;
 
     function initialize(sport as Number, game as Game?) {
         View.initialize();
         _sport = sport;
         _game = game;
+    }
+
+    // A small ball goes back and forth between the two choices (only while this screen shows).
+    function onShow() as Void {
+        _start = System.getTimer();
+        if (!animEnabled()) {
+            return;
+        }
+        try {
+            _timer = new Timer.Timer();
+            (_timer as Timer.Timer).start(method(:onFrame), FRAME_MS, true);
+        } catch (e) {
+            dbg("serve timer failed");
+        }
+    }
+
+    function onHide() as Void {
+        try {
+            if (_timer != null) {
+                (_timer as Timer.Timer).stop();
+            }
+        } catch (e) {
+            dbg("serve timer stop failed");
+        }
+    }
+
+    function onFrame() as Void {
+        WatchUi.requestUpdate();
     }
 
     function onUpdate(dc as Graphics.Dc) as Void {
@@ -421,7 +458,7 @@ class ServeView extends WatchUi.View {
         dc.setColor(sportColor(_sport), Graphics.COLOR_TRANSPARENT);
         dc.drawText(cx, 60, Graphics.FONT_XTINY, head, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(C_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, 112, Graphics.FONT_SMALL, str(Rez.Strings.WhoServes), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        drawFit(dc, cx, 112, Graphics.FONT_SMALL, str(Rez.Strings.WhoServes), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER, 0);
 
         // Arcs next to the UP and DOWN buttons, rows at the same height.
         if (dc has :drawArc) {
@@ -432,10 +469,24 @@ class ServeView extends WatchUi.View {
             dc.drawArc(cx, cy, cx - 5, Graphics.ARC_COUNTER_CLOCKWISE, ANG_DOWN - 11, ANG_DOWN + 11);
             dc.setPenWidth(1);
         }
-        drawChoice(dc, cx, 206, C_US, str(Rez.Strings.Us));
-        drawChoice(dc, cx, 316, C_THEM, str(Rez.Strings.Them));
+        // Ball position: 0 = at the US box, 1 = at the THEM box.
+        var ph = ((System.getTimer() - _start) % 1400) / 1400.0;
+        var v = ph < 0.5 ? easeInOut(ph * 2.0) : easeInOut(2.0 - ph * 2.0);
+        var on = animEnabled();
+        drawChoice(dc, cx, 206, on ? mix(C_US, C_WHITE, 0.45 * (1.0 - seg(v, 0.0, 0.25))) : C_US, str(Rez.Strings.Us));
+        drawChoice(dc, cx, 316, on ? mix(C_THEM, C_WHITE, 0.45 * seg(v, 0.75, 1.0)) : C_THEM, str(Rez.Strings.Them));
+        if (on) {
+            var bx = cx + 104 + 18 * Math.sin(v * PI_F);
+            var by = 206 + 110 * v;
+            for (var g = 3; g >= 1; g--) {
+                var vg = clamp01(v + (ph < 0.5 ? -g : g) * 0.05);
+                dc.setColor(fade(C_SOFT, 0.45 + g * 0.15), Graphics.COLOR_TRANSPARENT);
+                dc.fillCircle(toN(cx + 104 + 18 * Math.sin(vg * PI_F)), toN(206 + 110 * vg), 7 - g);
+            }
+            drawBall(dc, _sport, bx, by, 11, ph * 12.0, ph < 0.5 ? PI_F / 2 : -PI_F / 2);
+        }
         dc.setColor(C_GRAY, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, 400, Graphics.FONT_XTINY, str(Rez.Strings.ServeHint), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        drawFit(dc, cx, 400, Graphics.FONT_XTINY, str(Rez.Strings.ServeHint), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER, 0);
     }
 
     hidden function drawChoice(dc as Graphics.Dc, cx as Number, y as Number, color as Number, text as String) as Void {
@@ -544,6 +595,8 @@ function pushPauseMenu(game as Game, view as ScoreView) as Void {
         menu.addItem(new WatchUi.MenuItem(str(Rez.Strings.NewMatch), rulesSummary(game.sport, game.rules), :new, {}));
         menu.addItem(new WatchUi.MenuItem(str(Rez.Strings.Save), saveSub, :save, {}));
     }
+    menu.addItem(new WatchUi.ToggleMenuItem(str(Rez.Strings.Animations),
+        { :enabled => str(Rez.Strings.On), :disabled => str(Rez.Strings.Off) }, :anim, animEnabled(), {}));
     menu.addItem(new WatchUi.MenuItem(str(Rez.Strings.Discard), null, :discard, {}));
     WatchUi.pushView(menu, new PauseMenuDelegate(game, view), WatchUi.SLIDE_UP);
 }
@@ -582,6 +635,11 @@ class PauseMenuDelegate extends WatchUi.Menu2InputDelegate {
             } else if (id == :save) {
                 _game.save();
                 System.exit();
+            } else if (id == :anim) {
+                setAnimEnabled((item as WatchUi.ToggleMenuItem).isEnabled());
+                if (!animEnabled()) {
+                    _game.fx.stop();
+                }
             } else if (id == :discard) {
                 WatchUi.pushView(new WatchUi.Confirmation(str(Rez.Strings.DiscardAsk)),
                     new DiscardDelegate(_game), WatchUi.SLIDE_UP);

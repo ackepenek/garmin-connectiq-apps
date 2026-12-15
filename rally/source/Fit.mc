@@ -1,0 +1,78 @@
+import Toybox.Graphics;
+import Toybox.Lang;
+import Toybox.Math;
+
+// Text that always fits: the screen is round, so the free width depends on the height.
+
+const ELLIPSIS = "…";
+
+var gFitFonts as Dictionary<Number, Graphics.VectorFont> = {} as Dictionary<Number, Graphics.VectorFont>;
+
+// Free width of the round screen at height y, minus a margin (bezel, button arcs).
+function rowWidth(y as Number, margin as Number) as Number {
+    var d = y - SY;
+    var r2 = SX * SX - d * d;
+    if (r2 <= 0) {
+        return 0;
+    }
+    return toN(2 * Math.sqrt(r2)) - margin;
+}
+
+function fitVector(size as Number) as Graphics.VectorFont? {
+    var f = gFitFonts.get(size);
+    if (f != null) {
+        return f;
+    }
+    if (!(Graphics has :getVectorFont)) {
+        return null;
+    }
+    try {
+        var v = Graphics.getVectorFont({ :face => ["RobotoCondensedBold", "RobotoRegular"], :size => size });
+        if (v != null) {
+            if (gFitFonts.size() > 16) {
+                gFitFonts = {} as Dictionary<Number, Graphics.VectorFont>;
+            }
+            gFitFonts.put(size, v);
+        }
+        return v;
+    } catch (e) {
+        return null;
+    }
+}
+
+// [font, text]: the given font if the text fits in maxW, else a smaller condensed font
+// (down to minSize), else the text cut with "…".
+function fitText(dc as Graphics.Dc, text as String, font as Graphics.FontType, maxW as Number, minSize as Number) as Array {
+    if (dc.getTextWidthInPixels(text, font) <= maxW) {
+        return [font, text];
+    }
+    var size = (Graphics.getFontHeight(font) * 0.8).toNumber();
+    var best = font;
+    while (size > minSize) {
+        size -= 2;
+        var v = fitVector(size);
+        if (v == null) {
+            break;
+        }
+        best = v;
+        if (dc.getTextWidthInPixels(text, v) <= maxW) {
+            return [v, text];
+        }
+    }
+    var t = text;
+    while (t.length() > 1 && dc.getTextWidthInPixels(t + ELLIPSIS, best) > maxW) {
+        t = t.substring(0, t.length() - 1) as String;
+    }
+    return [best, t + ELLIPSIS];
+}
+
+// drawText that never runs past the round edge (or past maxW when it is smaller).
+function drawFit(dc as Graphics.Dc, x as Number, y as Number, font as Graphics.FontType, text as String,
+        justify as Number, maxW as Number) as Void {
+    var w = rowWidth(y, 44);
+    if (maxW > 0 && maxW < w) {
+        w = maxW;
+    }
+    var ft = fitText(dc, text, font, w, 16);
+    dc.drawText(x, y, ft[0] as Graphics.FontType, ft[1] as String, justify);
+}

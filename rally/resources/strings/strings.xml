@@ -117,4 +117,7 @@
     <string id="FitMatchesUs">Matches won</string>
     <string id="FitMatchesThem">Matches lost</string>
     <string id="FitNoUnit"> </string>
+    <string id="Animations">Animations</string>
+    <string id="On">On</string>
+    <string id="Off">Off</string>
 </strings>

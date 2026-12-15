@@ -46,6 +46,6 @@
 <text x="298" y="357" font-family="Roboto Condensed, Arial Narrow, Helvetica, sans-serif" font-size="50" font-weight="bold" fill="#56B4E9" text-anchor="end" dominant-baseline="central">3</text>
 <text x="320" y="357" font-family="Roboto Condensed, Arial Narrow, Helvetica, sans-serif" font-size="34" font-weight="bold" fill="#5A606A" text-anchor="middle" dominant-baseline="central">–</text>
 <text x="342" y="357" font-family="Roboto Condensed, Arial Narrow, Helvetica, sans-serif" font-size="50" font-weight="bold" fill="#E69F00" text-anchor="start" dominant-baseline="central">1</text>
-<rect x="192" y="388" width="257" height="46" rx="23" fill="#C8F560"/><text x="320" y="411" font-family="Roboto Condensed, Arial Narrow, Helvetica, sans-serif" font-size="24" font-weight="bold" fill="#000000" text-anchor="middle" dominant-baseline="central">START · new match</text>
+<rect x="198" y="388" width="245" height="46" rx="23" fill="#C8F560"/><text x="320" y="411" font-family="Roboto Condensed, Arial Narrow, Helvetica, sans-serif" font-size="24" font-weight="bold" fill="#000000" text-anchor="middle" dominant-baseline="central">START · new match</text>
 <text x="320" y="453" font-family="Roboto Condensed, Arial Narrow, Helvetica, sans-serif" font-size="16" font-weight="normal" fill="#8A919C" text-anchor="middle" dominant-baseline="central">BACK · undo</text>
 </svg>
