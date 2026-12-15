@@ -5,6 +5,9 @@
   (score rows, button arcs, serve picker and the win scenes all follow).
 - Court page: the court of the sport from above, who serves, from which side, and the target box.
   The serve plays again and again. Padel shows all four players and the glass; golden point says the receivers pick.
+- Court page redesign: the server's own box has a moving dashed edge and an "S" badge, a thick arrow
+  draws in from the server to the target box, partners and the receiver are faint marks.
+  Each serve the view moves in a little toward the target box, and the box flashes when the ball lands.
 - Momentum page: lead after every point, marks at game and set ends, share of points won.
 - Stats page: heart rate with a beating heart, kcal, match time, time per point, longest run, padel breaks.
 - Three new win scenes: duel on a top-down court, slow motion hit (feathers float in badminton,

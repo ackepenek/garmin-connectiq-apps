@@ -5,17 +5,25 @@ import Toybox.Math;
 // Extra pages of the score screen: Court (who serves, from where, to which box) and Momentum.
 // Us at the bottom (near side), them at the top: the same as the score rows and the buttons.
 
-const PAGE_IN_MS = 900;        // entry animation of a page
+const PAGE_IN_MS = 1500;       // entry animation of the court page, then the serve loop starts
 const SERVE_LOOP_MS = 2800;    // one serve on the Court page, then again
 
 // ---- court page ----
 
+// The serve, made clear: the server's own box with a moving dashed edge and an "S" badge, a thick arrow
+// that draws in from the server to the target box, partners as faint marks. Each serve the camera moves
+// in a little toward the target box, and the box glows when the ball lands.
 class CourtPage {
     hidden var _sport as Number;
     hidden var _w as Number;
+    hidden var _z as Float = 1.0;      // camera zoom, 1 = none
+    hidden var _fx as Float = 0.0;     // camera focus
+    hidden var _fy as Float = 0.0;
     hidden const TOP = 89;
     hidden const BOT = 365;
     hidden const NET = 227;
+    // Sideways bend of the serve path, px.
+    hidden const BEND = 34;
 
     function initialize(sport as Number) {
         _sport = sport;
@@ -37,6 +45,53 @@ class CourtPage {
         return _sport == SPORT_VOLLEY ? 0x6E5630 : 0x1D3E78;
     }
 
+    // ---- camera: court px to screen px ----
+
+    hidden function cx(v as Numeric) as Number {
+        return toN(_fx + (v - _fx) * _z);
+    }
+
+    hidden function cy(v as Numeric) as Number {
+        return toN(_fy + (v - _fy) * _z);
+    }
+
+    hidden function cl(v as Numeric) as Number {
+        return toN(v * _z);
+    }
+
+    hidden function line(dc as Graphics.Dc, ax as Numeric, ay as Numeric, bx as Numeric, by as Numeric) as Void {
+        dc.drawLine(cx(ax), cy(ay), cx(bx), cy(by));
+    }
+
+    hidden function rect(dc as Graphics.Dc, x0 as Numeric, y0 as Numeric, x1 as Numeric, y1 as Numeric, fill as Boolean) as Void {
+        var a = cx(x0);
+        var b = cy(y0);
+        if (fill) {
+            dc.fillRectangle(a, b, cx(x1) - a, cy(y1) - b);
+        } else {
+            dc.drawRectangle(a, b, cx(x1) - a, cy(y1) - b);
+        }
+    }
+
+    // Dashed straight line; ph moves the dashes along it (marching edge).
+    hidden function dash(dc as Graphics.Dc, ax as Numeric, ay as Numeric, bx as Numeric, by as Numeric, ph as Number) as Void {
+        var len = absF(bx - ax) + absF(by - ay);
+        if (len <= 0) {
+            return;
+        }
+        var dx = (bx - ax) / len.toFloat();
+        var dy = (by - ay) / len.toFloat();
+        for (var t = -(ph % 11); t < len; t += 11) {
+            var t0 = t < 0 ? 0 : t;
+            var t1 = t + 6 > len ? len : t + 6;
+            if (t1 > t0) {
+                line(dc, ax + dx * t0, ay + dy * t0, ax + dx * t1, ay + dy * t1);
+            }
+        }
+    }
+
+    // ---- court ----
+
     // g: 1 = hidden, 0 = full color.
     hidden function lines(dc as Graphics.Dc, g as Float) as Void {
         var x0 = SX - _w / 2;
@@ -44,20 +99,20 @@ class CourtPage {
         var s = svc();
         dc.setColor(fade(C_WHITE, 0.15 + 0.85 * g), Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(2);
-        dc.drawRectangle(x0, TOP, _w, BOT - TOP);
-        dc.drawLine(x0, NET - s, x1, NET - s);
-        dc.drawLine(x0, NET + s, x1, NET + s);
+        rect(dc, x0, TOP, x1, BOT, false);
+        line(dc, x0, NET - s, x1, NET - s);
+        line(dc, x0, NET + s, x1, NET + s);
         if (_sport == SPORT_PADEL) {
-            dc.drawLine(SX, NET - s, SX, NET + s);
+            line(dc, SX, NET - s, SX, NET + s);
         } else if (_sport == SPORT_BADMINTON) {
             // Center lines from the short service lines to the back, doubles long service lines, singles side lines.
-            dc.drawLine(SX, TOP, SX, NET - s);
-            dc.drawLine(SX, NET + s, SX, BOT);
-            dc.drawLine(x0, TOP + 16, x1, TOP + 16);
-            dc.drawLine(x0, BOT - 16, x1, BOT - 16);
+            line(dc, SX, TOP, SX, NET - s);
+            line(dc, SX, NET + s, SX, BOT);
+            line(dc, x0, TOP + 16, x1, TOP + 16);
+            line(dc, x0, BOT - 16, x1, BOT - 16);
             dc.setPenWidth(1);
-            dc.drawLine(x0 + 10, TOP, x0 + 10, BOT);
-            dc.drawLine(x1 - 10, TOP, x1 - 10, BOT);
+            line(dc, x0 + 10, TOP, x0 + 10, BOT);
+            line(dc, x1 - 10, TOP, x1 - 10, BOT);
         }
         dc.setPenWidth(1);
     }
@@ -69,64 +124,178 @@ class CourtPage {
         }
         var x0 = SX - _w / 2 - 6;
         var x1 = SX + _w / 2 + 6;
-        var glass = fade(0x8FB8D8, 0.2 + 0.8 * g);
-        dc.setColor(glass, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(fade(0x8FB8D8, 0.2 + 0.8 * g), Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(4);
-        dc.drawLine(x0, TOP - 6, x1, TOP - 6);
-        dc.drawLine(x0, BOT + 6, x1, BOT + 6);
-        dc.drawLine(x0, TOP - 6, x0, TOP + 58);
-        dc.drawLine(x1, TOP - 6, x1, TOP + 58);
-        dc.drawLine(x0, BOT + 6, x0, BOT - 58);
-        dc.drawLine(x1, BOT + 6, x1, BOT - 58);
+        line(dc, x0, TOP - 6, x1, TOP - 6);
+        line(dc, x0, BOT + 6, x1, BOT + 6);
+        line(dc, x0, TOP - 6, x0, TOP + 58);
+        line(dc, x1, TOP - 6, x1, TOP + 58);
+        line(dc, x0, BOT + 6, x0, BOT - 58);
+        line(dc, x1, BOT + 6, x1, BOT - 58);
         dc.setPenWidth(1);
         dc.setColor(fade(C_CHROME, 0.2 + 0.8 * g), Graphics.COLOR_TRANSPARENT);
         for (var y = TOP + 66; y < BOT - 62; y += 8) {
-            dc.drawLine(x0, y, x0, y + 3);
-            dc.drawLine(x1, y, x1, y + 3);
+            line(dc, x0, y, x0, y + 3);
+            line(dc, x1, y, x1, y + 3);
         }
     }
 
+    // Net with a shadow and square posts.
     hidden function net(dc as Graphics.Dc, g as Float) as Void {
         var x0 = SX - _w / 2 - 12;
         var x1 = SX + _w / 2 + 12;
         dc.setColor(fade(0x000000, 0.5 + 0.5 * g), Graphics.COLOR_TRANSPARENT);
-        dc.fillRectangle(x0, NET + 2, x1 - x0, 4);
+        rect(dc, x0, NET + 2, x1, NET + 6, true);
         dc.setColor(fade(C_WHITE, g), Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(4);
-        dc.drawLine(x0, NET, x1, NET);
+        line(dc, x0, NET, x1, NET);
         dc.setPenWidth(1);
         dc.setColor(fade(C_SOFT, g), Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(x0, NET, 5);
-        dc.fillCircle(x1, NET, 5);
+        dc.fillRectangle(cx(x0) - 3, cy(NET) - 5, 6, 10);
+        dc.fillRectangle(cx(x1) - 3, cy(NET) - 5, 6, 10);
     }
 
-    // A player from above: soft shadow, body in the side color, a white ring, the racket toward the net.
-    hidden function player(dc as Graphics.Dc, x as Numeric, y as Numeric, side as Number, s as Float, glow as Float) as Void {
+    // ---- people ----
+
+    // The server from above: soft shadow, body in the side color, a white ring,
+    // the racket toward the net on the outer side (sgn), away from the "S" badge.
+    hidden function player(dc as Graphics.Dc, x as Numeric, y as Numeric, side as Number, s as Float, sgn as Number) as Void {
         if (s <= 0.0) {
             return;
         }
         var col = side == US ? C_US : C_THEM;
-        var r = 11 * s;
-        if (glow > 0.0) {
-            // Halo of the server: breathes slowly.
-            dc.setColor(mix(col, C_BG, 0.55 + 0.25 * (1.0 - glow)), Graphics.COLOR_TRANSPARENT);
-            dc.fillCircle(toN(x), toN(y), toN(r + 6 + 6 * glow));
-        }
+        var r = 11 * s * _z;
+        var px = cx(x);
+        var py = cy(y);
         if (_sport != SPORT_VOLLEY) {
-            var phi = side == US ? -0.95 : 0.95;
-            var hx = x + 21 * s * Math.cos(phi);
-            var hy = y + 21 * s * Math.sin(phi);
-            drawRacket(dc, _sport, hx, hy, (0.42 * s).toFloat(), (phi + PI_F / 2).toFloat(), C_SOFT);
+            var phi = Math.atan2(side == US ? -0.81 : 0.81, sgn * 0.58);
+            drawRacket(dc, _sport, px + 21 * s * _z * Math.cos(phi), py + 21 * s * _z * Math.sin(phi),
+                (0.42 * s * _z).toFloat(), (phi + PI_F / 2).toFloat(), C_SOFT);
         }
         dc.setColor(0x000000, Graphics.COLOR_TRANSPARENT);
-        dc.fillEllipse(toN(x), toN(y + r * 0.9), toN(r), toN(r * 0.4));
+        dc.fillEllipse(px, toN(py + r * 0.9), toN(r), toN(r * 0.4));
         dc.setColor(col, Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(toN(x), toN(y), toN(r));
+        dc.fillCircle(px, py, toN(r));
         dc.setColor(C_WHITE, Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(2);
-        dc.drawCircle(toN(x), toN(y), toN(r));
+        dc.drawCircle(px, py, toN(r));
         dc.setPenWidth(1);
     }
+
+    // Everyone else: a flat mark in the side color, k = how much of the floor shows through.
+    hidden function mark(dc as Graphics.Dc, x as Numeric, y as Numeric, side as Number, r as Number, k as Float, s as Float, floor as Number) as Void {
+        if (s <= 0.0) {
+            return;
+        }
+        dc.setColor(mix(side == US ? C_US : C_THEM, floor, k), Graphics.COLOR_TRANSPARENT);
+        dc.fillCircle(cx(x), cy(y), toN(r * s * _z));
+    }
+
+    // "S" badge beside the server, in the server's color. It pops in and its edge breathes.
+    hidden function badge(dc as Graphics.Dc, x as Numeric, y as Numeric, col as Number, s as Float, breath as Float) as Void {
+        if (s <= 0.0) {
+            return;
+        }
+        var h = toN(18 * s);
+        var px = cx(x);
+        var py = cy(y);
+        dc.setColor(mix(col, C_BG, 0.35 + 0.35 * breath), Graphics.COLOR_TRANSPARENT);
+        dc.fillRoundedRectangle(px - h / 2 - 3, py - h / 2 - 3, h + 6, h + 6, 6);
+        dc.setColor(col, Graphics.COLOR_TRANSPARENT);
+        dc.fillRoundedRectangle(px - h / 2, py - h / 2, h, h, 4);
+        if (s > 0.7) {
+            dc.setColor(C_BG, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(px, py, Graphics.FONT_XTINY, "S", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        }
+    }
+
+    // ---- the serve ----
+
+    // Thick arrow from the server along the serve path to the target, drawn up to k (0..1).
+    // It starts thin and dark, and grows wider and brighter toward the head.
+    hidden function arrow(dc as Graphics.Dc, ax as Numeric, ay as Numeric, bx as Numeric, by as Numeric,
+            u0 as Float, k as Float, col as Number, floor as Number) as Void {
+        if (k <= u0) {
+            return;
+        }
+        var n = 14;
+        var prev = arc(ax, ay, bx, by, u0, BEND);
+        var end = k - (1.0 - u0) * 0.1;     // the line stops under the head
+        for (var i = 1; i <= n; i++) {
+            var u = u0 + (end - u0) * i / n.toFloat();
+            var q = arc(ax, ay, bx, by, u, BEND);
+            var t = (u - u0) / (1.0 - u0);
+            dc.setColor(mix(floor, col, (0.3 + 0.7 * t).toFloat()), Graphics.COLOR_TRANSPARENT);
+            dc.setPenWidth(toN(2 + 4 * t * _z));
+            line(dc, prev[0], prev[1], q[0], q[1]);
+            prev = q;
+        }
+        dc.setPenWidth(1);
+        // Head: a triangle from the line end to the tip.
+        var tip = arc(ax, ay, bx, by, k, BEND);
+        var dx = tip[0] - prev[0];
+        var dy = tip[1] - prev[1];
+        var d = Math.sqrt(dx * dx + dy * dy);
+        if (d < 1.0) {
+            return;
+        }
+        var nx = -dy / d * 8.0;
+        var ny = dx / d * 8.0;
+        dc.setColor(col, Graphics.COLOR_TRANSPARENT);
+        dc.fillPolygon([[cx(tip[0]), cy(tip[1])], [cx(prev[0] + nx), cy(prev[1] + ny)], [cx(prev[0] - nx), cy(prev[1] - ny)]]);
+    }
+
+    // The ball for loop phase p: bounce or toss, a ride along the arrow, on to the receiver.
+    hidden function serveBall(dc as Graphics.Dc, p as Float, u0 as Float,
+            sx as Numeric, sy as Numeric, toward as Number, lx as Numeric, ly as Numeric,
+            rx as Numeric, ry as Numeric) as Void {
+        var hand = arc(sx, sy, lx, ly, u0, BEND);
+        var bx = hand[0];
+        var by = hand[1];
+        var hgt = 0.0;
+        if (p < 0.14) {
+            // Padel: the ball bounces once before the serve. Others: a short toss.
+            var k = p / 0.14;
+            hgt = _sport == SPORT_PADEL ? (1.0 - absF(2.0 * k - 1.0)) * 0.5 : 0.6 * Math.sin(PI_F * k);
+        } else if (p < 0.5) {
+            var k = easeInOut((p - 0.14) / 0.36);
+            var q = arc(sx, sy, lx, ly, u0 + (1.0 - u0) * k, BEND);
+            bx = q[0];
+            by = q[1];
+            hgt = 0.25 + Math.sin(PI_F * k);
+        } else if (p < 0.78) {
+            var k = (p - 0.5) / 0.28;
+            bx = lx + (rx - lx) * k;
+            by = ly + (ry - ly) * k;
+            hgt = 0.5 * Math.sin(PI_F * k);
+        } else {
+            return;
+        }
+        dc.setColor(0x000000, Graphics.COLOR_TRANSPARENT);
+        dc.fillEllipse(cx(bx), cy(by + 3), cl(6), cl(3));
+        drawBall(dc, _sport, cx(bx), cy(by - 14 * hgt), (6 + 2 * hgt) * _z, (p * 20.0).toFloat(), (toward < 0 ? -PI_F / 2 : PI_F / 2).toFloat());
+    }
+
+    // Point at u (0..1) on a path from a to b that bends sideways by `bend` px (seen from above).
+    hidden function arc(ax as Numeric, ay as Numeric, bx as Numeric, by as Numeric, u as Float, bend as Number) as Array<Numeric> {
+        var x = ax + (bx - ax) * u;
+        var y = ay + (by - ay) * u;
+        // Bend away from the center line, so the path does not hide behind the net.
+        var side = bx > ax ? -1 : 1;
+        x += side * bend * 4.0 * u * (1.0 - u) * 0.35;
+        return [x, y];
+    }
+
+    // Scale of item i when the page opens (easeBack pop, one after the other).
+    hidden function pop(since as Number, i as Number, on as Boolean) as Float {
+        if (!on) {
+            return 1.0;
+        }
+        var k = seg(since, 250 + i * 110, 650 + i * 110);
+        return k <= 0.0 ? 0.0 : easeBack(k);
+    }
+
+    // ---- page ----
 
     function draw(dc as Graphics.Dc, g as Game, now as Number, enterAt as Number, scoreFont as Graphics.FontType) as Void {
         var m = g.match;
@@ -138,62 +307,54 @@ class CourtPage {
         var s = svc();
         var live = m.over == 0;
         var server = m.serve;
+        var receiver = 1 - server;
         var srvBottom = server == US;
         var cs = m.serveSide();
         var right = !cs.equals("L");
         // Screen x side of the server: our right is the screen right, their right is the screen left.
         var sgn = (right ? 1 : -1) * (srvBottom ? 1 : -1);
         var toward = srvBottom ? -1 : 1;    // from the server toward the net and the other half
-
-        // Floor: the server's half a little brighter.
+        var sc = server == US ? C_US : C_THEM;
         var floor = floorColor();
-        dc.setColor(fade(floor, 0.3 + 0.7 * gIn), Graphics.COLOR_TRANSPARENT);
-        dc.fillRectangle(x0, TOP, _w, BOT - TOP);
-        if (live) {
-            dc.setColor(fade(mix(floor, C_WHITE, 0.07), 0.3 + 0.7 * gIn), Graphics.COLOR_TRANSPARENT);
-            dc.fillRectangle(x0, srvBottom ? NET : TOP, _w, (BOT - TOP) / 2);
-        }
 
-        // Target box of the serve: diagonal, in the other half. It fades in, then breathes.
+        // Target box of the serve: diagonal, in the other half.
         var bx0 = x0;
         var bx1 = x1;
         var by0 = TOP;
         var by1 = NET;
-        if (live) {
-            if (_sport != SPORT_VOLLEY) {
-                if (sgn > 0) {
-                    bx1 = SX;
-                } else {
-                    bx0 = SX;
-                }
-            }
-            if (_sport == SPORT_PADEL) {
-                by0 = srvBottom ? NET - s : NET;
-                by1 = srvBottom ? NET : NET + s;
-            } else if (_sport == SPORT_BADMINTON) {
-                by0 = srvBottom ? TOP + 16 : NET + s;
-                by1 = srvBottom ? NET - s : BOT - 16;
+        // The server's own box (where the serve is from), in the server's half.
+        var ox0 = x0;
+        var ox1 = x1;
+        var oy0 = srvBottom ? NET : TOP;
+        var oy1 = srvBottom ? BOT : NET;
+        if (_sport != SPORT_VOLLEY) {
+            if (sgn > 0) {
+                bx1 = SX;
+                ox0 = SX;
             } else {
-                by0 = srvBottom ? TOP : NET;
-                by1 = srvBottom ? NET : BOT;
-            }
-            var sc = server == US ? C_US : C_THEM;
-            var bIn = on ? easeOut(seg(since, 350, 900)) : 1.0;
-            var breath = on ? 0.5 + 0.5 * Math.sin(now / 1000.0 * 2.0 * PI_F * 0.45) : 0.5;
-            if (bIn > 0.0) {
-                dc.setColor(mix(floor, sc, ((0.22 + 0.16 * breath) * bIn).toFloat()), Graphics.COLOR_TRANSPARENT);
-                dc.fillRectangle(bx0 + 2, by0 + 2, bx1 - bx0 - 3, by1 - by0 - 3);
-                dc.setColor(mix(floor, sc, bIn), Graphics.COLOR_TRANSPARENT);
-                dc.setPenWidth(3);
-                dc.drawRectangle(bx0 + 1, by0 + 1, bx1 - bx0 - 1, by1 - by0 - 1);
-                dc.setPenWidth(1);
+                bx0 = SX;
+                ox1 = SX;
             }
         }
+        if (_sport == SPORT_PADEL) {
+            by0 = srvBottom ? NET - s : NET;
+            by1 = srvBottom ? NET : NET + s;
+            // Padel: the own service box; the server stands just behind its back line.
+            oy0 = srvBottom ? NET : NET - s;
+            oy1 = srvBottom ? NET + s : NET;
+        } else if (_sport == SPORT_BADMINTON) {
+            by0 = srvBottom ? TOP + 16 : NET + s;
+            by1 = srvBottom ? NET - s : BOT - 16;
+            oy0 = srvBottom ? NET + s : TOP + 16;
+            oy1 = srvBottom ? BOT - 16 : NET - s;
+        } else {
+            by0 = srvBottom ? TOP : NET;
+            by1 = srvBottom ? NET : BOT;
+        }
+        var lx = (bx0 + bx1) / 2;
+        var ly = (by0 + by1) / 2;
 
-        lines(dc, gIn);
-        walls(dc, gIn);
-
-        // Players: server, receiver, and in padel both partners. They pop in one after the other.
+        // People. Padel and badminton: the server behind the service line in the own box; volleyball: behind the end line.
         var srvX = SX + sgn * _w / 4;
         var srvY = NET - toward * (s + 16);
         if (_sport == SPORT_BADMINTON) {
@@ -209,18 +370,102 @@ class CourtPage {
         } else if (_sport == SPORT_VOLLEY) {
             rcvY = NET + toward * 90;
         }
-        var receiver = 1 - server;
+
+        // Serve loop phase, camera zoom toward the target box, glow of the box when the ball lands.
+        var p = -1.0;
+        var glow = 0.0;
+        _z = 1.0;
+        _fx = lx.toFloat();
+        _fy = ly.toFloat();
+        if (live && on && since >= PAGE_IN_MS) {
+            p = ((since - PAGE_IN_MS) % SERVE_LOOP_MS) / SERVE_LOOP_MS.toFloat();
+            var zk = p < 0.6 ? easeInOut(seg(p, 0.1, 0.5)) : 1.0 - easeInOut(seg(p, 0.62, 1.0));
+            _z = 1.0 + (_sport == SPORT_VOLLEY ? 0.03 : 0.06) * zk;
+            var land = seg(p, 0.48, 0.9);
+            glow = land > 0.0 ? 1.0 - easeOut(land) : 0.0;
+        }
+
+        // Floor: the server's half a little brighter.
+        dc.setColor(fade(floor, 0.3 + 0.7 * gIn), Graphics.COLOR_TRANSPARENT);
+        rect(dc, x0, TOP, x1, BOT, true);
         if (live) {
-            var breathS = on ? 0.5 + 0.5 * Math.sin(now / 1000.0 * 2.0 * PI_F * 0.6) : 0.5;
-            if (_sport == SPORT_PADEL) {
-                player(dc, SX - sgn * _w / 4, NET - toward * 42, server, pop(since, 3, on), 0.0);
-                player(dc, SX + sgn * _w / 4, NET + toward * (s - 10), receiver, pop(since, 2, on), 0.0);
+            dc.setColor(fade(mix(floor, C_WHITE, 0.07), 0.3 + 0.7 * gIn), Graphics.COLOR_TRANSPARENT);
+            rect(dc, x0, srvBottom ? NET : TOP, x1, srvBottom ? BOT : NET, true);
+        }
+
+        var breath = on ? 0.5 + 0.5 * Math.sin(now / 1000.0 * 2.0 * PI_F * 0.45) : 0.5;
+        if (live) {
+            var bIn = on ? easeOut(seg(since, 350, 900)) : 1.0;
+            // Own box: a light tint and a dashed edge that moves slowly.
+            if (_sport != SPORT_VOLLEY && bIn > 0.0) {
+                dc.setColor(mix(floor, sc, 0.12 * bIn), Graphics.COLOR_TRANSPARENT);
+                rect(dc, ox0 + 2, oy0 + 2, ox1 - 1, oy1 - 1, true);
             }
-            player(dc, rcvX, rcvY, receiver, pop(since, 1, on), 0.0);
-            player(dc, srvX, srvY, server, pop(since, 0, on), breathS.toFloat());
-            serveBall(dc, now, since, on, srvX, srvY, toward, (bx0 + bx1) / 2, by0 + (by1 - by0) / 2, rcvX, rcvY, server);
+            // Target box: fades in, breathes, flashes when the ball lands.
+            if (bIn > 0.0) {
+                dc.setColor(mix(floor, sc, ((0.2 + 0.14 * breath + 0.5 * glow) * bIn).toFloat()), Graphics.COLOR_TRANSPARENT);
+                rect(dc, bx0 + 2, by0 + 2, bx1 - 1, by1 - 1, true);
+            }
+        }
+
+        lines(dc, gIn);
+        walls(dc, gIn);
+
+        if (live) {
+            var bIn = on ? easeOut(seg(since, 350, 900)) : 1.0;
+            var ph = on ? (now / 90) : 0;
+            if (bIn > 0.0) {
+                dc.setColor(mix(floor, sc, 0.85 * bIn), Graphics.COLOR_TRANSPARENT);
+                dc.setPenWidth(2);
+                if (_sport == SPORT_VOLLEY) {
+                    // Serve zone: behind the end line on the server's side.
+                    var ey = srvBottom ? BOT : TOP;
+                    dc.setPenWidth(4);
+                    line(dc, SX + sgn * 8, ey, SX + sgn * _w / 2, ey);
+                } else {
+                    dash(dc, ox0 + 2, oy0 + 2, ox1 - 2, oy0 + 2, ph);
+                    dash(dc, ox1 - 2, oy0 + 2, ox1 - 2, oy1 - 2, ph);
+                    dash(dc, ox1 - 2, oy1 - 2, ox0 + 2, oy1 - 2, ph);
+                    dash(dc, ox0 + 2, oy1 - 2, ox0 + 2, oy0 + 2, ph);
+                }
+                // Target edge, and a square ripple out of it on the landing.
+                dc.setColor(mix(floor, sc, bIn), Graphics.COLOR_TRANSPARENT);
+                dc.setPenWidth(3);
+                rect(dc, bx0 + 1, by0 + 1, bx1, by1, false);
+                if (glow > 0.0) {
+                    var e = toN(2 + 10 * (1.0 - glow));
+                    dc.setColor(mix(C_BG, sc, glow), Graphics.COLOR_TRANSPARENT);
+                    dc.setPenWidth(2);
+                    rect(dc, bx0 - e, by0 - e, bx1 + e, by1 + e, false);
+                }
+                dc.setPenWidth(1);
+            }
         }
         net(dc, gIn);
+
+        if (live) {
+            // Partners and the receiver: faint, so the server stands out.
+            if (_sport == SPORT_PADEL) {
+                mark(dc, SX - sgn * _w / 4, NET - toward * 42, server, 5, 0.55, pop(since, 3, on), floor);
+                mark(dc, SX + sgn * _w / 4, NET + toward * (s - 10), receiver, 5, 0.55, pop(since, 2, on), floor);
+            }
+            mark(dc, rcvX, rcvY, receiver, 8, 0.2, pop(since, 1, on), floor);
+            // Arrow from the server to the target box: draws in once, stays.
+            var dx = lx - srvX;
+            var dy = ly - srvY;
+            var u0 = (16.0 / Math.sqrt(dx * dx + dy * dy)).toFloat();
+            var aIn = on ? easeInOut(seg(since, 700, 1400)) : 1.0;
+            arrow(dc, srvX, srvY, lx, ly, u0, (u0 + (1.0 - u0) * aIn).toFloat(), sc, floor);
+            player(dc, srvX, srvY, server, pop(since, 0, on), sgn);
+            if (p >= 0.0) {
+                serveBall(dc, p, u0, srvX, srvY, toward, lx, ly, rcvX, rcvY);
+            }
+            // "S" badge: inner side and a bit back (volleyball: outer side, the court end is near the text).
+            var bdx = _sport == SPORT_VOLLEY ? sgn * 30 : -sgn * 24;
+            var bdy = _sport == SPORT_VOLLEY ? 0 : -toward * 8;
+            badge(dc, srvX + bdx, srvY + bdy, sc, on ? (seg(since, 900, 1300) <= 0.0 ? 0.0 : easeBack(seg(since, 900, 1300))) : 1.0, breath.toFloat());
+        }
+        _z = 1.0;
 
         // Names at the left of each half, the points at the right.
         var fk = gIn;
@@ -237,7 +482,7 @@ class CourtPage {
         var text = str(Rez.Strings.MatchOver);
         var tc = C_SOFT;
         if (live) {
-            tc = server == US ? C_US : C_THEM;
+            tc = sc;
             text = str(Rez.Strings.ServeNext) + " " + str(server == US ? Rez.Strings.Us : Rez.Strings.Them);
             if (cs.length() > 0) {
                 text += " · " + str(right ? Rez.Strings.SideRight : Rez.Strings.SideLeft);
@@ -250,84 +495,6 @@ class CourtPage {
         }
         dc.setColor(fade(tc, fk), Graphics.COLOR_TRANSPARENT);
         drawFit(dc, SX, 408, Graphics.FONT_XTINY, text, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER, 250);
-    }
-
-    // Scale of player i when the page opens (easeBack pop, one after the other).
-    hidden function pop(since as Number, i as Number, on as Boolean) as Float {
-        if (!on) {
-            return 1.0;
-        }
-        var k = seg(since, 250 + i * 110, 650 + i * 110);
-        return k <= 0.0 ? 0.0 : easeBack(k);
-    }
-
-    // The serve, again and again: toss or bounce, an arc over the net, a ring in the box, on to the receiver.
-    hidden function serveBall(dc as Graphics.Dc, now as Number, since as Number, on as Boolean,
-            sx as Numeric, sy as Numeric, toward as Number, lx as Numeric, ly as Numeric,
-            rx as Numeric, ry as Numeric, server as Number) as Void {
-        var col = server == US ? C_US : C_THEM;
-        // Dotted path of the serve.
-        var pathIn = on ? easeOut(seg(since, 600, 1000)) : 1.0;
-        if (pathIn > 0.0) {
-            dc.setColor(mix(C_BG, C_SOFT, 0.55 * pathIn), Graphics.COLOR_TRANSPARENT);
-            for (var i = 1; i < 12; i++) {
-                var u = i / 12.0;
-                var q = arc(sx, sy, lx, ly, u, 34);
-                dc.fillCircle(toN(q[0]), toN(q[1]), 2);
-            }
-        }
-        if (!on || since < PAGE_IN_MS) {
-            return;
-        }
-        var p = ((since - PAGE_IN_MS) % SERVE_LOOP_MS) / SERVE_LOOP_MS.toFloat();
-        var bx = sx;
-        var by = sy;
-        var hgt = 0.0;
-        var show = true;
-        var hand = sx + 10;
-        if (p < 0.14) {
-            // Padel: the ball bounces once at the server's feet. Others: a short toss.
-            var k = p / 0.14;
-            bx = hand;
-            by = sy + toward * 4;
-            hgt = _sport == SPORT_PADEL ? (1.0 - absF(2.0 * k - 1.0)) * 0.5 : 0.6 * Math.sin(PI_F * k);
-        } else if (p < 0.5) {
-            var k = easeInOut((p - 0.14) / 0.36);
-            var q = arc(hand, sy + toward * 4, lx, ly, k, 34);
-            bx = q[0];
-            by = q[1];
-            hgt = 0.25 + Math.sin(PI_F * k);
-        } else if (p < 0.78) {
-            var k = (p - 0.5) / 0.28;
-            bx = lx + (rx - lx) * k;
-            by = ly + (ry - ly) * k;
-            hgt = 0.5 * Math.sin(PI_F * k);
-        } else {
-            show = false;
-        }
-        // Ring where the ball lands in the box.
-        var land = seg(p, 0.5, 0.8);
-        if (land > 0.0 && land < 1.0) {
-            dc.setColor(mix(col, C_BG, land), Graphics.COLOR_TRANSPARENT);
-            dc.setPenWidth(3);
-            dc.drawCircle(toN(lx), toN(ly), toN(6 + 26 * easeOut(land)));
-            dc.setPenWidth(1);
-        }
-        if (show) {
-            dc.setColor(0x000000, Graphics.COLOR_TRANSPARENT);
-            dc.fillEllipse(toN(bx), toN(by + 3), 6, 3);
-            drawBall(dc, _sport, bx, by - 14 * hgt, 6 + 2 * hgt, (p * 20.0).toFloat(), (toward < 0 ? -PI_F / 2 : PI_F / 2).toFloat());
-        }
-    }
-
-    // Point at u (0..1) on a path from a to b that bends sideways by `bend` px (seen from above).
-    hidden function arc(ax as Numeric, ay as Numeric, bx as Numeric, by as Numeric, u as Float, bend as Number) as Array<Numeric> {
-        var x = ax + (bx - ax) * u;
-        var y = ay + (by - ay) * u;
-        // Bend away from the center line, so the path does not hide behind the net.
-        var side = bx > ax ? -1 : 1;
-        x += side * bend * 4.0 * u * (1.0 - u) * 0.35;
-        return [x, y];
     }
 }
 
