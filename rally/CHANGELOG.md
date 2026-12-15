@@ -1,6 +1,7 @@
 # Rally changelog
 
 ## Unreleased
+- New app icon: a ball with the orange and blue score arcs of the score page.
 
 ## 0.4.0
 - Us at the bottom, them at the top, like the court seen from our side. DOWN = +1 us, UP = +1 them
