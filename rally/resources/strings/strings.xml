@@ -6,43 +6,115 @@
     <string id="PadelUp">PADEL</string>
     <string id="BadmintonUp">BADMINTON</string>
     <string id="VolleyballUp">VOLLEYBALL</string>
-    <string id="PadelRule">0-5-3-4 · advantage</string>
-    <string id="BadmintonRule">21 points</string>
-    <string id="VolleyballRule">25 points</string>
     <string id="Us">US</string>
     <string id="Them">THEM</string>
+
+    <!-- score screen -->
     <string id="SetUp">SET</string>
+    <string id="GameUp">GAME</string>
+    <string id="MatchShort">M</string>
     <string id="Set">Set</string>
-    <string id="Games">Games</string>
+    <string id="GameWord">Game</string>
     <string id="Now">now</string>
-    <string id="Deuce">DEUCE</string>
-    <string id="AdvUs">ADVANTAGE US</string>
-    <string id="AdvThem">ADVANTAGE THEM</string>
-    <string id="SetPoint">SET POINT</string>
+    <string id="GamesSmall">games</string>
+    <string id="SetsSmall">sets</string>
+    <string id="HintUndo">UNDO</string>
+    <string id="HintMenu">MENU</string>
+    <string id="Tiebreak">TIEBREAK · first to 7</string>
+    <string id="SuperTiebreak">SUPER TB · first to 10</string>
     <string id="MatchPoint">MATCH POINT</string>
-    <string id="Undone">Undone</string>
-    <string id="ToThem">Point moved to them</string>
-    <string id="ToUs">Point moved to us</string>
-    <string id="Paused">Paused</string>
+    <string id="SetPoint">SET POINT</string>
+    <string id="GamePoint">GAME POINT</string>
+    <string id="GoldenPoint">GOLDEN POINT · next wins</string>
+    <string id="StarPoint">STAR POINT · next wins</string>
+    <string id="Advantage">ADVANTAGE</string>
+    <string id="DeuceHint">DEUCE · win 2 in a row</string>
+    <string id="ChangeEnds">CHANGE ENDS</string>
+    <string id="Interval">INTERVAL · 60 s</string>
+    <string id="ServeNext">Serve:</string>
+    <string id="UndoneUs">Undone: US point</string>
+    <string id="UndoneThem">Undone: THEM point</string>
+    <string id="UndoneServe">Undone: server change</string>
+    <string id="ServerChanged">Server changed</string>
+    <string id="PointsDropped">later points removed</string>
+    <string id="MatchOverHint">Match over · START</string>
+    <string id="LogFull">Match too long</string>
+    <string id="NoRecording">Recording off</string>
+
+    <!-- match over -->
+    <string id="YouWon">YOU WON</string>
+    <string id="YouLost">YOU LOST</string>
+    <string id="MatchesToday">MATCHES TODAY</string>
+    <string id="NextMatchHint">START · new match</string>
+    <string id="UndoHint">BACK · undo</string>
+
+    <!-- other pages -->
     <string id="MatchUp">MATCH</string>
-    <string id="SetsTotal">SETS</string>
+    <string id="LastMatch">Last:</string>
     <string id="StatsUp">STATS</string>
     <string id="Time">time</string>
     <string id="HeartRate">heart rate</string>
     <string id="Kcal">kcal</string>
     <string id="Points">points</string>
     <string id="PointsWon">points won</string>
-    <string id="YouWon">YOU WON</string>
-    <string id="YouLost">YOU LOST</string>
-    <string id="StartToSave">START · save</string>
+
+    <!-- sport menu, setup -->
+    <string id="Continue">Continue</string>
+    <string id="NewMatch">New match</string>
+    <string id="StartMatch">Start match</string>
+    <string id="ThenServe">next: who serves first</string>
+    <string id="RuleDeuce">At 40-40</string>
+    <string id="Advantage2">Advantage</string>
+    <string id="Golden2">Golden point</string>
+    <string id="Star2">Star point</string>
+    <string id="RuleSets">Sets</string>
+    <string id="BestOf3">Best of 3</string>
+    <string id="BestOf5">Best of 5</string>
+    <string id="OneSet">1 set</string>
+    <string id="RuleDecider">Deciding set</string>
+    <string id="FullSet">Full set</string>
+    <string id="SuperTb">Super tiebreak to 10</string>
+    <string id="SuperTbShort">super TB</string>
+    <string id="RuleLabels">Score style</string>
+    <string id="Labels0534">0-5-3-4</string>
+    <string id="Labels15">0-15-30-40</string>
+    <string id="RulePoints">Points</string>
+    <string id="P21">21 points</string>
+    <string id="P15">15 points</string>
+    <string id="P11">11 points</string>
+    <string id="RuleGames">Games</string>
+    <string id="OneGame">1 game</string>
+    <string id="WhoServes">Who serves first?</string>
+    <string id="ServeHint">UP = us · DOWN = them</string>
+
+    <!-- menu -->
+    <string id="Paused">Paused</string>
+    <string id="MatchOver">Match over</string>
     <string id="Resume">Resume</string>
+    <string id="BackToResult">Back to result</string>
+    <string id="FixScore">Fix score</string>
+    <string id="ChangeServer">Change server</string>
+    <string id="Serving">now:</string>
+    <string id="MatchesShort">Matches</string>
     <string id="Save">Save</string>
     <string id="Discard">Discard</string>
-    <string id="DiscardAsk">Discard this match?</string>
+    <string id="DiscardAsk">Discard the whole session?</string>
+    <string id="NewMatchAsk">End this match?</string>
+    <string id="No">No, go on</string>
+    <string id="YesNewMatch">Yes, new match</string>
+    <string id="RemoveUs">− point us</string>
+    <string id="RemoveThem">− point them</string>
+    <string id="AddUs">+ point us</string>
+    <string id="AddThem">+ point them</string>
+    <string id="NothingToRemove">none in this game</string>
+
+    <!-- FIT -->
     <string id="FitScore">Score</string>
     <string id="FitSetsUs">Sets won</string>
     <string id="FitSetsThem">Sets lost</string>
     <string id="FitPointsUs">Points won</string>
     <string id="FitPointsThem">Points lost</string>
+    <string id="FitMatchesUs">Matches won</string>
+    <string id="FitMatchesThem">Matches lost</string>
     <string id="FitNoUnit"> </string>
 </strings>

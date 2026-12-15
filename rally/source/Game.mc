@@ -1,125 +1,267 @@
 import Toybox.Activity;
+import Toybox.Application;
 import Toybox.ActivityRecording;
-import Toybox.Attention;
 import Toybox.FitContributor;
 import Toybox.Lang;
 import Toybox.System;
 
-// One match: the score (Match) plus the FIT recording session.
+const KEY_LIVE = "live";
+const SAVE_VERSION = 2;
+const MAX_RESULTS = 60;
+
+// One playing session: one FIT recording, many matches in a row (the current one is `match`).
+// The activity is saved only when the user chooses Save.
 class Game {
     var match as Match;
     var sport as Number;
+    var rules as Array<Number>;
+    // Finished (or left) matches of this session: [over, score text, sets us, sets them, points us, points them].
+    var results as Array<Array> = [] as Array<Array>;
 
     // UI feedback state, read by ScoreView.
-    var toastId as ResourceId? = null;
+    var toastText as String? = null;
+    var toastColor as Number = C_WHITE;
     var toastUntil as Number = 0;
     var popSide as Number = -1;
     var popAt as Number = 0;
+    var overlayEv as Number = 0;       // EV_GAME or EV_SET while the "game won" card shows
+    var overlaySide as Number = US;
+    var overlayEnds as Boolean = false;
+    var overlayUntil as Number = 0;
+    var lastPointAt as Number = 0;
 
+    // False when the FIT recording could not start: the score still works.
+    var recordingOk as Boolean = true;
+
+    hidden var _haptics as Haptics = new Haptics();
+    // True after Save or Discard: nothing may be written to storage again (onStop runs after exit).
+    hidden var _closed as Boolean = false;
     hidden var _session as ActivityRecording.Session?;
-    hidden var _fScore as FitContributor.Field?;
-    hidden var _fSetsUs as FitContributor.Field?;
-    hidden var _fSetsThem as FitContributor.Field?;
-    hidden var _fPtsUs as FitContributor.Field?;
-    hidden var _fPtsThem as FitContributor.Field?;
-    hidden var _lastCritical as Boolean = false;
+    hidden var _fields as Array<FitContributor.Field?> = [] as Array<FitContributor.Field?>;
 
-    function initialize(s as Number) {
+    function initialize(s as Number, r as Array<Number>?, firstServer as Number, savedLog as Array?, savedResults as Array?) {
         sport = s;
-        match = new Match(s);
+        rules = cleanRules(s, r);
+        match = new Match(s, rules, firstServer);
+        if (savedLog != null) {
+            match.loadLog(savedLog);
+        }
+        if (savedResults != null) {
+            loadResults(savedResults);
+        }
         startSession();
+        persist();
+        if (!recordingOk) {
+            showToast(str(Rez.Strings.NoRecording), C_WARN, 2500);
+        }
     }
 
     // ---- scoring ----
 
-    function point(side as Number) as Void {
+    // Returns the event level (EV_*), or 0 when nothing changed.
+    function point(side as Number) as Number {
         dbg("game.point " + side);
+        if (match.over != 0) {
+            showToast(str(Rez.Strings.MatchOverHint), C_WHITE, 2000);
+            _haptics.play(VIBE_BLOCKED, null);
+            return 0;
+        }
+        if (match.isFull()) {
+            showToast(str(Rez.Strings.LogFull), C_WARN, 2000);
+            _haptics.play(VIBE_BLOCKED, null);
+            return 0;
+        }
         var ev = match.point(side);
         if (ev == 0) {
+            return 0;
+        }
+        var now = System.getTimer();
+        popSide = side;
+        popAt = now;
+        lastPointAt = now;
+        toastText = null;
+        overlayEv = 0;
+        var ends = match.changeEnds;
+        if ((match.isPadel() && ev == EV_GAME) || ev == EV_SET) {
+            overlayEv = ev;
+            overlaySide = side;
+            overlayEnds = ends;
+            overlayUntil = now + (ev == EV_SET ? 2600 : 1700);
+        } else if (ends && ev == EV_POINT) {
+            showToast(str(Rez.Strings.ChangeEnds), C_WHITE, 3500);
+        } else if (match.interval) {
+            showToast(str(Rez.Strings.Interval), C_WHITE, 3500);
+        }
+        var extra = ends ? VIBE_ENDS : null;
+        if (ev == EV_MATCH) {
+            _haptics.play(VIBE_MATCH, null);
+        } else if (ev == EV_SET) {
+            _haptics.play(VIBE_SET, extra);
+        } else if (ev == EV_GAME && match.isPadel()) {
+            _haptics.play(VIBE_GAME, extra);
+        } else if (ends || match.interval) {
+            _haptics.play(VIBE_POINT, VIBE_ENDS);
+        } else {
+            _haptics.play(VIBE_POINT, null);
+        }
+        saved();
+        return ev;
+    }
+
+    // A press that came too fast after the last point.
+    function blocked() as Void {
+        _haptics.play(VIBE_BLOCKED, null);
+    }
+
+    // Removes the last point of one side in the current game (score correction).
+    function remove(side as Number) as Boolean {
+        dbg("game.remove " + side);
+        if (!match.removeLast(side)) {
+            return false;
+        }
+        afterCorrection();
+        return true;
+    }
+
+    function undo() as Boolean {
+        dbg("game.undo");
+        var last = match.lastEntry();
+        if (!match.undo()) {
+            return false;
+        }
+        afterCorrection();
+        var what = Rez.Strings.UndoneServe;
+        var color = C_WHITE;
+        if (last == US) {
+            what = Rez.Strings.UndoneUs;
+            color = C_US;
+        } else if (last == THEM) {
+            what = Rez.Strings.UndoneThem;
+            color = C_THEM;
+        }
+        showToast(str(what), color, 1800);
+        return true;
+    }
+
+    function swapServe() as Boolean {
+        dbg("game.swapServe");
+        if (!match.swapServe()) {
+            return false;
+        }
+        showToast(str(Rez.Strings.ServerChanged), C_WHITE, 1800);
+        _haptics.play(VIBE_SWAP, null);
+        saved();
+        return true;
+    }
+
+    hidden function afterCorrection() as Void {
+        popSide = -1;
+        overlayEv = 0;
+        _haptics.play(VIBE_UNDO, null);
+        if (match.dropped > 0) {
+            showToast(match.dropped + " " + str(Rez.Strings.PointsDropped), C_WARN, 3000);
+        }
+        saved();
+    }
+
+    // Starts the next match of this session with the given rules and first server.
+    function newMatch(r as Array<Number>, firstServer as Number) as Void {
+        dbg("game.newMatch");
+        archive();
+        rules = cleanRules(sport, r);
+        match = new Match(sport, rules, firstServer);
+        popSide = -1;
+        overlayEv = 0;
+        toastText = null;
+        _haptics.play(VIBE_INFO, null);
+        saved();
+    }
+
+    // Keeps the current match in the session results when it has any point.
+    hidden function archive() as Void {
+        if (!match.hasPoints()) {
             return;
         }
-        popSide = side;
-        popAt = System.getTimer();
-        toastId = null;
-        afterChange(ev);
-    }
-
-    function undo() as Void {
-        dbg("game.undo");
-        if (match.undo()) {
-            popSide = -1;
-            showToast(Rez.Strings.Undone);
-            vibrate([[40, 60]]);
-            afterChange(0);
+        var text = match.over != 0 ? match.scoreText() : match.liveText();
+        results.add([match.over, text, match.sa, match.sb, match.wa, match.wb]);
+        if (results.size() > MAX_RESULTS) {
+            results = results.slice(results.size() - MAX_RESULTS, null);
         }
     }
 
-    function swapLast() as Void {
-        dbg("game.swapLast");
-        var side = match.swapLast();
-        if (side >= 0) {
-            popSide = side;
-            popAt = System.getTimer();
-            showToast(side == THEM ? Rez.Strings.ToThem : Rez.Strings.ToUs);
-            vibrate([[60, 80], [0, 80], [60, 80]]);
-            afterChange(0);
+    // Matches won and lost in this session, with the current match when it is over.
+    function tally() as Array<Number> {
+        var w = 0;
+        var l = 0;
+        for (var i = 0; i < results.size(); i++) {
+            if (results[i][0] == 1) {
+                w++;
+            } else if (results[i][0] == 2) {
+                l++;
+            }
         }
+        if (match.over == 1) {
+            w++;
+        } else if (match.over == 2) {
+            l++;
+        }
+        return [w, l];
     }
 
-    // Text of the badge under the score, or null.
-    function badge() as ResourceId? {
-        var up = match.peek(US);
-        var down = match.peek(THEM);
+    // Number of the current match in this session (1 = first).
+    function matchNumber() as Number {
+        return results.size() + 1;
+    }
+
+    // Banner under the header: [text, color, filled] or null. One at a time, the most important first.
+    function banner() as Array? {
+        var m = match;
+        if (m.over != 0) {
+            return null;
+        }
+        var up = m.peek(US);
+        var down = m.peek(THEM);
+        var setWord = sport == SPORT_BADMINTON ? Rez.Strings.GamePoint : Rez.Strings.SetPoint;
         if (up == EV_MATCH || down == EV_MATCH) {
-            return Rez.Strings.MatchPoint;
+            return ownerBanner(Rez.Strings.MatchPoint, up == EV_MATCH, down == EV_MATCH, true);
         }
         if (up == EV_SET || down == EV_SET) {
-            return Rez.Strings.SetPoint;
+            return ownerBanner(setWord, up == EV_SET, down == EV_SET, true);
         }
-        if (match.isDeuce()) {
-            return Rez.Strings.Deuce;
+        if (m.isDecidingPoint()) {
+            var id = m.rules[0] == DEUCE_STAR ? Rez.Strings.StarPoint : Rez.Strings.GoldenPoint;
+            return [str(id), C_WHITE, false];
         }
-        var adv = match.advantage();
+        var adv = m.advantage();
         if (adv >= 0) {
-            return adv == US ? Rez.Strings.AdvUs : Rez.Strings.AdvThem;
+            return ownerBanner(Rez.Strings.Advantage, adv == US, adv == THEM, false);
+        }
+        if (m.isDeuce()) {
+            return [str(Rez.Strings.DeuceHint), C_WHITE, false];
+        }
+        if (m.isPadel() && (up == EV_GAME || down == EV_GAME)) {
+            return ownerBanner(Rez.Strings.GamePoint, up == EV_GAME, down == EV_GAME, false);
         }
         return null;
     }
 
-    hidden function showToast(id as ResourceId) as Void {
-        toastId = id;
-        toastUntil = System.getTimer() + 1600;
+    hidden function ownerBanner(id as ResourceId, us as Boolean, them as Boolean, filled as Boolean) as Array {
+        var text = str(id);
+        if (us && them) {
+            return [text, C_WHITE, filled];
+        }
+        return [text + " · " + str(us ? Rez.Strings.Us : Rez.Strings.Them), us ? C_US : C_THEM, filled];
     }
 
-    hidden function afterChange(ev as Number) as Void {
+    hidden function showToast(text as String, color as Number, ms as Number) as Void {
+        toastText = text;
+        toastColor = color;
+        toastUntil = System.getTimer() + ms;
+    }
+
+    hidden function saved() as Void {
         writeFields();
-        if (ev == EV_MATCH) {
-            vibrate([[100, 400], [0, 150], [100, 400], [0, 150], [100, 400]]);
-        } else if (ev == EV_SET) {
-            vibrate([[100, 600]]);
-        } else if (ev == EV_GAME) {
-            vibrate([[60, 250]]);
-        } else if (ev == EV_POINT) {
-            vibrate([[30, 40]]);
-        }
-        // Two short pulses when a set point or match point starts.
-        var b = badge();
-        var critical = b == Rez.Strings.SetPoint || b == Rez.Strings.MatchPoint;
-        if (critical && !_lastCritical && ev != 0) {
-            vibrate([[80, 120], [0, 120], [80, 120]]);
-        }
-        _lastCritical = critical;
-    }
-
-    hidden function vibrate(steps as Array<Array<Number> >) as Void {
-        if (!(Attention has :vibrate)) {
-            return;
-        }
-        var profile = [] as Array<Attention.VibeProfile>;
-        for (var i = 0; i < steps.size(); i++) {
-            profile.add(new Attention.VibeProfile(steps[i][0], steps[i][1]));
-        }
-        Attention.vibrate(profile);
+        persist();
     }
 
     // ---- recording ----
@@ -137,89 +279,210 @@ class Game {
             subSport = Activity.SUB_SPORT_GENERIC;
             name = str(Rez.Strings.Volleyball);
         }
+        try {
+            createSession(mainSport, subSport, name);
+        } catch (e) {
+            dbg("startSession failed: " + e.getErrorMessage());
+            recordingOk = false;
+            _session = null;
+        }
+    }
+
+    hidden function createSession(mainSport as Activity.Sport, subSport as Activity.SubSport, name as String) as Void {
         var session = ActivityRecording.createSession({
             :name => name,
             :sport => mainSport,
             :subSport => subSport
         });
         var opts = { :mesgType => FitContributor.MESG_TYPE_SESSION };
-        _fScore = session.createField("score", 0, FitContributor.DATA_TYPE_STRING,
-            { :mesgType => FitContributor.MESG_TYPE_SESSION, :count => 32 });
-        _fSetsUs = session.createField("sets_won", 1, FitContributor.DATA_TYPE_UINT8, opts);
-        _fSetsThem = session.createField("sets_lost", 2, FitContributor.DATA_TYPE_UINT8, opts);
-        _fPtsUs = session.createField("points_won", 3, FitContributor.DATA_TYPE_UINT16, opts);
-        _fPtsThem = session.createField("points_lost", 4, FitContributor.DATA_TYPE_UINT16, opts);
+        _fields = [
+            session.createField("score", 0, FitContributor.DATA_TYPE_STRING,
+                { :mesgType => FitContributor.MESG_TYPE_SESSION, :count => 32 }),
+            session.createField("sets_won", 1, FitContributor.DATA_TYPE_UINT8, opts),
+            session.createField("sets_lost", 2, FitContributor.DATA_TYPE_UINT8, opts),
+            session.createField("points_won", 3, FitContributor.DATA_TYPE_UINT16, opts),
+            session.createField("points_lost", 4, FitContributor.DATA_TYPE_UINT16, opts),
+            session.createField("matches_won", 5, FitContributor.DATA_TYPE_UINT8, opts),
+            session.createField("matches_lost", 6, FitContributor.DATA_TYPE_UINT8, opts)
+        ] as Array<FitContributor.Field?>;
         _session = session;
         writeFields();
         session.start();
     }
 
     hidden function writeFields() as Void {
-        if (_session == null) {
+        if (_session == null || _fields.size() < 7) {
             return;
         }
-        var text = match.scoreText();
-        if (text.length() == 0) {
-            text = "-";
-        } else if (text.length() > 31) {
+        try {
+            setFields();
+        } catch (e) {
+            dbg("writeFields failed");
+        }
+    }
+
+    // Session totals: all matches of the session plus the current one.
+    hidden function setFields() as Void {
+        var sw = match.sa;
+        var sl = match.sb;
+        var pw = match.wa;
+        var pl = match.wb;
+        for (var i = 0; i < results.size(); i++) {
+            var r = results[i];
+            sw += r[2] as Number;
+            sl += r[3] as Number;
+            pw += r[4] as Number;
+            pl += r[5] as Number;
+        }
+        var t = tally();
+        var text = t[0] + "-" + t[1];
+        var cur = match.hasPoints() ? match.scoreText() : "";
+        if (cur.length() == 0 && results.size() > 0) {
+            cur = results[results.size() - 1][1] as String;
+        }
+        if (cur.length() > 0) {
+            text += " | " + cur;
+        }
+        if (text.length() > 31) {
             // The FIT string field holds 32 bytes, one is the end byte.
             text = text.substring(0, 31) as String;
         }
-        (_fScore as FitContributor.Field).setData(text);
-        (_fSetsUs as FitContributor.Field).setData(match.sa);
-        (_fSetsThem as FitContributor.Field).setData(match.sb);
-        (_fPtsUs as FitContributor.Field).setData(match.wa);
-        (_fPtsThem as FitContributor.Field).setData(match.wb);
+        var values = [text, clampU8(sw), clampU8(sl), pw, pl, clampU8(t[0]), clampU8(t[1])];
+        for (var i = 0; i < 7; i++) {
+            var f = _fields[i];
+            if (f != null) {
+                f.setData(values[i]);
+            }
+        }
+    }
+
+    hidden function clampU8(v as Number) as Number {
+        return v > 250 ? 250 : v;
     }
 
     function isRecording() as Boolean {
-        return _session != null && (_session as ActivityRecording.Session).isRecording();
+        try {
+            return _session != null && (_session as ActivityRecording.Session).isRecording();
+        } catch (e) {
+            return false;
+        }
+    }
+
+    // ---- crash safety: the whole session is kept in storage until save or discard ----
+
+    hidden function persist() as Void {
+        if (_closed) {
+            return;
+        }
+        try {
+            Application.Storage.setValue(KEY_LIVE, {
+                "v" => SAVE_VERSION,
+                "sport" => sport,
+                "rules" => rules as Array<Application.Storage.ValueType>,
+                "first" => match.first,
+                "log" => match.log() as Array<Application.Storage.ValueType>,
+                "res" => results as Array<Application.Storage.ValueType>
+            } as Dictionary<Application.Storage.KeyType, Application.Storage.ValueType>);
+        } catch (e) {
+            dbg("persist failed");
+        }
+    }
+
+    hidden function loadResults(saved as Array) as Void {
+        var clean = [] as Array<Array>;
+        for (var i = 0; i < saved.size() && i < MAX_RESULTS; i++) {
+            var r = saved[i];
+            if (r instanceof Array && r.size() >= 6 && r[0] instanceof Number && r[1] instanceof String &&
+                    r[2] instanceof Number && r[3] instanceof Number && r[4] instanceof Number && r[5] instanceof Number) {
+                clean.add([r[0], r[1], r[2], r[3], r[4], r[5]]);
+            }
+        }
+        results = clean;
+    }
+
+    hidden function clearSaved() as Void {
+        try {
+            Application.Storage.deleteValue(KEY_LIVE);
+        } catch (e) {
+            dbg("clearSaved failed");
+        }
     }
 
     function pause() as Void {
         dbg("game.pause");
-        if (isRecording()) {
-            (_session as ActivityRecording.Session).stop();
-            vibrate([[60, 150]]);
+        try {
+            if (isRecording()) {
+                (_session as ActivityRecording.Session).stop();
+            }
+        } catch (e) {
+            dbg("pause failed");
         }
     }
 
     function resume() as Void {
         dbg("game.resume");
-        if (_session != null && !isRecording()) {
-            (_session as ActivityRecording.Session).start();
+        try {
+            if (_session != null && !isRecording()) {
+                (_session as ActivityRecording.Session).start();
+            }
+        } catch (e) {
+            dbg("resume failed");
         }
     }
 
+    // User chose Save: close the FIT session and forget the session in storage.
     function save() as Void {
         dbg("game.save");
+        _haptics.stop();
+        _closed = true;
+        closeSession();
+        clearSaved();
+    }
+
+    // Saves the FIT session. Storage keeps the session, so it can continue.
+    hidden function closeSession() as Void {
         if (_session != null) {
             var s = _session as ActivityRecording.Session;
             writeFields();
-            if (s.isRecording()) {
-                s.stop();
-            }
-            s.save();
             _session = null;
+            try {
+                if (s.isRecording()) {
+                    s.stop();
+                }
+                s.save();
+            } catch (e) {
+                dbg("save failed");
+            }
         }
     }
 
+    // The system ended the app (e.g. wrist-off lock): save the activity, keep the session for "Continue".
     function saveIfRecording() as Void {
         dbg("game.saveIfRecording");
-        if (_session != null) {
-            save();
+        _haptics.stop();
+        if (_closed) {
+            return;
         }
+        persist();
+        closeSession();
     }
 
     function discard() as Void {
         dbg("game.discard");
+        _haptics.stop();
+        _closed = true;
         if (_session != null) {
             var s = _session as ActivityRecording.Session;
-            if (s.isRecording()) {
-                s.stop();
-            }
-            s.discard();
             _session = null;
+            try {
+                if (s.isRecording()) {
+                    s.stop();
+                }
+                s.discard();
+            } catch (e) {
+                dbg("discard failed");
+            }
         }
+        clearSaved();
     }
 }

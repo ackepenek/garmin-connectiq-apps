@@ -4,8 +4,102 @@ Connect IQ apps for the Forerunner 965 (SDK 9.3.1).
 
 | App | Type | Status |
 |---|---|---|
-| `rally/` | Device app: score keeper for padel, badminton, volleyball. Records its own activity. | v0.1 |
+| [`rally/`](#rally--score-keeper) | Device app: score keeper for padel, badminton, volleyball. Records its own activity. | v0.2 |
 | `hayalet/` | Data field: ghost runner inside the native Run. | planned |
+
+---
+
+## Rally – score keeper
+
+![Rally](rally/store/hero.png)
+
+Rally keeps the score of a padel, badminton or volleyball match on the watch. It records the session as a
+Garmin activity. You can use it with a high heart rate and with no knowledge of padel scoring:
+each button does one thing, and the screen tells you what happens next.
+
+> The screen pictures below are drawings of the app layout (`rally/docs/make_svgs.py`), not photos of the watch.
+
+### Buttons
+
+| Button | What it does |
+|---|---|
+| **UP** | +1 point for **US** (blue, top row) |
+| **DOWN** | +1 point for **THEM** (orange, bottom row) |
+| **BACK** | Undo the last point. The screen says what was undone. With nothing to undo: menu. |
+| **START** | Menu: resume, fix score, change server, new match, save, discard |
+| Swipe left / right | Match and stats pages. The score page comes back after 10 s. |
+
+Colored arcs on the bezel sit next to each button and show what it does now. Touch never changes the score:
+a tap or a swipe with a sweaty wrist cannot add a point.
+
+### Screens
+
+| Playing | Tiebreak and set point |
+|---|---|
+| ![Score screen](rally/docs/screen-score.svg) | ![Set point](rally/docs/screen-setpoint.svg) |
+| Big numbers = points of this game. Right column = games in this set. The dot shows who serves, R / L shows the court side. Finished sets are under the header. | The banner always says **whose** point it is: game point, set point, match point, deuce, advantage, golden point. In a tiebreak the header explains the rule. |
+
+| Game won | Match over |
+|---|---|
+| ![Game won](rally/docs/screen-game.svg) | ![Match over](rally/docs/screen-result.svg) |
+| A short card after each game or set: the new game score and **CHANGE ENDS** when the players should switch sides. Buttons keep working while it shows. | Result, who won each game, and the matches of today. The activity keeps recording: START starts the next match, BACK undoes the last point. |
+
+| Start of a match |
+|---|
+| ![Who serves first](rally/docs/screen-serve.svg) |
+| Pick the first server with the same buttons as the score: UP = us, DOWN = them. |
+
+### Flow
+
+```
+Sport menu ──> Rules ──> Who serves first? ──> Score
+   ▲  "Continue" after a crash                  │ START
+   │                                            ▼
+   └──────────── Save / Discard ◄──────── Menu ──> New match ──> Rules ──> Who serves first?
+```
+
+- **One activity, many matches.** Play for 1.5 hours and 20 matches: the recording runs the whole time.
+  The activity is saved only when you choose **Save**.
+- **Never lost.** Every point is written to the watch storage at once. If the app is closed (crash, watch lock,
+  restart), the first menu item is **Continue**, and you are back on the same point.
+
+### Rules
+
+| Sport | Rules | Options (chosen before each match) |
+|---|---|---|
+| Padel | Games 0-15-30-40, deuce and advantage. Sets to 6 games (2 clear), tiebreak to 7 at 6-6. Serve changes every game; in a tiebreak after the first point, then every 2 points. Change ends after odd games and every 6 tiebreak points. | At 40-40: advantage / golden point / star point (3rd deuce = next point wins). Best of 3 or 1 set. Deciding set: full set or super tiebreak to 10. Score style: 0-5-3-4 or 0-15-30-40. |
+| Badminton | Rally point to 21, 2 clear, cap 30. Winner of a rally serves, from the right court on an even score. Interval at 11. | 21 / 15 / 11 points. Best of 3 or 1 game. |
+| Volleyball | Rally point to 25, deciding set to 15, 2 clear. Teams take turns serving first in a set. Change ends at 8 in the deciding set. | Best of 5 or best of 3. |
+
+**Fix score** in the menu removes or adds a point, but only inside the current game, so older games never change.
+**Change server** fixes a wrong first server (or a coin toss before a deciding set).
+
+### Vibration
+
+Each event has its own pattern, so you can feel it without looking:
+
+| Event | Pattern |
+|---|---|
+| Point | one short tick |
+| Undo | one long buzz |
+| Game | two pulses |
+| Set | three pulses |
+| Match | long + two pulses |
+| Change ends | an extra long buzz after the game / set pattern |
+| Ignored press (too fast after a point) | a very small tick |
+
+### Colors
+
+Black background (AMOLED pixels off). **US is blue `#56B4E9`, THEM is orange `#E69F00`.** This is the Okabe-Ito pair,
+which is safe for the common types of color blindness. Each side also has its own place and label, so color is
+never the only cue. The sport color is used only in the header and the menu.
+
+### Saved data
+
+The activity gets these fields (Garmin Connect, activity details): score, sets won / lost, points won / lost,
+matches won / lost. They are totals of the whole session.
+
+---
 
 ## Setup
 - Connect IQ SDK and the `fr965` device through the SDK Manager.
@@ -24,3 +118,7 @@ make build APP=hayalet
 - One tag per app release: `rally-v0.1.0`. `make package` takes the version from the tag.
 - Write changes in `<app>/CHANGELOG.md` before you tag.
 - Release: update CHANGELOG, commit, `git tag rally-v0.2.0`, `make package`, push with tags.
+
+## License
+
+[MIT](LICENSE)

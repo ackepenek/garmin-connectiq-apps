@@ -1,21 +1,35 @@
 import Toybox.Lang;
 import Toybox.System;
-import Toybox.Timer;
 import Toybox.WatchUi;
 
-// Buttons:
-//   UP = us +1, DOWN = them +1
-//   BACK = undo (pause menu when there is nothing to undo), hold BACK = give the last point to the other side
-//   START = pause menu (resume, save, discard)
-//   swipe left/right = Score / Match / Stats screens
+// Buttons only. The score rows on screen are in the same order as the buttons:
+//   UP    = point for US (top row)
+//   DOWN  = point for THEM (bottom row)
+//   BACK  = undo the last point (menu when there is nothing to undo)
+//   START = menu: resume, fix score, change server, new match, save, discard
+//   swipe left/right = Score / Match / Stats pages (view only, the Score page comes back by itself)
+//
+// Touch never scores. The watch turns some touch gestures into the same behaviors as the buttons
+// (tap = onSelect, swipe up/down = onNextPage/onPreviousPage, edge swipe = onBack). So a behavior counts only
+// when its button was really pressed (onKeyPressed). If the watch never reports a press for a button,
+// its behavior is trusted, so a button can never stop working.
+// Every handler catches errors and returns true, so the system never takes a default action (like exit).
 class ScoreDelegate extends WatchUi.BehaviorDelegate {
-    hidden const HOLD_MS = 650;
-
     hidden var _game as Game;
     hidden var _view as ScoreView;
-    hidden var _holdTimer as Timer.Timer = new Timer.Timer();
-    hidden var _backDown as Boolean = false;
-    hidden var _holdDone as Boolean = false;
+    hidden var _seen as Dictionary<Number, Boolean> = {} as Dictionary<Number, Boolean>;
+    hidden var _pressAt as Dictionary<Number, Number> = {} as Dictionary<Number, Number>;
+    hidden var _pending as Array? = null;   // [action, key, time] of a behavior that came before its key press
+    hidden var _lastPointAt as Number = -100000;
+
+    hidden const PRESS_MS = 1200;    // a behavior must follow its key press within this time
+    hidden const PENDING_MS = 400;   // or its key press must follow within this time
+    hidden const LOCK_MS = 600;      // a second point this fast after the last one is ignored
+
+    hidden const ACT_US = 0;
+    hidden const ACT_THEM = 1;
+    hidden const ACT_BACK = 2;
+    hidden const ACT_MENU = 3;
 
     function initialize(game as Game, view as ScoreView) {
         BehaviorDelegate.initialize();
@@ -23,103 +37,78 @@ class ScoreDelegate extends WatchUi.BehaviorDelegate {
         _view = view;
     }
 
-    function onKey(evt as WatchUi.KeyEvent) as Boolean {
-        var key = evt.getKey();
-        dbg("onKey " + key);
-        if (key == WatchUi.KEY_UP || key == WatchUi.KEY_DOWN) {
-            // Not handled here: on the real watch UP/DOWN arrive as
-            // onPreviousPage/onNextPage. Returning false lets that happen.
-            return false;
-        } else if (key == WatchUi.KEY_ENTER || key == WatchUi.KEY_START) {
-            _game.pause();
-            pushPauseMenu(_game);
-            return true;
-        } else if (key == WatchUi.KEY_ESC || key == WatchUi.KEY_LAP) {
-            // Handled in onKeyPressed / onKeyReleased.
-            return true;
-        }
-        return false;
-    }
+    // ---- raw keys: only to know that a button was really pressed ----
 
     function onKeyPressed(evt as WatchUi.KeyEvent) as Boolean {
-        var key = evt.getKey();
-        dbg("onKeyPressed " + key);
-        if (key == WatchUi.KEY_ESC || key == WatchUi.KEY_LAP) {
-            _backDown = true;
-            _holdDone = false;
-            // A release can be lost (e.g. a menu opened while BACK was held).
-            _holdTimer.stop();
-            _holdTimer.start(method(:onBackHeld), HOLD_MS, false);
-            return true;
-        }
-        return false;
-    }
-
-    function onKeyReleased(evt as WatchUi.KeyEvent) as Boolean {
-        var key = evt.getKey();
-        dbg("onKeyReleased " + key);
-        if (key == WatchUi.KEY_ESC || key == WatchUi.KEY_LAP) {
-            _holdTimer.stop();
-            if (_backDown && !_holdDone) {
-                if (_game.match.canUndo()) {
-                    _game.undo();
-                    _view.changed();
-                } else {
-                    // Nothing to undo: BACK opens the pause menu, so the user can always leave.
-                    _backDown = false;
-                    _game.pause();
-                    pushPauseMenu(_game);
-                    return true;
-                }
+        try {
+            var k = normKey(evt.getKey());
+            var now = System.getTimer();
+            dbg("onKeyPressed " + k);
+            _seen.put(k, true);
+            _pressAt.put(k, now);
+            var p = _pending;
+            if (p != null && p[1] == k && now - (p[2] as Number) < PENDING_MS) {
+                _pending = null;
+                _pressAt.put(k, -100000);
+                run(p[0] as Number);
             }
-            _backDown = false;
-            return true;
+        } catch (e) {
+            dbg("onKeyPressed failed");
         }
         return false;
     }
 
-    function onBackHeld() as Void {
-        dbg("onBackHeld");
-        if (_backDown) {
-            _holdDone = true;
-            _game.swapLast();
-            _view.changed();
-        }
+    function onKey(evt as WatchUi.KeyEvent) as Boolean {
+        dbg("onKey " + evt.getKey());
+        // The buttons arrive as behaviors below.
+        return false;
+    }
+
+    // ---- behaviors ----
+
+    function onPreviousPage() as Boolean {
+        dbg("onPreviousPage");
+        gate(ACT_US, WatchUi.KEY_UP);
+        return true;
+    }
+
+    function onNextPage() as Boolean {
+        dbg("onNextPage");
+        gate(ACT_THEM, WatchUi.KEY_DOWN);
+        return true;
     }
 
     function onBack() as Boolean {
         dbg("onBack");
+        gate(ACT_BACK, WatchUi.KEY_ESC);
         return true;
     }
 
+    function onSelect() as Boolean {
+        dbg("onSelect");
+        gate(ACT_MENU, WatchUi.KEY_ENTER);
+        return true;
+    }
+
+    // Hold UP: nothing here.
     function onMenu() as Boolean {
         dbg("onMenu");
         return true;
     }
 
-    // DOWN button: point for them.
-    function onNextPage() as Boolean {
-        dbg("onNextPage");
-        _game.point(THEM);
-        _view.changed();
-        return true;
-    }
-
-    // UP button: point for us.
-    function onPreviousPage() as Boolean {
-        dbg("onPreviousPage");
-        _game.point(US);
-        _view.changed();
-        return true;
-    }
+    // ---- touch: pages only ----
 
     function onSwipe(evt as WatchUi.SwipeEvent) as Boolean {
-        var dir = evt.getDirection();
-        dbg("onSwipe " + dir);
-        if (dir == WatchUi.SWIPE_LEFT) {
-            _view.movePage(1);
-        } else if (dir == WatchUi.SWIPE_RIGHT) {
-            _view.movePage(-1);
+        try {
+            var dir = evt.getDirection();
+            dbg("onSwipe " + dir);
+            if (dir == WatchUi.SWIPE_LEFT) {
+                _view.movePage(1);
+            } else if (dir == WatchUi.SWIPE_RIGHT) {
+                _view.movePage(-1);
+            }
+        } catch (e) {
+            dbg("onSwipe failed");
         }
         return true;
     }
@@ -127,5 +116,94 @@ class ScoreDelegate extends WatchUi.BehaviorDelegate {
     function onTap(evt as WatchUi.ClickEvent) as Boolean {
         dbg("onTap");
         return true;
+    }
+
+    function onHold(evt as WatchUi.ClickEvent) as Boolean {
+        dbg("onHold");
+        return true;
+    }
+
+    // ---- internal ----
+
+    hidden function normKey(k as Number) as Number {
+        if (k == WatchUi.KEY_START) {
+            return WatchUi.KEY_ENTER;
+        }
+        if (k == WatchUi.KEY_LAP) {
+            return WatchUi.KEY_ESC;
+        }
+        return k;
+    }
+
+    // Runs the action when its button was pressed; touch-made behaviors are dropped.
+    hidden function gate(action as Number, key as Number) as Void {
+        try {
+            var now = System.getTimer();
+            if (!_seen.hasKey(key)) {
+                run(action);
+                return;
+            }
+            var t = _pressAt.get(key);
+            if (t != null && now - t < PRESS_MS) {
+                // One press, one action.
+                _pressAt.put(key, -100000);
+                run(action);
+                return;
+            }
+            // Maybe the key press comes right after the behavior: wait for it a moment.
+            _pending = [action, key, now];
+            dbg("gate: wait for key " + key);
+        } catch (e) {
+            dbg("gate failed");
+        }
+    }
+
+    hidden function run(action as Number) as Void {
+        try {
+            _view.wake();
+            if (action == ACT_US || action == ACT_THEM) {
+                score(action == ACT_US ? US : THEM);
+            } else if (action == ACT_BACK) {
+                back();
+            } else {
+                openMenu();
+            }
+        } catch (e) {
+            dbg("run failed");
+        }
+    }
+
+    hidden function score(side as Number) as Void {
+        var now = System.getTimer();
+        if (now - _lastPointAt < LOCK_MS) {
+            dbg("score: too fast, ignored");
+            _game.blocked();
+            return;
+        }
+        if (_game.point(side) != 0) {
+            _lastPointAt = now;
+        }
+        _view.changed();
+    }
+
+    hidden function back() as Void {
+        if (_game.match.canUndo()) {
+            _game.undo();
+            // An undo right after a point must not be blocked by the lockout of the next point.
+            _lastPointAt = -100000;
+            _view.changed();
+        } else {
+            // Nothing to undo: BACK opens the menu, so the user can always leave.
+            openMenu();
+        }
+    }
+
+    hidden function openMenu() as Void {
+        try {
+            _game.pause();
+        } catch (e) {
+            dbg("pause failed");
+        }
+        pushPauseMenu(_game, _view);
     }
 }

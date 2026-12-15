@@ -1,48 +1,120 @@
 <strings>
+    <string id="AppName">Rally</string>
+    <string id="Padel">Padel</string>
+    <string id="Badminton">Badminton</string>
     <string id="Volleyball">Voleybol</string>
+    <string id="PadelUp">PADEL</string>
     <string id="BadmintonUp">BADMİNTON</string>
     <string id="VolleyballUp">VOLEYBOL</string>
-    <string id="PadelRule">0-5-3-4 · avantaj</string>
-    <string id="BadmintonRule">21 sayı</string>
-    <string id="VolleyballRule">25 sayı</string>
     <string id="Us">BİZ</string>
     <string id="Them">ONLAR</string>
-    <string id="Games">Oyun</string>
+
+    <!-- score screen -->
+    <string id="SetUp">SET</string>
+    <string id="GameUp">OYUN</string>
+    <string id="MatchShort">M</string>
+    <string id="Set">Set</string>
+    <string id="GameWord">Oyun</string>
     <string id="Now">şimdi</string>
-    <string id="SetPoint">SET SAYISI</string>
+    <string id="GamesSmall">oyun</string>
+    <string id="SetsSmall">set</string>
+    <string id="HintUndo">GERİ AL</string>
+    <string id="HintMenu">MENÜ</string>
+    <string id="Tiebreak">TIEBREAK · 7 yapan alır</string>
+    <string id="SuperTiebreak">SÜPER TB · 10 yapan alır</string>
     <string id="MatchPoint">MAÇ SAYISI</string>
-    <string id="Undone">Geri alındı</string>
-    <string id="ToThem">Sayı karşıya verildi</string>
-    <string id="ToUs">Sayı bize verildi</string>
-    <string id="Paused">Duraklatıldı</string>
+    <string id="SetPoint">SET SAYISI</string>
+    <string id="GamePoint">OYUN SAYISI</string>
+    <string id="GoldenPoint">ALTIN SAYI · kazanan alır</string>
+    <string id="StarPoint">YILDIZ SAYI · kazanan alır</string>
+    <string id="Advantage">AVANTAJ</string>
+    <string id="DeuceHint">DEUCE · üst üste 2 sayı</string>
+    <string id="ChangeEnds">KORT DEĞİŞ</string>
+    <string id="Interval">MOLA · 60 sn</string>
+    <string id="ServeNext">Servis:</string>
+    <string id="UndoneUs">Geri alındı: BİZ sayı</string>
+    <string id="UndoneThem">Geri alındı: ONLAR sayı</string>
+    <string id="UndoneServe">Geri alındı: servis</string>
+    <string id="ServerChanged">Servis değişti</string>
+    <string id="PointsDropped">sonraki sayı silindi</string>
+    <string id="MatchOverHint">Maç bitti · START</string>
+    <string id="LogFull">Maç çok uzun</string>
+    <string id="NoRecording">Kayıt yapılamıyor</string>
+
+    <!-- match over -->
+    <string id="YouWon">KAZANDIN</string>
+    <string id="YouLost">KAYBETTİN</string>
+    <string id="MatchesToday">BUGÜNKÜ MAÇLAR</string>
+    <string id="NextMatchHint">START · yeni maç</string>
+    <string id="UndoHint">BACK · geri al</string>
+
+    <!-- other pages -->
     <string id="MatchUp">MAÇ</string>
-    <string id="SetsTotal">TOPLAM SET</string>
+    <string id="LastMatch">Son:</string>
     <string id="StatsUp">İSTATİSTİK</string>
     <string id="Time">süre</string>
     <string id="HeartRate">nabız</string>
+    <string id="Kcal">kcal</string>
     <string id="Points">sayı</string>
     <string id="PointsWon">kazanılan sayı</string>
-    <string id="YouWon">KAZANDIN</string>
-    <string id="YouLost">KAYBETTİN</string>
-    <string id="StartToSave">START · kaydet</string>
+
+    <!-- sport menu, setup -->
+    <string id="Continue">Devam et</string>
+    <string id="NewMatch">Yeni maç</string>
+    <string id="StartMatch">Maçı başlat</string>
+    <string id="ThenServe">sonra: ilk servis kimde</string>
+    <string id="RuleDeuce">40-40'ta</string>
+    <string id="Advantage2">Avantaj</string>
+    <string id="Golden2">Altın sayı</string>
+    <string id="Star2">Yıldız sayı</string>
+    <string id="RuleSets">Setler</string>
+    <string id="BestOf3">3 setin 2'si</string>
+    <string id="BestOf5">5 setin 3'ü</string>
+    <string id="OneSet">Tek set</string>
+    <string id="RuleDecider">Son set</string>
+    <string id="FullSet">Normal set</string>
+    <string id="SuperTb">10'luk süper tiebreak</string>
+    <string id="SuperTbShort">süper TB</string>
+    <string id="RuleLabels">Skor yazımı</string>
+    <string id="Labels0534">0-5-3-4</string>
+    <string id="Labels15">0-15-30-40</string>
+    <string id="RulePoints">Sayı</string>
+    <string id="P21">21 sayı</string>
+    <string id="P15">15 sayı</string>
+    <string id="P11">11 sayı</string>
+    <string id="RuleGames">Oyunlar</string>
+    <string id="OneGame">Tek oyun</string>
+    <string id="WhoServes">İlk servis kimde?</string>
+    <string id="ServeHint">UP = biz · DOWN = onlar</string>
+
+    <!-- menu -->
+    <string id="Paused">Duraklatıldı</string>
+    <string id="MatchOver">Maç bitti</string>
     <string id="Resume">Devam et</string>
+    <string id="BackToResult">Sonuca dön</string>
+    <string id="FixScore">Skoru düzelt</string>
+    <string id="ChangeServer">Servisi değiştir</string>
+    <string id="Serving">şimdi:</string>
+    <string id="MatchesShort">Maçlar</string>
     <string id="Save">Kaydet</string>
     <string id="Discard">Sil</string>
-    <string id="DiscardAsk">Maç silinsin mi?</string>
+    <string id="DiscardAsk">Tüm oturum silinsin mi?</string>
+    <string id="NewMatchAsk">Bu maç bitsin mi?</string>
+    <string id="No">Hayır, devam</string>
+    <string id="YesNewMatch">Evet, yeni maç</string>
+    <string id="RemoveUs">− sayı biz</string>
+    <string id="RemoveThem">− sayı onlar</string>
+    <string id="AddUs">+ sayı biz</string>
+    <string id="AddThem">+ sayı onlar</string>
+    <string id="NothingToRemove">bu oyunda yok</string>
+
+    <!-- FIT -->
     <string id="FitScore">Skor</string>
     <string id="FitSetsUs">Kazanılan set</string>
     <string id="FitSetsThem">Kaybedilen set</string>
     <string id="FitPointsUs">Kazanılan sayı</string>
     <string id="FitPointsThem">Kaybedilen sayı</string>
-    <string id="AppName">Rally</string>
-    <string id="Padel">Padel</string>
-    <string id="Badminton">Badminton</string>
-    <string id="PadelUp">PADEL</string>
-    <string id="SetUp">SET</string>
-    <string id="Set">Set</string>
-    <string id="Deuce">DEUCE</string>
-    <string id="AdvUs">AVANTAJ BİZDE</string>
-    <string id="AdvThem">AVANTAJ ONLARDA</string>
-    <string id="Kcal">kcal</string>
+    <string id="FitMatchesUs">Kazanılan maç</string>
+    <string id="FitMatchesThem">Kaybedilen maç</string>
     <string id="FitNoUnit"> </string>
 </strings>
