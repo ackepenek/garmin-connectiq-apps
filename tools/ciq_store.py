@@ -80,11 +80,15 @@ class Store:
                 ids += [str(it[k]) for k in ("id", "developerId") if it.get(k)]
             elif isinstance(it, str):
                 ids.append(it)
+        seen = {}
         for dev in ids:
-            body = self.call("GET", f"{API}/developers/{dev}/apps?locale=en-US")
-            if app_id.lower() in body.decode("utf-8", "replace").lower():
+            text = self.call("GET", f"{API}/developers/{dev}/apps?locale=en-US").decode("utf-8", "replace").lower()
+            if app_id.lower() in text:
                 return dev
-        raise StoreError(f"app {app_id} not found under this account")
+            seen[len(seen)] = sorted(set(re.findall(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", text)))
+        # Shapes and app ids only (CI logs may be public): no names, e-mails or developer ids.
+        raise StoreError(f"app {app_id} not found under this account. /developers shape: "
+                         f"{json.dumps(skeleton(data))}; developers found: {len(ids)}; app ids per developer: {seen}")
 
 
 def multipart(parts):
