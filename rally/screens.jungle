@@ -1,0 +1,3 @@
+# Screenshot build for the store pictures (make screens). Same app, with screens mode on.
+project.manifest = manifest.xml
+base.excludeAnnotations = normal

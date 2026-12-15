@@ -31,6 +31,10 @@ class RallyApp extends Application.AppBase {
 
     function getInitialView() as [WatchUi.Views] or [WatchUi.Views, WatchUi.InputDelegates] {
         dbg("app.getInitialView");
+        var shots = screensStart();
+        if (shots != null) {
+            return shots;
+        }
         if (animEnabled()) {
             var intro = new IntroView(lastSport());
             return [intro, new IntroDelegate(intro)];

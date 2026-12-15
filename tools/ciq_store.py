@@ -125,9 +125,10 @@ def main():
     ap.add_argument("--whats-new")
     ap.add_argument("--screens", help="folder of PNGs that replace the store screenshots")
     ap.add_argument("--show", action="store_true", help="print the field names of the store listing (no values)")
+    ap.add_argument("--description", help="text file that replaces the store description")
     a = ap.parse_args()
-    if not a.iq and not a.screens and not a.show:
-        sys.exit("::error::give --iq, --screens or --show")
+    if not (a.iq or a.screens or a.show or a.description):
+        sys.exit("::error::give --iq, --screens, --description or --show")
     if a.iq and not re.fullmatch(r"\d+\.\d+\.\d+", a.version or ""):
         sys.exit("::error::--iq needs --version X.Y.Z")
     user, pw = os.environ.get("GARMIN_USERNAME"), os.environ.get("GARMIN_PASSWORD")
@@ -144,6 +145,9 @@ def main():
             upload_version(store, dev, a)
         if a.screens:
             replace_screenshots(store, dev, a.app_id, a.screens)
+        if a.description:
+            with open(a.description, encoding="utf-8") as f:
+                set_description(store, dev, a.app_id, f.read().strip())
     except (StoreError, ValueError, OSError) as e:
         sys.exit(f"::error::{e}")
 
@@ -186,11 +190,24 @@ def screenshot_ids(meta):
     for k, v in meta.items():
         if "screenshot" in k.lower() and isinstance(v, list):
             for s in v:
-                if isinstance(s, dict):
-                    sid = s.get("id") or s.get("screenshotId")
-                    if sid:
-                        ids.append(str(sid))
+                sid = s.get("id") or s.get("screenshotId") if isinstance(s, dict) else s
+                if isinstance(sid, (str, int)) and str(sid) and "/" not in str(sid):   # ids, not URLs
+                    ids.append(str(sid))
     return ids
+
+
+def set_description(store, dev, app_id, text):
+    """Replace appDescription in every language of the listing (Rally has one)."""
+    url = f"{API}/developers/{dev}/apps/{app_id}"
+    meta = store.json_call("GET", f"{url}/metadata?isShadowApp=false")
+    locs = meta.get("localizedAppModel") or []
+    if not locs:
+        raise StoreError("listing has no localizedAppModel")
+    for m in locs:
+        m["appDescription"] = text
+    body, ctype = multipart([("appMetadata", "blob", "application/json", json.dumps(meta).encode())])
+    store.json_call("PUT", url, ok=(200, 201, 204), data=body, headers={"Content-Type": ctype})
+    print(f"description saved ({len(text)} characters)")
 
 
 def replace_screenshots(store, dev, app_id, folder):

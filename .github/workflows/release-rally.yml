@@ -101,32 +101,33 @@ jobs:
           gh issue create --title "Upload Rally $v to the Connect IQ Store" --body \
             "The automatic upload failed (see run ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}). Download rally-$v.iq from release rally-v$v and upload it in the Garmin developer dashboard."
 
-  # rally/store/screens changed in this push (or manual run) -> replace the store screenshots.
+  # rally/store/screens or description.md changed in this push (or manual run) -> update the store listing.
   screens:
     runs-on: ubuntu-latest
-    if: vars.CIQ_STORE_APP_ID != ''
+    needs: release   # after the version upload: both write the listing
+    if: always() && vars.CIQ_STORE_APP_ID != ''
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
-      - name: Screenshots changed?
+      - name: Listing changed?
         id: diff
         env: { BEFORE: '${{ github.event.before }}' }
         run: |
           if [ -z "$BEFORE" ] || ! git cat-file -e "$BEFORE" 2>/dev/null \
-             || ! git diff --quiet "$BEFORE" HEAD -- rally/store/screens; then
+             || ! git diff --quiet "$BEFORE" HEAD -- rally/store/screens rally/store/description.md; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
-      - name: Upload screenshots
+      - name: Upload screenshots and description
         id: store
-        if: steps.diff.outputs.changed == 'true' && hashFiles('rally/store/screens/*.png') != ''
+        if: steps.diff.outputs.changed == 'true'
         continue-on-error: true
         env:
           GARMIN_USERNAME: ${{ secrets.GARMIN_USERNAME }}
           GARMIN_PASSWORD: ${{ secrets.GARMIN_PASSWORD }}
-        run: python3 tools/ciq_store.py --app-id "${{ vars.CIQ_STORE_APP_ID }}" --screens rally/store/screens
+        run: python3 tools/ciq_store.py --app-id "${{ vars.CIQ_STORE_APP_ID }}" --screens rally/store/screens --description rally/store/description.md
       - name: Issue if the upload failed
         if: steps.store.outcome == 'failure'
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          gh issue create --title "Update the Rally screenshots in the Connect IQ Store" --body \
-            "The automatic upload failed (see run ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}). Upload the PNGs in rally/store/screens in the Garmin developer dashboard."
+          gh issue create --title "Update the Rally store listing (screenshots, description)" --body \
+            "The automatic upload failed (see run ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}). Upload the PNGs in rally/store/screens and paste rally/store/description.md in the Garmin developer dashboard."
