@@ -47,7 +47,7 @@ class Store:
         except urllib.error.HTTPError as e:
             status, body = e.code, e.read()
         if status not in ok:
-            short = url.split("?")[0]
+            short = re.sub(r"/developers/[^/?]+", "/developers/…", url.split("?")[0])
             raise StoreError(f"{method} {short} -> HTTP {status}: {body[:300]!r}")
         return body
 
@@ -143,11 +143,11 @@ def main():
             print(json.dumps(skeleton(meta), indent=1))
         if a.iq:
             upload_version(store, dev, a)
-        if a.screens:
-            replace_screenshots(store, dev, a.app_id, a.screens)
-        if a.description:
+        if a.description:   # before the screenshots, so a screenshot error does not block it
             with open(a.description, encoding="utf-8") as f:
                 set_description(store, dev, a.app_id, f.read().strip())
+        if a.screens:
+            replace_screenshots(store, dev, a.app_id, a.screens)
     except (StoreError, ValueError, OSError) as e:
         sys.exit(f"::error::{e}")
 
@@ -217,14 +217,36 @@ def replace_screenshots(store, dev, app_id, folder):
         raise StoreError(f"no PNG files in {folder}")
     url = f"{API}/developers/{dev}/apps/{app_id}"
     old = screenshot_ids(store.json_call("GET", f"{url}/metadata?isShadowApp=false"))
+    removed = 0
+
+    def drop_old():
+        nonlocal removed
+        store.call("DELETE", f"{url}/screenshots/{old.pop(0)}?juniorAppUpdate=false", ok=(200, 202, 204))
+        removed += 1
+
+    done = 0
     for i, name in enumerate(files):
         with open(os.path.join(folder, name), "rb") as f:
             body, ctype = multipart([("screenshotFile", name, "image/png", f.read())])
-        store.call("POST", f"{url}/screenshots?orderValue={i}&juniorAppUpdate=false", ok=(200, 201, 204),
-                   data=body, headers={"Content-Type": ctype, "Accept": "application/json"})
-    for sid in old:
-        store.call("DELETE", f"{url}/screenshots/{sid}?juniorAppUpdate=false", ok=(200, 202, 204))
-    print(f"screenshots: {len(files)} uploaded, {len(old)} old removed")
+        while True:
+            try:
+                store.call("POST", f"{url}/screenshots?orderValue={i}&juniorAppUpdate=false", ok=(200, 201, 204),
+                           data=body, headers={"Content-Type": ctype, "Accept": "application/json"})
+                done += 1
+                break
+            except StoreError as e:
+                # The store has a limit on the number of screenshots: make room by removing an old one.
+                if "additional screenshots" not in str(e) or not old:
+                    if done:
+                        print(f"::warning::store limit reached after {done} screenshots: {e}")
+                        break
+                    raise
+                drop_old()
+        if done < i + 1:   # limit reached, keep what is there
+            break
+    while old:
+        drop_old()
+    print(f"screenshots: {done} of {len(files)} uploaded, {removed} old removed")
 
 
 if __name__ == "__main__":
