@@ -1,36 +1,69 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="720" viewBox="0 0 1440 720">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1440" height="720" viewBox="0 0 1440 720">
+  <!-- Store hero: benefit on the left, the real score screen (simulator capture) on the right.
+       Render from rally/store so the relative image path works. -->
   <defs>
-    <radialGradient id="bg" cx="70%" cy="45%" r="80%">
-      <stop offset="0" stop-color="#1E242C"/><stop offset="1" stop-color="#06070A"/>
+    <radialGradient id="bg" cx="72%" cy="50%" r="75%">
+      <stop offset="0" stop-color="#1C232D"/><stop offset="1" stop-color="#06070A"/>
     </radialGradient>
-    <radialGradient id="ball" cx="38%" cy="32%" r="75%">
-      <stop offset="0" stop-color="#ECFFB0"/><stop offset="0.45" stop-color="#C8F560"/><stop offset="1" stop-color="#86B523"/>
-    </radialGradient>
+    <linearGradient id="bezel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6A7380"/><stop offset="0.5" stop-color="#22272E"/><stop offset="1" stop-color="#555E6A"/>
+    </linearGradient>
     <radialGradient id="glow" cx="50%" cy="50%" r="50%">
-      <stop offset="0" stop-color="#C8F560" stop-opacity="0.32"/><stop offset="1" stop-color="#C8F560" stop-opacity="0"/>
+      <stop offset="0" stop-color="#C8F560" stop-opacity="0.18"/><stop offset="1" stop-color="#C8F560" stop-opacity="0"/>
     </radialGradient>
-    <clipPath id="c"><circle cx="1060" cy="330" r="190"/></clipPath>
+    <radialGradient id="ball" cx="36%" cy="30%" r="78%">
+      <stop offset="0" stop-color="#F2FFC4"/><stop offset="0.45" stop-color="#C8F560"/><stop offset="1" stop-color="#7FAE1C"/>
+    </radialGradient>
+    <clipPath id="screen"><circle cx="1060" cy="360" r="227"/></clipPath>
+    <clipPath id="b"><circle cx="1290" cy="140" r="34"/></clipPath>
   </defs>
   <rect width="1440" height="720" fill="url(#bg)"/>
-  <!-- rally path with ghost balls -->
-  <g transform="translate(95,40)"><path d="M700 560 Q740 300 800 290" fill="none" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="7" stroke-dasharray="3 20" stroke-linecap="round"/>
-  <circle cx="704" cy="548" r="22" fill="#5AA9FF" opacity="0.55"/>
-  <circle cx="728" cy="408" r="28" fill="#FFB23F" opacity="0.7"/></g>
-  <circle cx="1060" cy="330" r="300" fill="url(#glow)"/>
-  <circle cx="1060" cy="330" r="190" fill="url(#ball)"/>
-  <g clip-path="url(#c)" fill="none" stroke="#0B0D10" stroke-width="18" stroke-linecap="round">
-    <path d="M928 168 Q1060 330 928 492"/>
-    <path d="M1192 168 Q1060 330 1192 492"/>
+  <circle cx="1060" cy="360" r="340" fill="url(#glow)"/>
+
+  <!-- watch: buttons, bezel, real screen -->
+  <g fill="#3A414B">
+    <rect x="788" y="215" width="26" height="62" rx="8"/>
+    <rect x="788" y="440" width="26" height="62" rx="8"/>
+    <rect x="1306" y="215" width="26" height="62" rx="8"/>
+    <rect x="1306" y="440" width="26" height="62" rx="8"/>
   </g>
-  <ellipse cx="1060" cy="555" rx="140" ry="16" fill="#000" opacity="0.45"/>
+  <circle cx="1060" cy="360" r="262" fill="url(#bezel)"/>
+  <circle cx="1060" cy="360" r="240" fill="#000"/>
+  <image x="833" y="133" width="454" height="454" xlink:href="screens/01-score.png" href="screens/01-score.png" clip-path="url(#screen)"/>
+
+  <!-- small ball accent -->
+  <circle cx="1290" cy="140" r="34" fill="url(#ball)"/>
+  <g clip-path="url(#b)" fill="none" stroke="#0B0D10" stroke-width="6" stroke-linecap="round">
+    <path d="M1265 114 Q1291 140 1265 166"/>
+    <path d="M1315 114 Q1289 140 1315 166"/>
+  </g>
+
   <!-- text -->
-  <g font-family="DejaVu Sans, Arial, sans-serif">
-    <text x="110" y="310" font-weight="700" font-size="128" letter-spacing="26" fill="#FFFFFF">RALLY</text>
-    <text x="114" y="385" font-size="36" fill="#D5D9E0">Keep score on your wrist.</text>
-    <g font-size="26" letter-spacing="3" fill="#B7BDC7">
-      <circle cx="124" cy="471" r="9" fill="#C8F560"/><text x="144" y="480">PADEL</text>
-      <circle cx="294" cy="471" r="9" fill="#FFB23F"/><text x="314" y="480">BADMINTON</text>
-      <circle cx="544" cy="471" r="9" fill="#5AA9FF"/><text x="564" y="480">VOLLEYBALL</text>
+  <g font-family="DejaVu Sans, sans-serif">
+    <text x="104" y="214" font-weight="700" font-size="120" letter-spacing="20" fill="#FFFFFF">RALLY</text>
+    <text x="108" y="290" font-size="36" font-weight="700" fill="#C8F560">Your padel score, on your wrist.</text>
+    <text x="108" y="342" font-size="28" fill="#C9CED6">One button per team. Back to undo.</text>
+    <text x="108" y="380" font-size="28" fill="#C9CED6">No phone. Saved as a Garmin activity.</text>
+
+    <!-- feature chips -->
+    <g font-size="22" font-weight="700" letter-spacing="1" fill="#E6E9EE">
+      <rect x="108" y="430" width="200" height="46" rx="23" fill="none" stroke="#3A414B" stroke-width="2"/>
+      <text x="208" y="461" text-anchor="middle">Golden point</text>
+      <rect x="322" y="430" width="150" height="46" rx="23" fill="none" stroke="#3A414B" stroke-width="2"/>
+      <text x="397" y="461" text-anchor="middle">Tiebreak</text>
+      <rect x="486" y="430" width="232" height="46" rx="23" fill="none" stroke="#3A414B" stroke-width="2"/>
+      <text x="602" y="461" text-anchor="middle">Super tiebreak</text>
+      <rect x="108" y="490" width="186" height="46" rx="23" fill="none" stroke="#3A414B" stroke-width="2"/>
+      <text x="201" y="521" text-anchor="middle">Heart rate</text>
+      <rect x="308" y="490" width="214" height="46" rx="23" fill="none" stroke="#3A414B" stroke-width="2"/>
+      <text x="415" y="521" text-anchor="middle">Match stats</text>
+    </g>
+
+    <!-- sports -->
+    <g font-size="24" letter-spacing="3" fill="#9AA1AC">
+      <circle cx="118" cy="604" r="8" fill="#C8F560"/><text x="136" y="612">PADEL</text>
+      <circle cx="270" cy="604" r="8" fill="#FFA21F"/><text x="288" y="612">BADMINTON</text>
+      <circle cx="502" cy="604" r="8" fill="#3FA4FF"/><text x="520" y="612">VOLLEYBALL</text>
     </g>
   </g>
 </svg>

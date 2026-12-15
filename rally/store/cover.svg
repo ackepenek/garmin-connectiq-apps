@@ -1,36 +1,41 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="500" height="500" viewBox="0 0 500 500">
+  <!-- Store icon: a watch face that shows a live score. No text besides the score,
+       because the store prints the app name under the icon. -->
   <defs>
-    <radialGradient id="bg" cx="50%" cy="38%" r="75%">
-      <stop offset="0" stop-color="#1E242C"/><stop offset="1" stop-color="#06070A"/>
-    </radialGradient>
-    <radialGradient id="ball" cx="38%" cy="32%" r="75%">
-      <stop offset="0" stop-color="#ECFFB0"/><stop offset="0.45" stop-color="#C8F560"/><stop offset="1" stop-color="#86B523"/>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1A2029"/><stop offset="1" stop-color="#07080B"/>
+    </linearGradient>
+    <linearGradient id="bezel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5B6470"/><stop offset="0.5" stop-color="#22272E"/><stop offset="1" stop-color="#4A525D"/>
+    </linearGradient>
+    <radialGradient id="ball" cx="36%" cy="30%" r="78%">
+      <stop offset="0" stop-color="#F2FFC4"/><stop offset="0.45" stop-color="#C8F560"/><stop offset="1" stop-color="#7FAE1C"/>
     </radialGradient>
     <radialGradient id="glow" cx="50%" cy="50%" r="50%">
-      <stop offset="0" stop-color="#C8F560" stop-opacity="0.35"/><stop offset="1" stop-color="#C8F560" stop-opacity="0"/>
+      <stop offset="0" stop-color="#C8F560" stop-opacity="0.55"/><stop offset="1" stop-color="#C8F560" stop-opacity="0"/>
     </radialGradient>
-    <clipPath id="c"><circle cx="300" cy="205" r="112"/></clipPath>
+    <clipPath id="b"><circle cx="372" cy="128" r="40"/></clipPath>
   </defs>
-  <rect width="500" height="500" fill="url(#bg)"/>
-  <!-- court lines -->
-  
-  <!-- rally path with ghost balls -->
-  <path d="M70 330 Q130 150 196 196" fill="none" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="5" stroke-dasharray="2 14" stroke-linecap="round"/>
-  <circle cx="72" cy="322" r="15" fill="#5AA9FF" opacity="0.55"/>
-  <circle cx="106" cy="238" r="19" fill="#FFB23F" opacity="0.7"/>
-  <circle cx="300" cy="205" r="175" fill="url(#glow)"/>
-  <!-- main ball -->
-  <circle cx="300" cy="205" r="112" fill="url(#ball)"/>
-  <g clip-path="url(#c)" fill="none" stroke="#0B0D10" stroke-width="11" stroke-linecap="round">
-    <path d="M222 110 Q300 205 222 300"/>
-    <path d="M378 110 Q300 205 378 300"/>
+  <rect width="500" height="500" rx="0" fill="url(#bg)"/>
+  <!-- watch -->
+  <circle cx="250" cy="258" r="206" fill="url(#bezel)"/>
+  <circle cx="250" cy="258" r="190" fill="#000"/>
+  <!-- side arcs, like the score page -->
+  <g fill="none" stroke-width="14" stroke-linecap="round">
+    <path d="M 76 230 A 176 176 0 0 1 166 104" stroke="#FFA21F"/>
+    <path d="M 166 412 A 176 176 0 0 1 76 286" stroke="#3FA4FF"/>
   </g>
-  <ellipse cx="300" cy="335" rx="80" ry="10" fill="#000" opacity="0.45"/>
-  <!-- wordmark -->
-  <text x="250" y="420" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-weight="700" font-size="62" letter-spacing="14" fill="#FFFFFF">RALLY</text>
-  <g font-family="DejaVu Sans, Arial, sans-serif" font-size="17" letter-spacing="2" fill="#B7BDC7">
-    <circle cx="62" cy="460" r="6" fill="#C8F560"/><text x="76" y="466">PADEL</text>
-    <circle cx="182" cy="460" r="6" fill="#FFB23F"/><text x="196" y="466">BADMINTON</text>
-    <circle cx="362" cy="460" r="6" fill="#5AA9FF"/><text x="376" y="466">VOLLEY</text>
+  <!-- score -->
+  <g font-family="DejaVu Sans Condensed, DejaVu Sans, sans-serif" font-weight="700" text-anchor="middle">
+    <text x="262" y="236" font-size="128" fill="#FFA21F">40</text>
+    <text x="262" y="390" font-size="128" fill="#3FA4FF">30</text>
+  </g>
+  <rect x="140" y="252" width="244" height="5" rx="2.5" fill="#3A4049"/>
+  <!-- ball flying in -->
+  <circle cx="372" cy="128" r="86" fill="url(#glow)"/>
+  <circle cx="372" cy="128" r="40" fill="url(#ball)"/>
+  <g clip-path="url(#b)" fill="none" stroke="#0B0D10" stroke-width="7" stroke-linecap="round">
+    <path d="M343 98 Q373 128 343 158"/>
+    <path d="M401 98 Q371 128 401 158"/>
   </g>
 </svg>
