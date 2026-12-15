@@ -77,7 +77,7 @@ class Store:
         ids = []
         for it in items:
             if isinstance(it, dict):
-                ids += [str(it[k]) for k in ("id", "developerId") if it.get(k)]
+                ids += [str(it[k]) for k in ("id", "developerId", "userId", "garminGuid", "myGarminCustomerId") if it.get(k)]
             elif isinstance(it, str):
                 ids.append(it)
         seen = {}
