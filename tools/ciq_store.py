@@ -8,7 +8,7 @@ two-step verification.
 
 Env: GARMIN_USERNAME, GARMIN_PASSWORD.
 Usage: ciq_store.py --app-id UUID [--iq FILE --version X.Y.Z [--whats-new FILE]] [--screens DIR]
-                    [--description FILE] [--icon PNG] [--hero PNG] [--show]
+                    [--description FILE] [--title FILE] [--icon PNG] [--hero PNG] [--show]
 """
 import argparse
 import base64
@@ -129,11 +129,12 @@ def main():
     ap.add_argument("--screens", help="folder of PNGs that replace the store screenshots")
     ap.add_argument("--show", action="store_true", help="print the field names of the store listing (no values)")
     ap.add_argument("--description", help="text file that replaces the store description")
+    ap.add_argument("--title", help="text file with the store title (max 50 characters), for every language")
     ap.add_argument("--icon", help="PNG (500x500, max 300 KB) that replaces the store icon")
     ap.add_argument("--hero", help="PNG (1440x720, max 2 MB) that replaces the hero image of every language")
     a = ap.parse_args()
-    if not (a.iq or a.screens or a.show or a.description or a.icon or a.hero):
-        sys.exit("::error::give --iq, --screens, --description, --icon, --hero or --show")
+    if not (a.iq or a.screens or a.show or a.description or a.title or a.icon or a.hero):
+        sys.exit("::error::give --iq, --screens, --description, --title, --icon, --hero or --show")
     if a.iq and not re.fullmatch(r"\d+\.\d+\.\d+", a.version or ""):
         sys.exit("::error::--iq needs --version X.Y.Z")
     user, pw = os.environ.get("GARMIN_USERNAME"), os.environ.get("GARMIN_PASSWORD")
@@ -151,6 +152,9 @@ def main():
         if a.description:   # before the screenshots, so a screenshot error does not block it
             with open(a.description, encoding="utf-8") as f:
                 set_description(store, dev, a.app_id, f.read().strip())
+        if a.title:
+            with open(a.title, encoding="utf-8") as f:
+                set_title(store, dev, a.app_id, f.read().strip())
         if a.icon or a.hero:
             set_images(store, dev, a.app_id, a.icon, a.hero)
         if a.screens:
@@ -215,6 +219,28 @@ def set_description(store, dev, app_id, text):
     body, ctype = multipart([("appMetadata", "blob", "application/json", json.dumps(meta).encode())])
     store.json_call("PUT", url, ok=(200, 201, 204), data=body, headers={"Content-Type": ctype})
     print(f"description saved ({len(text)} characters)")
+
+
+TITLE_LIMIT = 50
+
+
+def set_title(store, dev, app_id, title):
+    """Replace appTitle in every language of the listing."""
+    if not 1 <= len(title) <= TITLE_LIMIT:
+        raise StoreError(f"the title must be 1 to {TITLE_LIMIT} characters, it is {len(title)}")
+    url = f"{API}/developers/{dev}/apps/{app_id}"
+    meta = store.json_call("GET", f"{url}/metadata?isShadowApp=false")
+    locs = meta.get("localizedAppModel") or []
+    if not locs:
+        raise StoreError("listing has no localizedAppModel")
+    if all(m.get("appTitle") == title for m in locs):
+        print("title already up to date")
+        return
+    for m in locs:
+        m["appTitle"] = title
+    body, ctype = multipart([("appMetadata", "blob", "application/json", json.dumps(meta).encode())])
+    store.json_call("PUT", url, ok=(200, 201, 204), data=body, headers={"Content-Type": ctype})
+    print(f"title saved ({len(title)} characters)")
 
 
 ICON_LIMIT, HERO_LIMIT = 300 * 1024, 2048 * 1024

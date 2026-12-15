@@ -1,6 +1,20 @@
-Rally keeps the score of padel, badminton and volleyball matches on your watch, and records the session as a Garmin activity.
+Padel, badminton and volleyball score keeper for your watch. Press one button when your team wins the point. Rally counts points, games and sets with the real rules of the sport, shows who serves, and saves the session as a Garmin activity.
 
-It is made for a high heart rate and a sweaty wrist. Each button does one thing, and the screen tells you what happens next. You do not need to know padel scoring.
+Made for a high heart rate and a sweaty wrist: each button does one thing, and you do not need to know the scoring.
+
+PADEL
+- 15-30-40 with advantage, golden point or star point.
+- Sets to 6 games, tiebreak at 6-6.
+- Best of 3 or 1 set. Deciding set as a full set or as a super tiebreak to 10.
+- Who serves, from which side, and when to change ends.
+
+BADMINTON
+- Rally point scoring to 21 (cap 30), or games to 15 or 11.
+- Best of 3 or 1 game. Interval at 11, change ends in the last game.
+
+VOLLEYBALL
+- Sets to 25, deciding set to 15, always 2 points clear.
+- Best of 5 or 3 sets. Change ends at 8 in the deciding set.
 
 BUTTONS
 - DOWN: +1 point for US (blue, bottom row: your side of the court)
@@ -9,17 +23,10 @@ BUTTONS
 - START: menu (resume, fix score, change server, new match, save, discard)
 - Touch never changes the score.
 
-SCORE
-- Points, games and sets with the rules of each sport: deuce or golden point, tiebreaks, super tiebreak.
-- The screen shows who serves and from which side, and when to change ends.
+ON THE SCREEN
 - Game point, set point and match point always say whose point it is.
 - Short vibrations, no sounds.
-
-MORE PAGES (swipe)
-- Court: the court from above, who serves, from where, and the target box.
-- Momentum: the lead after every point and the share of points won.
-- Match: the sets of this match and the matches of today.
-- Stats: heart rate, calories, match time, time per point, longest run, breaks.
+- Swipe for more pages. Court: the court from above, who serves and the target box. Momentum: the lead after every point. Match: the sets of this match and the matches of today. Stats: heart rate, calories, match time, time per point, longest run, breaks.
 
 ONE ACTIVITY, MANY MATCHES
 Play many matches in one session: the activity records the whole time and is saved only when you choose Save. Every point is stored at once, so after a crash or a restart you continue from the same point.
