@@ -1,6 +1,8 @@
 # Rally changelog
 
 ## Unreleased
+
+## 0.4.0
 - Us at the bottom, them at the top, like the court seen from our side. DOWN = +1 us, UP = +1 them
   (score rows, button arcs, serve picker and the win scenes all follow).
 - Court page: the court of the sport from above, who serves, from which side, and the target box.
