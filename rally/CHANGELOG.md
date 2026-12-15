@@ -1,6 +1,8 @@
 # Rally changelog
 
 ## Unreleased
+
+## 0.5.0
 - New app icon: a ball with the orange and blue score arcs of the score page.
 
 ## 0.4.0
