@@ -8,8 +8,11 @@ two-step verification.
 
 Env: GARMIN_USERNAME, GARMIN_PASSWORD.
 Usage: ciq_store.py --app-id UUID [--iq FILE --version X.Y.Z [--whats-new FILE]] [--screens DIR]
+                    [--description FILE] [--icon PNG] [--hero PNG] [--show]
 """
 import argparse
+import base64
+import hashlib
 import http.cookiejar
 import json
 import os
@@ -126,9 +129,11 @@ def main():
     ap.add_argument("--screens", help="folder of PNGs that replace the store screenshots")
     ap.add_argument("--show", action="store_true", help="print the field names of the store listing (no values)")
     ap.add_argument("--description", help="text file that replaces the store description")
+    ap.add_argument("--icon", help="PNG (500x500, max 300 KB) that replaces the store icon")
+    ap.add_argument("--hero", help="PNG (1440x720, max 2 MB) that replaces the hero image of every language")
     a = ap.parse_args()
-    if not (a.iq or a.screens or a.show or a.description):
-        sys.exit("::error::give --iq, --screens, --description or --show")
+    if not (a.iq or a.screens or a.show or a.description or a.icon or a.hero):
+        sys.exit("::error::give --iq, --screens, --description, --icon, --hero or --show")
     if a.iq and not re.fullmatch(r"\d+\.\d+\.\d+", a.version or ""):
         sys.exit("::error::--iq needs --version X.Y.Z")
     user, pw = os.environ.get("GARMIN_USERNAME"), os.environ.get("GARMIN_PASSWORD")
@@ -146,6 +151,8 @@ def main():
         if a.description:   # before the screenshots, so a screenshot error does not block it
             with open(a.description, encoding="utf-8") as f:
                 set_description(store, dev, a.app_id, f.read().strip())
+        if a.icon or a.hero:
+            set_images(store, dev, a.app_id, a.icon, a.hero)
         if a.screens:
             replace_screenshots(store, dev, a.app_id, a.screens)
     except (StoreError, ValueError, OSError) as e:
@@ -208,6 +215,65 @@ def set_description(store, dev, app_id, text):
     body, ctype = multipart([("appMetadata", "blob", "application/json", json.dumps(meta).encode())])
     store.json_call("PUT", url, ok=(200, 201, 204), data=body, headers={"Content-Type": ctype})
     print(f"description saved ({len(text)} characters)")
+
+
+ICON_LIMIT, HERO_LIMIT = 300 * 1024, 2048 * 1024
+
+
+def read_png(path, limit):
+    with open(path, "rb") as f:
+        data = f.read()
+    if not data.startswith(b"\x89PNG"):
+        raise StoreError(f"{path} is not a PNG")
+    if len(data) > limit:
+        raise StoreError(f"{path} is {len(data) // 1024} KB, the store takes at most {limit // 1024} KB")
+    return data
+
+
+def same_image(store, url, data):
+    """True if the image the listing shows now has the same bytes (so nothing is sent)."""
+    if not url or not isinstance(url, str) or url.startswith("data:"):
+        return False
+    try:
+        return hashlib.sha256(store.call("GET", url)).digest() == hashlib.sha256(data).digest()
+    except (StoreError, ValueError, OSError):
+        return False
+
+
+def set_images(store, dev, app_id, icon_path, hero_path):
+    """Replace the store icon (multipart part iconFile) and the hero image
+    (heroImageBase64Encoded in each language), in one PUT. Field names as in Traceway."""
+    url = f"{API}/developers/{dev}/apps/{app_id}"
+    meta = store.json_call("GET", f"{url}/metadata?isShadowApp=false")
+    parts, changed = [], []
+    if icon_path:
+        icon = read_png(icon_path, ICON_LIMIT)
+        if not same_image(store, meta.get("iconUrl"), icon):
+            parts.append(("iconFile", os.path.basename(icon_path), "image/png", icon))
+            changed.append("icon")
+    if hero_path:
+        hero = read_png(hero_path, HERO_LIMIT)
+        locs = meta.get("localizedAppModel") or []
+        if not locs:
+            raise StoreError("listing has no localizedAppModel")
+        encoded = base64.b64encode(hero).decode()
+        for m in locs:
+            if same_image(store, m.get("heroImageUrl"), hero):
+                m.pop("heroImageBase64Encoded", None)
+                m["deleteHeroImage"] = False
+                continue
+            m["heroImageBase64Encoded"] = encoded
+            m["heroImageUrl"] = f"data:image/png;base64,{encoded}"
+            m.pop("deleteHeroImage", None)
+            if "hero" not in changed:
+                changed.append("hero")
+    if not changed:
+        print("images: icon and hero already up to date")
+        return
+    parts.append(("appMetadata", "blob", "application/json", json.dumps(meta).encode()))
+    body, ctype = multipart(parts)
+    store.json_call("PUT", url, ok=(200, 201, 204), data=body, headers={"Content-Type": ctype})
+    print(f"images saved: {', '.join(changed)}")
 
 
 def replace_screenshots(store, dev, app_id, folder):
