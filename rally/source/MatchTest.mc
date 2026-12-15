@@ -409,3 +409,31 @@ function winRallySet(m as Match, side as Number, n as Number) as Void {
         m.point(side);
     }
 }
+
+(:test)
+function timelineKeepsStateAndFindsBreaks(logger as Logger) as Boolean {
+    var m = padel(null);
+    // US serves game 1 and wins it; THEM serves game 2 and US wins it too (a break).
+    for (var i = 0; i < 4; i++) {
+        m.point(US);
+    }
+    m.point(THEM);
+    for (var i = 0; i < 4; i++) {
+        m.point(US);
+    }
+    var before = m.liveText();
+    var tl = m.timeline();
+    Test.assertEqual(tl.size(), 9);
+    Test.assertEqual(m.liveText(), before);
+    Test.assertEqual(m.ga, 2);
+    Test.assertEqual(tl[3][1], EV_GAME);
+    Test.assertEqual(tl[3][2], US);
+    Test.assertEqual(tl[8][2], THEM);
+    var br = breaks(tl);
+    Test.assertEqual(br[0], 1);
+    Test.assertEqual(br[1], 0);
+    var runs = longestRuns(tl);
+    Test.assertEqual(runs[0], 4);
+    Test.assertEqual(runs[1], 1);
+    return true;
+}

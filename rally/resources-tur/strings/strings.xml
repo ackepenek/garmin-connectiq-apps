@@ -120,4 +120,14 @@
     <string id="Animations">Animasyonlar</string>
     <string id="On">Açık</string>
     <string id="Off">Kapalı</string>
+    <string id="CourtUp">SAHA</string>
+    <string id="SideRight">SAĞ</string>
+    <string id="SideLeft">SOL</string>
+    <string id="ReceiverPicks">Alıcı tarafı seçer</string>
+    <string id="MomentumUp">MOMENTUM</string>
+    <string id="LongestRun">en uzun seri</string>
+    <string id="Breaks">kırma</string>
+    <string id="PerPoint">sayı başı</string>
+    <string id="MatchTime">maç</string>
+    <string id="NoPointsYet">Henüz sayı yok</string>
 </strings>

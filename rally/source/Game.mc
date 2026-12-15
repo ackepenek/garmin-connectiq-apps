@@ -31,6 +31,10 @@ class Game {
     // Win animations (game, set, match).
     var fx as Fx;
     var lastPointAt as Number = 0;
+    // Timer value of each point of this match in this run (not saved), for the average point time.
+    var pointTimes as Array<Number> = [] as Array<Number>;
+    // When the current match started in this run.
+    var matchStartAt as Number = 0;
 
     // False when the FIT recording could not start: the score still works.
     var recordingOk as Boolean = true;
@@ -46,6 +50,7 @@ class Game {
         fx = new Fx(s);
         rules = cleanRules(s, r);
         match = new Match(s, rules, firstServer);
+        matchStartAt = System.getTimer();
         if (savedLog != null) {
             match.loadLog(savedLog);
         }
@@ -82,6 +87,10 @@ class Game {
         popSide = side;
         popAt = now;
         lastPointAt = now;
+        pointTimes.add(now);
+        if (pointTimes.size() > 400) {
+            pointTimes = pointTimes.slice(pointTimes.size() - 400, null);
+        }
         toastText = null;
         overlayEv = 0;
         var ends = match.changeEnds;
@@ -91,7 +100,7 @@ class Game {
             overlaySide = side;
             overlayEnds = ends;
             // The scene plays first, then the score card.
-            overlayUntil = now + fx.play(ev, side, now) + (ev == EV_SET ? 2400 : 1600);
+            overlayUntil = now + fx.play(ev, side, now) + (ev == EV_SET ? 2800 : 2000);
         } else if (ev == EV_MATCH) {
             fx.play(ev, side, now);
         } else if (ends && ev == EV_POINT) {
@@ -136,6 +145,9 @@ class Game {
         if (!match.undo()) {
             return false;
         }
+        if ((last == US || last == THEM) && pointTimes.size() > 0) {
+            pointTimes = pointTimes.slice(0, pointTimes.size() - 1);
+        }
         afterCorrection();
         var what = Rez.Strings.UndoneServe;
         var color = C_WHITE;
@@ -178,12 +190,28 @@ class Game {
         archive();
         rules = cleanRules(sport, r);
         match = new Match(sport, rules, firstServer);
+        matchStartAt = System.getTimer();
+        pointTimes = [] as Array<Number>;
         popSide = -1;
         overlayEv = 0;
         fx.stop();
         toastText = null;
         _haptics.play(VIBE_INFO, null);
         saved();
+    }
+
+    // Average time between points in seconds, without breaks over 3 minutes; -1 when unknown.
+    function avgPointSec() as Number {
+        var sum = 0;
+        var n = 0;
+        for (var i = 1; i < pointTimes.size(); i++) {
+            var d = pointTimes[i] - pointTimes[i - 1];
+            if (d > 0 && d < 180000) {
+                sum += d;
+                n++;
+            }
+        }
+        return n > 0 ? (sum / n + 500) / 1000 : -1;
     }
 
     // Keeps the current match in the session results when it has any point.

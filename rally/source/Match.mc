@@ -304,6 +304,24 @@ class Match {
         return ev;
     }
 
+    // Points in order, for the Momentum page: [winner, event, server before the point] each.
+    // Server changes (LOG_SWAP) are left out. The state is the same after the call.
+    function timeline() as Array<Array<Number> > {
+        var out = [] as Array<Array<Number> >;
+        var n = _log.size();
+        reset();
+        for (var i = 0; i < n && over == 0; i++) {
+            var e = _log[i];
+            var srv = serve;
+            var ev = apply(e);
+            if (e != LOG_SWAP) {
+                out.add([e, ev, srv]);
+            }
+        }
+        replay();
+        return out;
+    }
+
     // What one more point for side would cause, without changing the state.
     function peek(side as Number) as Number {
         if (over != 0) {

@@ -23,11 +23,11 @@ each button does one thing, and the screen tells you what happens next.
 
 | Button | What it does |
 |---|---|
-| **UP** | +1 point for **US** (blue, top row) |
-| **DOWN** | +1 point for **THEM** (orange, bottom row) |
+| **UP** | +1 point for **THEM** (orange, top row: the far side of the court) |
+| **DOWN** | +1 point for **US** (blue, bottom row: our side) |
 | **BACK** | Undo the last point. The screen says what was undone. With nothing to undo: menu. |
 | **START** | Menu: resume, fix score, change server, new match, save, discard |
-| Swipe left / right | Match and stats pages. The score page comes back after 10 s. |
+| Swipe left / right | Court, momentum, match and stats pages. The score page comes back after 10 s. |
 
 Colored arcs on the bezel sit next to each button and show what it does now. Touch never changes the score:
 a tap or a swipe with a sweaty wrist cannot add a point.
@@ -47,7 +47,7 @@ a tap or a swipe with a sweaty wrist cannot add a point.
 | Start of a match |
 |---|
 | ![Who serves first](rally/docs/screen-serve.svg) |
-| Pick the first server with the same buttons as the score: UP = us, DOWN = them. |
+| Pick the first server with the same buttons as the score: UP = them, DOWN = us. |
 
 ### Flow
 

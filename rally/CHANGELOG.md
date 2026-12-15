@@ -1,5 +1,16 @@
 # Rally changelog
 
+## Unreleased
+- Us at the bottom, them at the top, like the court seen from our side. DOWN = +1 us, UP = +1 them
+  (score rows, button arcs, serve picker and the win scenes all follow).
+- Court page: the court of the sport from above, who serves, from which side, and the target box.
+  The serve plays again and again. Padel shows all four players and the glass; golden point says the receivers pick.
+- Momentum page: lead after every point, marks at game and set ends, share of points won.
+- Stats page: heart rate with a beating heart, kcal, match time, time per point, longest run, padel breaks.
+- Three new win scenes: duel on a top-down court, slow motion hit (feathers float in badminton,
+  fuzz and string waves in padel, sand in volleyball), court in perspective with net, racket and padel glass.
+- All animations are slower and calmer. The intro is longer and fades out; the menu title fits.
+
 ## 0.3.0
 - Win animations: a game or set win plays one of 10 scenes in random order (never the same twice in a row):
   smash into the glass, back glass bounce (padel) / feather rain (badminton) / spike into sand (volleyball),

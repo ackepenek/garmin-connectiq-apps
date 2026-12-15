@@ -7,7 +7,8 @@ import Toybox.WatchUi;
 
 // Opening scene (about 1.6 s): the ball of the last sport drops and bounces, a racket hits it away,
 // the letters of RALLY pop in one by one. Any key or touch skips it.
-const INTRO_MS = 1700;
+const INTRO_MS = 3000;
+const INTRO_PLAY = 0.78;   // the animation uses this part, then it holds and fades out
 
 class IntroView extends WatchUi.View {
     hidden var _sport as Number;
@@ -70,7 +71,8 @@ class IntroView extends WatchUi.View {
         }
         _done = true;
         stopTimer();
-        WatchUi.switchToView(buildSportMenu(), new SportMenuDelegate(), WatchUi.SLIDE_UP);
+        // The intro fades to black itself, so the menu comes in without a slide.
+        WatchUi.switchToView(buildSportMenu(), new SportMenuDelegate(), WatchUi.SLIDE_IMMEDIATE);
     }
 
     function onUpdate(dc as Graphics.Dc) as Void {
@@ -86,7 +88,10 @@ class IntroView extends WatchUi.View {
         }
     }
 
-    hidden function draw(dc as Graphics.Dc, t as Float) as Void {
+    hidden function draw(dc as Graphics.Dc, tAll as Float) as Void {
+        var t = clamp01(tAll / INTRO_PLAY);
+        // Slow fade to black at the end.
+        var out = easeInOut(seg(tAll, 0.86, 1.0));
         var accent = sportColor(_sport);
         var groundY = 300;
         // Ball: drops, bounces twice, then is hit away at t = 0.42.
@@ -149,16 +154,17 @@ class IntroView extends WatchUi.View {
                 continue;
             }
             var dy = toN(40 * (1.0 - easeBack(k)));
-            dc.setColor(mix(accent, C_WHITE, k), Graphics.COLOR_TRANSPARENT);
+            dc.setColor(fade(mix(accent, C_WHITE, k), out), Graphics.COLOR_TRANSPARENT);
             dc.drawText(x0 + i * gap, 200 + dy, _font, word[i], Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         }
         // Underline grows from the center.
         var u = easeOut(seg(t, 0.78, 0.98));
         if (u > 0.0) {
             var w = toN(130 * u);
-            dc.setColor(accent, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(fade(accent, out), Graphics.COLOR_TRANSPARENT);
             dc.fillRoundedRectangle(SX - w, 246, w * 2, 5, 2);
-            dc.setColor(fade(C_SOFT, 1.0 - u), Graphics.COLOR_TRANSPARENT);
+            var sk = 1.0 - u;
+            dc.setColor(fade(C_SOFT, sk > out ? sk : out), Graphics.COLOR_TRANSPARENT);
             dc.drawText(SX, 282, Graphics.FONT_XTINY, "SCORE KEEPER",
                 Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         }

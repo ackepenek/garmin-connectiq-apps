@@ -156,7 +156,23 @@ class MenuTitle extends WatchUi.Drawable {
     function draw(dc as Graphics.Dc) as Void {
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
         dc.clear();
-        dc.drawText(dc.getWidth() / 2, dc.getHeight() - 12, Graphics.FONT_SMALL, "R A L L Y",
+        // The title area is short and the first menu item covers its bottom edge:
+        // pick a font that fits and keep the text clear of both edges.
+        var h = dc.getHeight();
+        var fonts = [Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_XTINY];
+        var font = fonts[2];
+        for (var i = 0; i < fonts.size(); i++) {
+            if (dc.getFontHeight(fonts[i]) + 20 <= h) {
+                font = fonts[i];
+                break;
+            }
+        }
+        var fh = dc.getFontHeight(font);
+        var y = h - fh / 2 - 12;
+        if (y < fh / 2) {
+            y = h / 2;
+        }
+        dc.drawText(dc.getWidth() / 2, y, font, "R A L L Y",
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 }
@@ -463,9 +479,10 @@ class ServeView extends WatchUi.View {
         // Arcs next to the UP and DOWN buttons, rows at the same height.
         if (dc has :drawArc) {
             dc.setPenWidth(8);
-            dc.setColor(C_US, Graphics.COLOR_TRANSPARENT);
-            dc.drawArc(cx, cy, cx - 5, Graphics.ARC_COUNTER_CLOCKWISE, ANG_UP - 11, ANG_UP + 11);
+            // Same order as the score screen: UP = them (top), DOWN = us (bottom).
             dc.setColor(C_THEM, Graphics.COLOR_TRANSPARENT);
+            dc.drawArc(cx, cy, cx - 5, Graphics.ARC_COUNTER_CLOCKWISE, ANG_UP - 11, ANG_UP + 11);
+            dc.setColor(C_US, Graphics.COLOR_TRANSPARENT);
             dc.drawArc(cx, cy, cx - 5, Graphics.ARC_COUNTER_CLOCKWISE, ANG_DOWN - 11, ANG_DOWN + 11);
             dc.setPenWidth(1);
         }
@@ -473,17 +490,17 @@ class ServeView extends WatchUi.View {
         var ph = ((System.getTimer() - _start) % 1400) / 1400.0;
         var v = ph < 0.5 ? easeInOut(ph * 2.0) : easeInOut(2.0 - ph * 2.0);
         var on = animEnabled();
-        drawChoice(dc, cx, 206, on ? mix(C_US, C_WHITE, 0.45 * (1.0 - seg(v, 0.0, 0.25))) : C_US, str(Rez.Strings.Us));
-        drawChoice(dc, cx, 316, on ? mix(C_THEM, C_WHITE, 0.45 * seg(v, 0.75, 1.0)) : C_THEM, str(Rez.Strings.Them));
+        drawChoice(dc, cx, 316, on ? mix(C_US, C_WHITE, 0.45 * (1.0 - seg(v, 0.0, 0.25))) : C_US, str(Rez.Strings.Us));
+        drawChoice(dc, cx, 206, on ? mix(C_THEM, C_WHITE, 0.45 * seg(v, 0.75, 1.0)) : C_THEM, str(Rez.Strings.Them));
         if (on) {
             var bx = cx + 104 + 18 * Math.sin(v * PI_F);
-            var by = 206 + 110 * v;
+            var by = 316 - 110 * v;
             for (var g = 3; g >= 1; g--) {
                 var vg = clamp01(v + (ph < 0.5 ? -g : g) * 0.05);
                 dc.setColor(fade(C_SOFT, 0.45 + g * 0.15), Graphics.COLOR_TRANSPARENT);
                 dc.fillCircle(toN(cx + 104 + 18 * Math.sin(vg * PI_F)), toN(206 + 110 * vg), 7 - g);
             }
-            drawBall(dc, _sport, bx, by, 11, ph * 12.0, ph < 0.5 ? PI_F / 2 : -PI_F / 2);
+            drawBall(dc, _sport, bx, by, 11, ph * 12.0, ph < 0.5 ? -PI_F / 2 : PI_F / 2);
         }
         dc.setColor(C_GRAY, Graphics.COLOR_TRANSPARENT);
         drawFit(dc, cx, 400, Graphics.FONT_XTINY, str(Rez.Strings.ServeHint), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER, 0);
@@ -514,19 +531,19 @@ class ServeDelegate extends WatchUi.BehaviorDelegate {
     }
 
     function onPreviousPage() as Boolean {
-        choose(US);
+        choose(THEM);
         return true;
     }
 
     function onNextPage() as Boolean {
-        choose(THEM);
+        choose(US);
         return true;
     }
 
     function onTap(evt as WatchUi.ClickEvent) as Boolean {
         try {
             var y = evt.getCoordinates()[1];
-            choose(y < System.getDeviceSettings().screenHeight / 2 + 30 ? US : THEM);
+            choose(y < System.getDeviceSettings().screenHeight / 2 + 30 ? THEM : US);
         } catch (e) {
             dbg("serve tap failed");
         }

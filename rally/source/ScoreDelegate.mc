@@ -3,11 +3,11 @@ import Toybox.System;
 import Toybox.WatchUi;
 
 // Buttons only. The score rows on screen are in the same order as the buttons:
-//   UP    = point for US (top row)
-//   DOWN  = point for THEM (bottom row)
+//   UP    = point for THEM (top row: the far side of the court)
+//   DOWN  = point for US (bottom row: our side)
 //   BACK  = undo the last point (menu when there is nothing to undo)
 //   START = menu: resume, fix score, change server, new match, save, discard
-//   swipe left/right = Score / Match / Stats pages (view only, the Score page comes back by itself)
+//   swipe left/right = Score / Court / Momentum / Match / Stats pages (view only, the Score page comes back by itself)
 //
 // Touch never scores. The watch turns some touch gestures into the same behaviors as the buttons
 // (tap = onSelect, swipe up/down = onNextPage/onPreviousPage, edge swipe = onBack). So a behavior counts only
@@ -68,13 +68,13 @@ class ScoreDelegate extends WatchUi.BehaviorDelegate {
 
     function onPreviousPage() as Boolean {
         dbg("onPreviousPage");
-        gate(ACT_US, WatchUi.KEY_UP);
+        gate(ACT_THEM, WatchUi.KEY_UP);
         return true;
     }
 
     function onNextPage() as Boolean {
         dbg("onNextPage");
-        gate(ACT_THEM, WatchUi.KEY_DOWN);
+        gate(ACT_US, WatchUi.KEY_DOWN);
         return true;
     }
 

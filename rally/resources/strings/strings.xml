@@ -120,4 +120,14 @@
     <string id="Animations">Animations</string>
     <string id="On">On</string>
     <string id="Off">Off</string>
+    <string id="CourtUp">COURT</string>
+    <string id="SideRight">RIGHT</string>
+    <string id="SideLeft">LEFT</string>
+    <string id="ReceiverPicks">Receiver picks the side</string>
+    <string id="MomentumUp">MOMENTUM</string>
+    <string id="LongestRun">longest run</string>
+    <string id="Breaks">breaks</string>
+    <string id="PerPoint">per point</string>
+    <string id="MatchTime">match</string>
+    <string id="NoPointsYet">No points yet</string>
 </strings>

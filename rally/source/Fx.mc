@@ -19,11 +19,18 @@ const SC_ZOOM = 6;        // ball spins toward the eye, then bursts into pieces
 const SC_COMET = 7;       // ball runs once around the bezel with a tail
 const SC_SPIN = 8;        // racket (volleyball: ball) spins with sparks
 const SC_FIREWORKS = 9;   // three rockets with the sport's ball as head
-const SC_COUNT = 10;      // size of the random pool
-const SC_TROPHY = 10;     // won match only
+const SC_DUEL = 10;       // top-down court with both players, the winner hits the last shot
+const SC_SLOWMO = 11;     // slow motion hit on the racket: feathers float (badminton), fuzz and string wave (padel)
+const SC_ARENA = 12;      // court in perspective with net and racket; padel: back glass, badminton: smash
+const SC_COUNT = 13;      // size of the random pool
+const SC_TROPHY = 13;     // won match only
 
-const SCENE_MS = [1300, 1500, 1300, 1500, 1300, 1300, 1200, 1300, 1300, 1600, 1500];
-const CONFETTI_MS = 3000;
+// Slow and calm on purpose (user feedback: "a bit slower, more relaxing").
+const SCENE_MS = [2700, 3100, 2700, 3200, 2800, 2700, 2600, 2800, 2700, 3200, 4400, 4600, 4200, 3100];
+const CONFETTI_MS = 5000;
+// Hit times of the duel scene (0..1): the winner hits 0, 2 and 4.
+const DUEL_T = [0.10, 0.25, 0.40, 0.55, 0.70];
+const DUEL_LAND = 0.83;
 const FRAME_MS = 50;
 
 const SX = 227;   // screen center
@@ -216,6 +223,12 @@ class Fx {
             spin(dc, t);
         } else if (scene == SC_FIREWORKS) {
             fireworks(dc, t);
+        } else if (scene == SC_DUEL) {
+            duel(dc, t);
+        } else if (scene == SC_SLOWMO) {
+            slowmo(dc, t);
+        } else if (scene == SC_ARENA) {
+            arena(dc, t);
         } else if (scene == SC_TROPHY) {
             trophy(dc, t);
         }
@@ -349,6 +362,559 @@ class Fx {
             return 0.0;
         }
         return Math.atan2(y1 - y0, x1 - x0).toFloat();
+    }
+
+    // ---- scene 10: duel, both players on a top-down court ----
+
+    // US plays on the bottom half (the bottom row of the score screen), THEM on the top half.
+    hidden function duelPlayerY(p as Number) as Number {
+        return p == US ? 314 : 140;
+    }
+
+    hidden function duelHitY(p as Number) as Number {
+        return p == US ? 300 : 154;
+    }
+
+    // Who hits shot i: the winner serves and hits the last shot.
+    hidden function duelHitter(i as Number) as Number {
+        return i % 2 == 0 ? side : 1 - side;
+    }
+
+    hidden function duelXs() as Array<Numeric> {
+        var xs = [] as Array<Numeric>;
+        for (var i = 0; i < 5; i++) {
+            xs.add(150 + 154 * rnd(seed, i + 500));
+        }
+        return xs;
+    }
+
+    // The winning shot goes to the side away from the loser.
+    hidden function duelTarget(xs as Array<Numeric>) as Array<Numeric> {
+        var tx = xs[3] < SX ? 300 : 154;
+        var ty = side == US ? 144 : 310;
+        return [tx, ty];
+    }
+
+    // Player x at time t: walks to the next own hit, the loser chases the last shot and misses.
+    hidden function duelX(p as Number, t as Float, xs as Array<Numeric>, tx as Numeric) as Numeric {
+        var own = p == side ? [0, 2, 4] : [1, 3];
+        var x = xs[own[0]];
+        for (var k = 0; k < own.size() - 1; k++) {
+            var a = own[k];
+            var b = own[k + 1];
+            var m = easeInOut(seg(t, DUEL_T[a] + 0.03, DUEL_T[b] - 0.03));
+            if (m > 0.0) {
+                x = xs[a] + (xs[b] - xs[a]) * m;
+            }
+        }
+        if (p == side) {
+            x = x + (SX - x) * 0.5 * easeInOut(seg(t, 0.74, 0.96));
+        } else {
+            x = x + (tx - x) * 0.55 * easeOut(seg(t, 0.72, 0.88));
+        }
+        return x;
+    }
+
+    // [x, y, height 0..1] of the ball at time t.
+    hidden function duelBall(t as Float, xs as Array<Numeric>, tgt as Array<Numeric>) as Array<Numeric> {
+        if (t < DUEL_T[0]) {
+            var u0 = t / DUEL_T[0];
+            return [xs[0], duelHitY(side), 0.6 * Math.sin(PI_F * u0)];
+        }
+        for (var i = 0; i < 4; i++) {
+            if (t < DUEL_T[i + 1]) {
+                var u = (t - DUEL_T[i]) / (DUEL_T[i + 1] - DUEL_T[i]);
+                var y0 = duelHitY(duelHitter(i));
+                var y1 = duelHitY(duelHitter(i + 1));
+                return [xs[i] + (xs[i + 1] - xs[i]) * u, y0 + (y1 - y0) * u, Math.sin(PI_F * u)];
+            }
+        }
+        if (t < DUEL_LAND) {
+            var u4 = (t - DUEL_T[4]) / (DUEL_LAND - DUEL_T[4]);
+            var y4 = duelHitY(side);
+            return [xs[4] + (tgt[0] - xs[4]) * u4, y4 + (tgt[1] - y4) * u4, 0.7 * Math.sin(PI_F * u4)];
+        }
+        // After the bounce the ball runs on, past the loser.
+        var u5 = seg(t, DUEL_LAND, 0.97);
+        var ex = tgt[0] + (tgt[0] - xs[4]) * 0.3;
+        var ey = side == US ? 82 : 372;
+        return [tgt[0] + (ex - tgt[0]) * u5, tgt[1] + (ey - tgt[1]) * u5, 0.45 * Math.sin(PI_F * u5)];
+    }
+
+    // A player seen from above: shadow, body in the side color, racket toward the net.
+    hidden function duelPlayer(dc as Graphics.Dc, p as Number, x as Numeric, swing as Float, g as Float) as Void {
+        var y = duelPlayerY(p);
+        var col = p == US ? C_US : C_THEM;
+        dc.setColor(fade(C_LINE, g), Graphics.COLOR_TRANSPARENT);
+        dc.fillEllipse(toN(x), y + 15, 15, 5);
+        if (sport != SPORT_VOLLEY) {
+            // The racket turns around the player on a hit.
+            var base = p == US ? -0.9 : 0.9;
+            var phi = base - (p == US ? -1.0 : 1.0) * swing * 1.3;
+            var hx = x + 24 * Math.cos(phi);
+            var hy = y + 24 * Math.sin(phi);
+            drawRacket(dc, sport, hx, hy, 0.5, (phi + PI_F / 2).toFloat(), fade(C_WHITE, g));
+        }
+        dc.setColor(fade(col, g), Graphics.COLOR_TRANSPARENT);
+        dc.fillCircle(toN(x), y, 13);
+        dc.setColor(fade(C_WHITE, g), Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(2);
+        dc.drawCircle(toN(x), y, 13);
+        dc.setPenWidth(1);
+    }
+
+    // Swing of player p at time t: a short bump around each of its hits.
+    hidden function duelSwing(p as Number, t as Float) as Float {
+        var best = 0.0;
+        for (var i = 0; i < 5; i++) {
+            if (duelHitter(i) == p) {
+                var k = seg(t, DUEL_T[i] - 0.05, DUEL_T[i] + 0.06);
+                if (k > 0.0 && k < 1.0) {
+                    var v = Math.sin(PI_F * k).toFloat();
+                    if (v > best) {
+                        best = v;
+                    }
+                }
+            }
+        }
+        return best;
+    }
+
+    hidden function duel(dc as Graphics.Dc, t as Float) as Void {
+        var o = outro(t, 0.9);
+        // g: 1 = hidden, 0 = full color. The court fades in, then out at the end.
+        var g = 1.0 - easeOut(seg(t, 0.0, 0.1));
+        if (o > g) {
+            g = o;
+        }
+        var xs = duelXs();
+        var tgt = duelTarget(xs);
+        var glow = easeOut(seg(t, DUEL_LAND, DUEL_LAND + 0.08));
+
+        // Two halves in the side colors; the winner's half lights up after the last shot.
+        var x0 = 122;
+        var y0 = 110;
+        var w = 210;
+        var h = 236;
+        var half = h / 2;
+        var usK = 0.86 - (side == US ? 0.22 * glow : 0.0);
+        var themK = 0.86 - (side == THEM ? 0.22 * glow : 0.0);
+        dc.setColor(fade(mix(C_THEM, C_BG, themK), g), Graphics.COLOR_TRANSPARENT);
+        dc.fillRectangle(x0, y0, w, half);
+        dc.setColor(fade(mix(C_US, C_BG, usK), g), Graphics.COLOR_TRANSPARENT);
+        dc.fillRectangle(x0, y0 + half, w, half);
+
+        // Lines: outside, service lines, center line, net.
+        dc.setColor(fade(C_SOFT, g), Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(2);
+        dc.drawRectangle(x0, y0, w, h);
+        dc.drawLine(x0, y0 + 56, x0 + w, y0 + 56);
+        dc.drawLine(x0, y0 + h - 56, x0 + w, y0 + h - 56);
+        dc.drawLine(SX, y0 + 56, SX, y0 + h - 56);
+        dc.setColor(fade(C_WHITE, g), Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(4);
+        dc.drawLine(x0 - 12, SY, x0 + w + 12, SY);
+        dc.setPenWidth(1);
+
+        // Side names left of each half (the title and the score are drawn above and below the scene).
+        var labels = [str(Rez.Strings.Us), str(Rez.Strings.Them)];
+        for (var p = 0; p < 2; p++) {
+            var lc = p == US ? C_US : C_THEM;
+            var lit = p == side ? glow : 0.0;
+            dc.setColor(fade(mix(lc, C_WHITE, lit * 0.5), g), Graphics.COLOR_TRANSPARENT);
+            dc.drawText(x0 - 10, p == US ? SY + 50 : SY - 50, lit > 0.5 ? Graphics.FONT_TINY : Graphics.FONT_XTINY,
+                labels[p], Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+        }
+
+        // Players.
+        for (var p = 0; p < 2; p++) {
+            duelPlayer(dc, p, duelX(p, t, xs, tgt[0]), duelSwing(p, t), g);
+        }
+
+        // Soft flash at each hit.
+        for (var i = 0; i < 5; i++) {
+            var hk = seg(t, DUEL_T[i], DUEL_T[i] + 0.1);
+            if (hk > 0.0 && hk < 1.0) {
+                ring(dc, xs[i], duelHitY(duelHitter(i)), 8 + 20 * easeOut(hk), hk, C_WHITE, 2);
+            }
+        }
+
+        // Ball with a short trail and a shadow.
+        if (t < 0.97) {
+            var hist = [] as Array<Array<Numeric>>;
+            for (var k = 4; k >= 1; k--) {
+                var tk = t - k * 0.012;
+                if (tk > DUEL_T[0]) {
+                    var q = duelBall(tk, xs, tgt);
+                    hist.add([q[0], q[1]]);
+                }
+            }
+            if (t > DUEL_T[4]) {
+                trail(dc, hist, 8);
+            }
+            var b = duelBall(t, xs, tgt);
+            var bh = b[2] as Numeric;
+            dc.setColor(fade(C_LINE, g), Graphics.COLOR_TRANSPARENT);
+            dc.fillCircle(toN(b[0]), toN(b[1] + 8 * bh), 6);
+            ball(dc, b[0], b[1], 8 + 5 * bh, t * 16.0, 0.0);
+        }
+
+        // The point lands in the loser's half.
+        var land = seg(t, DUEL_LAND, 1.0);
+        if (land > 0.0) {
+            ring(dc, tgt[0], tgt[1], 10 + 46 * easeOut(land), land, _col, 4);
+            rays(dc, tgt[0], tgt[1], land, 8, 14, 52, _col);
+        }
+    }
+
+    // ---- scene 11: slow motion hit ----
+
+    // Badminton and padel: the ball comes in from the right onto an upright racket,
+    // time slows to a crawl, then the ball shoots away. Volleyball: the ball hits the sand.
+    hidden function slowmo(dc as Graphics.Dc, t as Float) as Void {
+        var hitT = 0.16;
+        var slowEnd = 0.78;
+        var volley = sport == SPORT_VOLLEY;
+        var ix = volley ? SX : 214;
+        var iy = volley ? 300 : 222;
+        var sx = volley ? SX + 40 : 470;
+        var sy = volley ? -30 : 196;
+        var o = outro(t, 0.9);
+        var sk = seg(t, hitT, slowEnd);
+        var after = seg(t, slowEnd, 0.96);
+
+        // Slow motion frame: two thin bars and the speed label.
+        var bars = seg(t, hitT - 0.04, hitT + 0.04);
+        var barsOut = seg(t, slowEnd - 0.02, slowEnd + 0.06);
+        var bk = 1.0 - bars + barsOut;
+        if (bk < 1.0) {
+            dc.setColor(fade(C_CHROME, bk), Graphics.COLOR_TRANSPARENT);
+            dc.setPenWidth(2);
+            dc.drawLine(80, 104, 374, 104);
+            dc.drawLine(80, 352, 374, 352);
+            dc.setPenWidth(1);
+            dc.setColor(fade(C_SOFT, bk), Graphics.COLOR_TRANSPARENT);
+            dc.drawText(372, 128, Graphics.FONT_XTINY, "x0.25", Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+        }
+
+        if (volley) {
+            ground(dc, 330, o);
+            // Sand grains rise slowly, then fall.
+            var p = sk * 0.4 + after * 0.6;
+            for (var i = 0; i < 26; i++) {
+                if (p <= 0.0) {
+                    break;
+                }
+                var a = -PI_F / 2 + (rnd(seed, i) - 0.5) * 2.4;
+                var sp = 60 + 90 * rnd(seed, i + 40);
+                var gx = ix + Math.cos(a) * sp * easeOut(p);
+                var gy = 328 + Math.sin(a) * sp * easeOut(p) * 0.9 + 160 * p * p;
+                if (gy < 334) {
+                    dc.setColor(fade(0xD9B26F, o > p * p ? o : p * p), Graphics.COLOR_TRANSPARENT);
+                    dc.fillCircle(toN(gx), toN(gy), toN(2 + 3 * rnd(seed, i + 80)));
+                }
+            }
+        } else {
+            // Racket: upright, it gives a little on the hit and shakes in slow motion.
+            var give = Math.sin(PI_F * sk) * 10 * (1.0 - sk);
+            var wob = Math.sin(sk * 18.0) * 0.06 * (1.0 - sk);
+            drawRacket(dc, sport, ix - 26 - give, iy + 6, 1.7, wob.toFloat(), fade(C_WHITE, o));
+            // String waves go out from the hit point.
+            for (var w = 0; w < 3; w++) {
+                var wk = seg(sk, w * 0.18, 0.5 + w * 0.18);
+                if (wk > 0.0 && wk < 1.0) {
+                    dc.setColor(fade(C_STRING, 0.3 + 0.7 * wk), Graphics.COLOR_TRANSPARENT);
+                    dc.drawEllipse(ix - 26 - toN(give), iy + 6, toN(8 + 30 * easeOut(wk)), toN(12 + 44 * easeOut(wk)));
+                }
+            }
+        }
+
+        // Before the hit: fast, with speed lines.
+        if (t < hitT) {
+            var k = easeIn(t / hitT);
+            var bx = sx + (ix - sx) * k;
+            var by = sy + (iy - sy) * k;
+            dc.setColor(C_GRAY, Graphics.COLOR_TRANSPARENT);
+            for (var i = 0; i < 4; i++) {
+                var off = (i - 1.5) * 9;
+                var len = 50 + 30 * rnd(seed, i + 90);
+                if (volley) {
+                    dc.drawLine(toN(bx + off), toN(by - 24), toN(bx + off), toN(by - 24 - len));
+                } else {
+                    dc.drawLine(toN(bx + 24), toN(by + off), toN(bx + 24 + len), toN(by + off));
+                }
+            }
+            ball(dc, bx, by, 18 + 4 * k, t * 10.0, volley ? PI_F / 2 : PI_F);
+            return;
+        }
+
+        // Flash at the hit.
+        var fl = seg(t, hitT, hitT + 0.05);
+        if (fl < 1.0) {
+            dc.setColor(fade(C_WHITE, fl), Graphics.COLOR_TRANSPARENT);
+            dc.fillCircle(ix, iy, toN(26 + 20 * fl));
+        }
+
+        if (t < slowEnd) {
+            var sq = Math.sin(PI_F * clamp01(sk * 1.6)) * 0.4;
+            if (sport == SPORT_PADEL) {
+                // Ball flat on the strings, fuzz floats off.
+                dc.setColor(C_PADEL_BALL, Graphics.COLOR_TRANSPARENT);
+                dc.fillEllipse(ix, iy, toN(21 * (1.0 - sq)), toN(21 * (1.0 + sq * 0.6)));
+                dc.setColor(C_PADEL_HI, Graphics.COLOR_TRANSPARENT);
+                dc.drawArc(ix + 4, iy, toN(14 * (1.0 - sq)), Graphics.ARC_COUNTER_CLOCKWISE, 300, 60);
+            } else if (sport == SPORT_BADMINTON) {
+                // The shuttle presses in, the skirt opens.
+                drawShuttle(dc, ix + toN(18 * (1.0 - sq)), iy, (1.5 + sq).toFloat(), PI_F);
+            } else {
+                // The ball digs into the sand a little.
+                ball(dc, ix, iy + 8 * sq, 22, 1.0 + sk * 0.6, 0.0);
+            }
+        } else {
+            // Time runs again: the ball shoots away with a trail.
+            var e = easeIn(after);
+            var ex = volley ? SX - 160 : 470;
+            var ey = volley ? 20 : 70;
+            var hist = [] as Array<Array<Numeric>>;
+            for (var g = 5; g >= 1; g--) {
+                var eg = easeIn(clamp01(after - g * 0.05));
+                hist.add([ix + (ex - ix) * eg, iy + (ey - iy) * eg]);
+            }
+            trail(dc, hist, 10);
+            if (after < 1.0) {
+                ball(dc, ix + (ex - ix) * e, iy + (ey - iy) * e, 20 - 6 * e, t * 14.0, dir(ix, iy, ex, ey));
+            }
+            ring(dc, ix, iy, 20 + 90 * easeOut(after), after, _col, 4);
+            rays(dc, ix, iy, after, 10, 20, 90, _col);
+        }
+
+        // Badminton: feathers break off and float in slow motion. Padel: fuzz.
+        var fp = sk * 0.35 + after * 0.65;
+        if (sport == SPORT_BADMINTON && fp > 0.0) {
+            for (var i = 0; i < 9; i++) {
+                var a = -PI_F * 0.45 + (rnd(seed, i + 600) - 0.3) * 2.2;
+                var sp = 70 + 90 * rnd(seed, i + 620);
+                var px = ix + 30 + Math.cos(a) * sp * easeOut(fp) + Math.sin(fp * 6.0 + i) * 16 * fp;
+                var py = iy + Math.sin(a) * sp * easeOut(fp) + 120 * fp * fp;
+                var ang = a + Math.sin(fp * 8.0 + i * 1.7) * 1.1 + fp * 2.0;
+                var fk = seg(t, 0.84, 1.0);
+                drawFeather(dc, px, py, 1.35, ang.toFloat(), fade(C_WHITE, fk));
+            }
+        } else if (sport == SPORT_PADEL && fp > 0.0) {
+            for (var i = 0; i < 16; i++) {
+                var a = (rnd(seed, i + 640) - 0.5) * 2.6;
+                var sp = 30 + 60 * rnd(seed, i + 660);
+                var px = ix + 12 + Math.cos(a) * sp * easeOut(fp);
+                var py = iy + Math.sin(a) * sp * easeOut(fp) + 30 * fp * fp;
+                dc.setColor(fade(C_PADEL_HI, 0.2 + 0.8 * fp), Graphics.COLOR_TRANSPARENT);
+                dc.fillCircle(toN(px), toN(py), 2);
+            }
+        }
+    }
+
+    // ---- scene 12: arena, the court in perspective ----
+
+    // Screen point of a court spot: u -1..1 across, d 0 (near baseline) .. 1 (far baseline), z height.
+    // Returns [x, y, scale].
+    hidden function arenaP(u as Numeric, d as Numeric, z as Numeric) as Array<Numeric> {
+        // Camera high behind the near baseline: the far baseline is 0.625 as big.
+        var sc = 1.0 / (1.0 + 0.6 * d);
+        return [SX + u * 170 * sc, 425 - 720 * (1.0 - sc) - z * 120 * sc, sc];
+    }
+
+    hidden function arenaLine(dc as Graphics.Dc, u0 as Numeric, d0 as Numeric, u1 as Numeric, d1 as Numeric) as Void {
+        var a = arenaP(u0, d0, 0);
+        var b = arenaP(u1, d1, 0);
+        dc.drawLine(toN(a[0]), toN(a[1]), toN(b[0]), toN(b[1]));
+    }
+
+    // [u, d, z] of the ball at time t.
+    hidden function arenaBall(t as Float) as Array<Numeric> {
+        var hitT = 0.28;
+        var landT = 0.5;
+        if (t < hitT) {
+            var k = t / hitT;
+            return [0.38, 0.02, 0.9 + 0.5 * Math.sin(PI_F * k)];
+        }
+        if (t < landT) {
+            var k = (t - hitT) / (landT - hitT);
+            var z = sport == SPORT_PADEL ? (1.0 - k) * 0.9 + 0.55 * Math.sin(PI_F * k) : (1.0 - k) * 0.9;
+            return [0.38 - 0.83 * k, 0.02 + 0.8 * k, z];
+        }
+        if (sport == SPORT_PADEL) {
+            // Up into the back glass, then down again.
+            if (t < 0.62) {
+                var k = (t - landT) / 0.12;
+                return [-0.45 - 0.15 * k, 0.82 + 0.18 * k, 0.6 * k + 0.25 * Math.sin(PI_F * k)];
+            }
+            var k = seg(t, 0.62, 0.82);
+            return [-0.6 - 0.15 * k, 1.0 - 0.18 * k, 0.6 * (1.0 - k) + 0.3 * Math.sin(PI_F * k)];
+        }
+        if (sport == SPORT_BADMINTON) {
+            // The shuttle stays where it fell.
+            return [-0.45, 0.82, 0.0];
+        }
+        var k = seg(t, landT, 0.8);
+        return [-0.45 - 0.2 * k, 0.82 + 0.25 * k, 0.5 * Math.sin(PI_F * k)];
+    }
+
+    hidden function arena(dc as Graphics.Dc, t as Float) as Void {
+        var o = outro(t, 0.9);
+        var g = 1.0 - easeOut(seg(t, 0.0, 0.12));
+        if (o > g) {
+            g = o;
+        }
+        // Floor in the color of the sport's court.
+        var floor = sport == SPORT_PADEL ? 0x1D3E78 : (sport == SPORT_BADMINTON ? 0x1D5A3E : 0x6E5630);
+        var c0 = arenaP(-1, 0, 0);
+        var c1 = arenaP(1, 0, 0);
+        var c2 = arenaP(1, 1, 0);
+        var c3 = arenaP(-1, 1, 0);
+        dc.setColor(fade(floor, 0.25 + 0.75 * g), Graphics.COLOR_TRANSPARENT);
+        dc.fillPolygon([[c0[0], c0[1]], [c1[0], c1[1]], [c2[0], c2[1]], [c3[0], c3[1]]] as Array<[Numeric, Numeric]>);
+
+        // Padel: back glass and the side glass near it.
+        if (sport == SPORT_PADEL) {
+            var b0 = arenaP(-1, 1, 0.9);
+            dc.setColor(fade(0x0E2033, g), Graphics.COLOR_TRANSPARENT);
+            dc.fillRectangle(toN(c3[0]), toN(b0[1]), toN(c2[0] - c3[0]), toN(c3[1] - b0[1]));
+            dc.setColor(fade(0x8FB8D8, 0.35 + 0.65 * g), Graphics.COLOR_TRANSPARENT);
+            dc.setPenWidth(2);
+            dc.drawRectangle(toN(c3[0]), toN(b0[1]), toN(c2[0] - c3[0]), toN(c3[1] - b0[1]));
+            for (var sd = -1; sd <= 1; sd += 2) {
+                var s0 = arenaP(sd, 0.7, 0);
+                var s1 = arenaP(sd, 0.7, 0.9);
+                var s2 = arenaP(sd, 1, 0.9);
+                dc.drawLine(toN(s0[0]), toN(s0[1]), toN(s1[0]), toN(s1[1]));
+                dc.drawLine(toN(s1[0]), toN(s1[1]), toN(s2[0]), toN(s2[1]));
+            }
+            // Glass flash where the ball hits it.
+            var gk = seg(t, 0.62, 0.8);
+            if (gk > 0.0 && gk < 1.0) {
+                var hp = arenaP(-0.6, 1.0, 0.6);
+                dc.setColor(fade(0xCFE6FF, gk), Graphics.COLOR_TRANSPARENT);
+                dc.drawEllipse(toN(hp[0]), toN(hp[1]), toN(10 + 40 * easeOut(gk)), toN(8 + 26 * easeOut(gk)));
+                dc.drawEllipse(toN(hp[0]), toN(hp[1]), toN(4 + 22 * easeOut(gk)), toN(3 + 14 * easeOut(gk)));
+            }
+            dc.setPenWidth(1);
+        }
+
+        // Court lines.
+        dc.setColor(fade(C_WHITE, g), Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(2);
+        arenaLine(dc, -1, 0, 1, 0);
+        arenaLine(dc, 1, 0, 1, 1);
+        arenaLine(dc, 1, 1, -1, 1);
+        arenaLine(dc, -1, 1, -1, 0);
+        if (sport == SPORT_BADMINTON) {
+            arenaLine(dc, -1, 0.38, 1, 0.38);
+            arenaLine(dc, -1, 0.62, 1, 0.62);
+            arenaLine(dc, 0, 0, 0, 0.38);
+            arenaLine(dc, 0, 0.62, 0, 1);
+            arenaLine(dc, -0.86, 0, -0.86, 1);
+            arenaLine(dc, 0.86, 0, 0.86, 1);
+        } else if (sport == SPORT_PADEL) {
+            arenaLine(dc, -1, 0.2, 1, 0.2);
+            arenaLine(dc, -1, 0.8, 1, 0.8);
+            arenaLine(dc, 0, 0.2, 0, 0.8);
+        } else {
+            arenaLine(dc, -1, 0.33, 1, 0.33);
+            arenaLine(dc, -1, 0.67, 1, 0.67);
+        }
+        dc.setPenWidth(1);
+
+        // The ball's shadow, then the ball if it is behind the net.
+        var b = arenaBall(t);
+        var bp = arenaP(b[0], b[1], b[2]);
+        var sh = arenaP(b[0], b[1], 0);
+        var r = (sport == SPORT_VOLLEY ? 22 : (sport == SPORT_BADMINTON ? 22 : 15)) * (bp[2] as Numeric);
+        dc.setColor(fade(0x000000, 0.4 + 0.6 * g), Graphics.COLOR_TRANSPARENT);
+        dc.fillEllipse(toN(sh[0]), toN(sh[1]), toN(r * 0.9), toN(r * 0.3));
+
+        // Landing in the far half: ring on the floor.
+        var land = seg(t, 0.5, 1.0);
+        if (land > 0.0) {
+            var lp = arenaP(-0.45, 0.82, 0);
+            var e = easeOut(land);
+            dc.setColor(fade(_col, land), Graphics.COLOR_TRANSPARENT);
+            dc.setPenWidth(3);
+            dc.drawEllipse(toN(lp[0]), toN(lp[1]), toN((10 + 70 * e) * (lp[2] as Numeric)), toN((4 + 22 * e) * (lp[2] as Numeric)));
+            dc.setPenWidth(1);
+            if (sport == SPORT_BADMINTON) {
+                featherBurst(dc, lp[0], lp[1] - 8, seg(t, 0.5, 0.95), 8);
+            } else if (sport == SPORT_VOLLEY) {
+                pieces(dc, lp[0], lp[1], seg(t, 0.5, 0.85), 18, 60, 50, [0xD9B26F, 0xB89355] as Array<Number>, 3);
+            }
+        }
+        var behind = b[1] > 0.5;
+        if (behind) {
+            arenaBallDraw(dc, t, bp, r);
+        }
+
+        // Net in the middle: posts, mesh and the white tape.
+        var nz = sport == SPORT_PADEL ? 0.45 : (sport == SPORT_BADMINTON ? 0.7 : 1.0);
+        var bot = sport == SPORT_PADEL ? 0.0 : nz * 0.45;
+        var nl = arenaP(-1.08, 0.5, nz);
+        var nr = arenaP(1.08, 0.5, nz);
+        var nlb = arenaP(-1.08, 0.5, bot);
+        dc.setColor(fade(C_GRAY, g), Graphics.COLOR_TRANSPARENT);
+        for (var i = 0; i <= 18; i++) {
+            var u = -1.08 + 2.16 * i / 18;
+            var top = arenaP(u, 0.5, nz);
+            var low = arenaP(u, 0.5, bot);
+            dc.drawLine(toN(top[0]), toN(top[1]), toN(low[0]), toN(low[1]));
+        }
+        for (var j = 1; j < 4; j++) {
+            var yy = toN(nl[1] + (nlb[1] - nl[1]) * j / 4);
+            dc.drawLine(toN(nl[0]), yy, toN(nr[0]), yy);
+        }
+        dc.setColor(fade(C_WHITE, g), Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(4);
+        dc.drawLine(toN(nl[0]), toN(nl[1]), toN(nr[0]), toN(nr[1]));
+        dc.setPenWidth(3);
+        var pl = arenaP(-1.08, 0.5, 0);
+        var pr = arenaP(1.08, 0.5, 0);
+        dc.setColor(fade(C_SOFT, g), Graphics.COLOR_TRANSPARENT);
+        dc.drawLine(toN(nl[0]), toN(nl[1]), toN(pl[0]), toN(pl[1]));
+        dc.drawLine(toN(nr[0]), toN(nr[1]), toN(pr[0]), toN(pr[1]));
+        dc.setPenWidth(1);
+
+        // The ball in front of the net.
+        if (!behind) {
+            arenaBallDraw(dc, t, bp, r);
+        }
+
+        // The winner's racket in front: swings through the ball at t = 0.28.
+        if (sport != SPORT_VOLLEY) {
+            var sw = easeInOut(seg(t, 0.16, 0.36));
+            var away = seg(t, 0.4, 0.6);
+            if (away < 1.0) {
+                var hp = arenaP(0.38, 0.02, 0.9);
+                var ang = -1.3 + 2.0 * sw;
+                var rx = hp[0] + 40 + 30 * Math.cos(ang - PI_F / 2) + 140 * easeIn(away);
+                var ry = hp[1] + 30 + 30 * Math.sin(ang - PI_F / 2) + 60 * easeIn(away);
+                drawRacket(dc, sport, rx, ry, 1.4, ang.toFloat(), fade(_col, g > away ? g : away));
+            }
+        }
+        // Hit flash.
+        var hk = seg(t, 0.28, 0.4);
+        if (hk > 0.0 && hk < 1.0) {
+            var hp2 = arenaP(0.38, 0.02, 0.9);
+            ring(dc, hp2[0], hp2[1], 14 + 34 * easeOut(hk), hk, C_WHITE, 3);
+            rays(dc, hp2[0], hp2[1], hk, 8, 16, 46, C_SOFT);
+        }
+    }
+
+    hidden function arenaBallDraw(dc as Graphics.Dc, t as Float, bp as Array<Numeric>, r as Numeric) as Void {
+        if (t > 0.93) {
+            return;
+        }
+        var ang = 0.0;
+        if (sport == SPORT_BADMINTON) {
+            // Cork first in flight; lying flat after the landing.
+            ang = t < 0.5 ? dir(0, 0, -0.83, -0.6) : PI_F * 0.15;
+        }
+        ball(dc, bp[0], bp[1], r, t * 14.0, ang.toFloat());
     }
 
     // ---- scene 0: smash, the ball hits the screen ----
@@ -694,9 +1260,9 @@ class Fx {
 
     // [x, y, height 0..1, dx, dy] at time t.
     hidden function rallyPos(t as Float) as Array<Numeric> {
-        // The winner's last shot lands on the other half: US is the top row of the score screen,
-        // so a US win ends at the bottom.
-        var endY = side == US ? 308 : 146;
+        // The winner's last shot lands on the other half: US is the bottom row of the score screen,
+        // so a US win ends at the top.
+        var endY = side == US ? 146 : 308;
         var pts = [[190, 318], [262, 136], [182, 316], [272, 140], [214, endY]];
         var times = [0.0, 0.3, 0.55, 0.75, 0.9];
         var i = 0;

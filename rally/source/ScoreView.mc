@@ -24,11 +24,11 @@ const C_INK = 0x000000;
 const C_HEART = 0xFF5A5F;
 const C_WARN = 0xFF6B6B;
 
-const POP_MS = 320;
-const FLY_MS = 360;      // a small ball flies from the button to the score
-const LAND_MS = 420;     // ring around the score after the ball lands
-const CARD_IN_MS = 380;  // the score card slides in after a scene
-const PAGES = 3;
+const POP_MS = 540;
+const FLY_MS = 620;      // a small ball flies from the button to the score
+const LAND_MS = 780;     // ring around the score after the ball lands
+const CARD_IN_MS = 850;  // the score card slides in after a scene
+const PAGES = 5;   // Score, Court, Momentum, Match, Stats
 const PAGE_BACK_MS = 10000;   // other pages go back to the Score page after this time
 
 // Button angles on the fr965 bezel (0 = 3 o'clock, counter-clockwise).
@@ -40,6 +40,10 @@ const ANG_START = 32;
 class ScoreView extends WatchUi.View {
     hidden var _game as Game;
     hidden var _page as Number = 0;
+    hidden var _court as CourtPage?;
+    // Point timeline of the match, made again only when the log changes.
+    hidden var _tl as Array<Array<Number> > = [] as Array<Array<Number> >;
+    hidden var _tlKey as Number = -1;
     hidden var _pageAt as Number = 0;
     hidden var _tick as Timer.Timer?;
     hidden var _anim as Timer.Timer?;
@@ -156,9 +160,16 @@ class ScoreView extends WatchUi.View {
                 drawScore(dc, accent);
             }
         } else if (_page == 1) {
+            if (_court == null) {
+                _court = new CourtPage(_game.sport);
+            }
+            (_court as CourtPage).draw(dc, _game, now, _pageAt, numFont(40));
+        } else if (_page == 2) {
+            drawMomentum(dc, _game, timeline(), now, _pageAt);
+        } else if (_page == 3) {
             drawMatch(dc, accent);
         } else {
-            drawStats(dc, accent);
+            drawStats(dc, accent, now);
         }
         drawDots(dc);
         scheduleAnim(now);
@@ -174,6 +185,12 @@ class ScoreView extends WatchUi.View {
             // The match point pulse is slow: fewer frames save battery.
             busy = true;
             wait = 100;
+        }
+        if (!busy && _page != 0 && _page != 3 && animEnabled()) {
+            // Court, Momentum and Stats move: smooth while the page comes in, then calmer.
+            // These pages go back to the Score page by themselves, so this does not run long.
+            busy = true;
+            wait = now - _pageAt < 1400 ? FRAME_MS : (_page == 1 ? 66 : 100);
         }
         if (!busy) {
             var ends = [] as Array<Number>;
@@ -210,7 +227,22 @@ class ScoreView extends WatchUi.View {
         }
     }
 
+    hidden function timeline() as Array<Array<Number> > {
+        var m = _game.match;
+        var key = m.log().size() * 4 + m.over;
+        if (key != _tlKey) {
+            _tl = m.timeline();
+            _tlKey = key;
+        }
+        return _tl;
+    }
+
     // ---- score page ----
+
+    // Us at the bottom (near side, DOWN button), them at the top (far side, UP button).
+    hidden function rowY(side as Number) as Number {
+        return side == US ? 322 : 200;
+    }
 
     // Side at match point: US, THEM, 2 for both, -2 for nobody (or animations off).
     hidden function matchPointSide() as Number {
@@ -275,7 +307,7 @@ class ScoreView extends WatchUi.View {
             }
         }
 
-        // Two rows in the same order as the buttons: UP = us (top), DOWN = them (bottom).
+        // Two rows in the same order as the buttons: UP = them (top, far side of the court), DOWN = us (bottom).
         var base = 116;
         var sizeA = base;
         var sizeB = base;
@@ -285,7 +317,7 @@ class ScoreView extends WatchUi.View {
         if (_game.popSide >= 0 && t >= 0 && t < POP_MS + LAND_MS) {
             // Ring around the score where the ball landed.
             var lk = t.toFloat() / (POP_MS + LAND_MS);
-            var ly = _game.popSide == US ? 200 : 322;
+            var ly = rowY(_game.popSide);
             var lc = _game.popSide == US ? C_US : C_THEM;
             dc.setColor(fade(lc, lk), Graphics.COLOR_TRANSPARENT);
             dc.setPenWidth(3);
@@ -304,8 +336,8 @@ class ScoreView extends WatchUi.View {
                 colB = C_WHITE;
             }
         }
-        drawRow(dc, cx, 200, US, sizeA, colA);
-        drawRow(dc, cx, 322, THEM, sizeB, colB);
+        drawRow(dc, cx, rowY(US), US, sizeA, colA);
+        drawRow(dc, cx, rowY(THEM), THEM, sizeB, colB);
         drawFly(dc, cx, now);
 
         // Divider with the name of the small column.
@@ -350,8 +382,8 @@ class ScoreView extends WatchUi.View {
         var over = _game.match.over != 0;
         var back = _game.match.canUndo() ? Rez.Strings.HintUndo : Rez.Strings.HintMenu;
         if (!over) {
-            hint(dc, ANG_UP, C_US, withText ? "+1" : "", Graphics.RADIAL_TEXT_DIRECTION_CLOCKWISE);
-            hint(dc, ANG_DOWN, C_THEM, withText ? "+1" : "", Graphics.RADIAL_TEXT_DIRECTION_COUNTER_CLOCKWISE);
+            hint(dc, ANG_UP, C_THEM, withText ? "+1" : "", Graphics.RADIAL_TEXT_DIRECTION_CLOCKWISE);
+            hint(dc, ANG_DOWN, C_US, withText ? "+1" : "", Graphics.RADIAL_TEXT_DIRECTION_COUNTER_CLOCKWISE);
         }
         hint(dc, ANG_BACK, C_CHROME, withText ? str(back) : "", Graphics.RADIAL_TEXT_DIRECTION_COUNTER_CLOCKWISE);
         hint(dc, ANG_START, C_CHROME, withText ? str(Rez.Strings.HintMenu) : "", Graphics.RADIAL_TEXT_DIRECTION_CLOCKWISE);
@@ -436,11 +468,11 @@ class ScoreView extends WatchUi.View {
             return;
         }
         var side = _game.popSide;
-        var a = (side == US ? ANG_UP : ANG_DOWN) * PI_F / 180.0;
+        var a = (side == US ? ANG_DOWN : ANG_UP) * PI_F / 180.0;
         var x0 = cx + 196 * Math.cos(a);
         var y0 = cx - 196 * Math.sin(a);
         var x1 = cx + 8;
-        var y1 = side == US ? 200 : 322;
+        var y1 = rowY(side);
         var col = side == US ? C_US : C_THEM;
         for (var g = 4; g >= 0; g--) {
             var k = easeInOut(clamp01((t - g * 22) / FLY_MS.toFloat()));
@@ -639,51 +671,102 @@ class ScoreView extends WatchUi.View {
 
     // ---- stats page ----
 
-    hidden function drawStats(dc as Graphics.Dc, accent as Number) as Void {
-        var m = _game.match;
+    // Six values in two columns. They come in one after the other; the heart beats at the heart rate.
+    hidden function drawStats(dc as Graphics.Dc, accent as Number, now as Number) as Void {
+        var g = _game;
+        var m = g.match;
         var cx = dc.getWidth() / 2;
+        var on = animEnabled();
+        var since = now - _pageAt;
         dc.setColor(accent, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, 82, Graphics.FONT_XTINY, str(Rez.Strings.StatsUp), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(cx, 64, Graphics.FONT_XTINY, str(Rez.Strings.StatsUp), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
         var info = Activity.getActivityInfo();
-        var hr = "--";
+        var hrN = 0;
         var kcal = "--";
         if (info != null) {
             if (info.currentHeartRate != null) {
-                hr = (info.currentHeartRate as Number).toString();
+                hrN = info.currentHeartRate as Number;
             }
             if (info.calories != null) {
                 kcal = (info.calories as Number).toString();
             }
         }
+        var tl = timeline();
+        var runs = longestRuns(tl);
+        var avg = g.avgPointSec();
+        var last = m.isPadel()
+            ? [breaks(tl), str(Rez.Strings.Breaks)]
+            : [[m.wa, m.wb], str(Rez.Strings.Points)];
+        var pair = last[0] as Array<Number>;
+        // [value, label, color]; a pair value is drawn as us – them in the side colors.
         var cells = [
-            [hr, str(Rez.Strings.HeartRate), C_HEART],
-            [clockText(), str(Rez.Strings.Time), C_WHITE],
+            [hrN > 0 ? hrN.toString() : "--", str(Rez.Strings.HeartRate), C_HEART],
             [kcal, str(Rez.Strings.Kcal), C_WHITE],
-            [m.wa + "–" + m.wb, str(Rez.Strings.Points), C_SOFT]
+            [duration(now - g.matchStartAt), str(Rez.Strings.MatchTime), C_WHITE],
+            [avg >= 0 ? avg + "s" : "--", str(Rez.Strings.PerPoint), C_WHITE],
+            [runs, str(Rez.Strings.LongestRun), 0],
+            [pair, last[1] as String, 0]
         ];
-        for (var i = 0; i < 4; i++) {
-            var x = cx + (i % 2 == 0 ? -82 : 82);
-            var y = i < 2 ? 150 : 240;
-            dc.setColor(cells[i][2] as Number, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(x, y, numFont(44), cells[i][0] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-            dc.setColor(C_GRAY, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(x, y + 38, Graphics.FONT_XTINY, cells[i][1] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        for (var i = 0; i < 6; i++) {
+            var k = on ? easeOut(seg(since, 80 * i, 80 * i + 450)) : 1.0;
+            if (k <= 0.0) {
+                continue;
+            }
+            var x = cx + (i % 2 == 0 ? -84 : 84);
+            var y = 118 + (i / 2) * 92 + toN(14 * (1.0 - k));
+            var fk = 1.0 - k;
+            var v = cells[i][0];
+            if (v instanceof Array) {
+                var a = v as Array<Number>;
+                dc.setColor(fade(C_US, fk), Graphics.COLOR_TRANSPARENT);
+                dc.drawText(x - 8, y, numFont(40), a[0].toString(), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+                dc.setColor(fade(C_CHROME, fk), Graphics.COLOR_TRANSPARENT);
+                dc.drawText(x, y, numFont(28), "–", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+                dc.setColor(fade(C_THEM, fk), Graphics.COLOR_TRANSPARENT);
+                dc.drawText(x + 8, y, numFont(40), a[1].toString(), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+            } else {
+                dc.setColor(fade(cells[i][2] as Number, fk), Graphics.COLOR_TRANSPARENT);
+                dc.drawText(x, y, numFont(40), v as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            }
+            dc.setColor(fade(C_GRAY, fk), Graphics.COLOR_TRANSPARENT);
+            if (i == 0) {
+                // A small heart that beats with the heart rate.
+                var beat = 0.0;
+                if (on && hrN > 0) {
+                    var ph = (now % (60000 / hrN)).toFloat() / (60000 / hrN);
+                    beat = ph < 0.25 ? Math.sin(ph / 0.25 * PI_F).toFloat() : 0.0;
+                }
+                var hx = x - dc.getTextWidthInPixels(cells[i][1] as String, Graphics.FONT_XTINY) / 2 - 14;
+                var r = 4 + toN(2 * beat);
+                dc.setColor(fade(C_HEART, fk), Graphics.COLOR_TRANSPARENT);
+                dc.fillCircle(hx - r + 1, y + 32, r);
+                dc.fillCircle(hx + r - 1, y + 32, r);
+                dc.fillPolygon([[hx - 2 * r + 1, y + 33], [hx + 2 * r - 1, y + 33], [hx, y + 35 + 2 * r]] as Array<[Numeric, Numeric]>);
+                dc.setColor(fade(C_GRAY, fk), Graphics.COLOR_TRANSPARENT);
+            }
+            dc.drawText(x, y + 34, Graphics.FONT_XTINY, cells[i][1] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         }
+        // Thin lines between the rows.
+        dc.setColor(C_LINE, Graphics.COLOR_TRANSPARENT);
+        dc.fillRectangle(cx - 150, 182, 300, 1);
+        dc.fillRectangle(cx - 150, 274, 300, 1);
+        dc.fillRectangle(cx, 96, 1, 266);
+    }
 
-        // Share of points won in this match: blue part = us, orange part = them.
-        var total = m.wa + m.wb;
-        var pct = total > 0 ? (m.wa * 100 + total / 2) / total : 50;
-        var bw = 240;
-        var bx = cx - bw / 2;
-        dc.setColor(total > 0 ? C_THEM : C_TRACK, Graphics.COLOR_TRANSPARENT);
-        dc.fillRoundedRectangle(bx, 322, bw, 10, 5);
-        if (total > 0 && pct > 0) {
-            dc.setColor(C_US, Graphics.COLOR_TRANSPARENT);
-            dc.fillRoundedRectangle(bx, 322, bw * pct / 100, 10, 5);
+    // m:ss, or h:mm:ss after an hour.
+    hidden function duration(ms as Number) as String {
+        var sec = ms / 1000;
+        if (sec < 0) {
+            sec = 0;
         }
-        dc.setColor(C_GRAY, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, 356, Graphics.FONT_XTINY, "%" + pct + " " + str(Rez.Strings.PointsWon), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        var h = sec / 3600;
+        var mi = (sec % 3600) / 60;
+        var se = sec % 60;
+        if (h > 0) {
+            return h + ":" + mi.format("%02d") + ":" + se.format("%02d");
+        }
+        return mi + ":" + se.format("%02d");
     }
 
     // ---- small parts ----
