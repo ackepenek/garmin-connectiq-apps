@@ -30,4 +30,7 @@ render "$STORE/cover.svg" 500 500 "$STORE/cover.png"
 render "$STORE/hero.svg" 1440 720 "$STORE/hero.png"
 render "$STORE/launcher.svg" 520 520 "$TMP/launcher.png"
 magick "$TMP/launcher.png" -filter Lanczos -resize 65x65 "$ROOT/$APP/resources/drawables/launcher_icon.png"
-echo "rendered: $APP/store/cover.png $APP/store/hero.png $APP/resources/drawables/launcher_icon.png"
+# Some devices want a 60x60 launcher icon (see monkey.jungle)
+mkdir -p "$ROOT/$APP/resources-icon60/drawables"
+magick "$TMP/launcher.png" -filter Lanczos -resize 60x60 "$ROOT/$APP/resources-icon60/drawables/launcher_icon.png"
+echo "rendered: $APP/store/cover.png $APP/store/hero.png $APP/resources/drawables/launcher_icon.png $APP/resources-icon60/drawables/launcher_icon.png"

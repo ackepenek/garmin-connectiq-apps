@@ -1,6 +1,8 @@
 # Rally changelog
 
 ## Unreleased
+- Now on more watches: Forerunner 965, 970 and 570 47mm, fēnix 8 / 8 Pro / 9 47mm and 51mm, fēnix 9 Pro 47mm,
+  epix Pro (Gen 2) 51mm, D2 Mach 2 / Mach 2 Pro, Descent Mk3i 51mm, MARQ (Gen 3), and their tactix and quatix twins.
 
 ## 0.5.0
 - New app icon: a ball with the orange and blue score arcs of the score page.

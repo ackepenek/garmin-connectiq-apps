@@ -10,10 +10,11 @@ PRG=$1 DEVICE=$2 OUT=$3
 SDK=${SDK:?SDK path needed}
 DISP=${DISP:-:99}
 SIZE=${SIZE:-454}                 # screen size of the device in pixels (fr965: 454)
+DEV_DIR=${DEV_DIR:-$HOME/.Garmin/ConnectIQ/Devices}
 CROP=${CROP:-}                    # WxH+X+Y of the watch screen on the display; empty = find it
 TMP=$(mktemp -d)
 pids=()
-cleanup() { for p in "${pids[@]}"; do kill "$p" 2>/dev/null || true; done; rm -rf "$TMP"; }
+cleanup() { for p in "${pids[@]}"; do kill "$p" 2>/dev/null || true; done; [ -n "${KEEP_RAW:-}" ] && cp "$TMP"/*.png "$KEEP_RAW"/ 2>/dev/null; rm -rf "$TMP"; }
 trap cleanup EXIT
 
 die() { echo "ERROR: $*" >&2; exit 1; }
@@ -34,27 +35,29 @@ done
 sleep 3
 
 mkdir -p "$OUT"
-n=0
+names=()
+# Only capture inside the loop: the app shows the next page after a few seconds,
+# so slow work here would capture the wrong page.
 while IFS= read -r line; do
   [[ $line == "SHOT done" ]] && break
   [[ $line =~ ^SHOT\ ([0-9]+)\ ([a-z]+) ]] || continue
   name=$(printf '%02d-%s' "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}")
   import -display "$DISP" -window root "$TMP/$name.png"
-  if [ -z "$CROP" ]; then
-    # The watch screen is the largest SIZE x SIZE area that is not the window background:
-    # trim the simulator window to the device picture and take its centre.
-    CROP=$(magick "$TMP/$name.png" -format "%@" info: )
-    read -r w h x y < <(echo "$CROP" | tr 'x+' '  ')
-    CROP="${SIZE}x${SIZE}+$((x + (w - SIZE) / 2))+$((y + (h - SIZE) / 2))"
-    echo "crop: $CROP (set CROP=... if the pictures are off)"
-  fi
-  r=$((SIZE / 2))
+  names+=("$name")
+done < <(timeout 120 "$SDK/bin/monkeydo" "$PRG" "$DEVICE" 2>&1)
+
+n=${#names[@]}
+[ "$n" -gt 0 ] || die "no screenshot taken (no SHOT lines from the app)"
+if [ -z "$CROP" ]; then
+  # Find the screen by its bezel in the device picture (see tools/find_screen.py)
+  CROP=$(python3 "$(dirname "$0")/find_screen.py" "$TMP/${names[0]}.png" "$DEV_DIR/$DEVICE" "$SIZE")
+  echo "crop: $CROP (set CROP=... if the pictures are off)"
+fi
+r=$((SIZE / 2))
+for name in "${names[@]}"; do
   magick "$TMP/$name.png" -crop "$CROP" +repage \
     \( -size "${SIZE}x${SIZE}" xc:black -fill white -draw "circle $r,$r $r,0" \) \
     -compose multiply -composite "$OUT/$name.png"
   echo "OK  $OUT/$name.png"
-  n=$((n + 1))
-done < <(timeout 120 "$SDK/bin/monkeydo" "$PRG" "$DEVICE" 2>&1)
-
-[ "$n" -gt 0 ] || die "no screenshot taken (no SHOT lines from the app)"
+done
 echo "$n screenshots in $OUT"

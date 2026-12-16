@@ -53,7 +53,7 @@ jobs:
           sdk=$(dirname "$(dirname "$(find ~/sdk -path '*/bin/monkeyc' | head -1)")")
           echo "SDK=$sdk" >> "$GITHUB_ENV"
           mkdir -p ~/.Garmin/ConnectIQ/Devices
-          gpg -d --batch --pinentry-mode loopback --passphrase "$DEV_PASS" ci/fr965-device.tar.gz.gpg \
+          gpg -d --batch --pinentry-mode loopback --passphrase "$DEV_PASS" ci/devices.tar.gz.gpg \
             | tar -xz -C ~/.Garmin/ConnectIQ/Devices
           echo "$KEY_B64" | base64 -d > ~/developer_key.der
 

@@ -102,7 +102,7 @@ matches won / lost. They are totals of the whole session.
 ---
 
 ## Setup
-- Connect IQ SDK and the `fr965` device through the SDK Manager.
+- Connect IQ SDK and the devices of `rally/manifest.xml` through the SDK Manager (at least `fr965`).
 - A developer key at `~/.Garmin/developer_key.der`. Never commit it. Keep a backup: without the same key you cannot update an app in the store.
 
 ## Commands
@@ -123,10 +123,15 @@ make build APP=hayalet
   Run `make test` before you push: CI does not run the tests (they need the simulator).
 - If the store upload fails, CI opens an issue: upload the `.iq` from the release by hand.
 - One-time CI setup: run `tools/setup_ci.sh` in your own terminal (needs `gh auth login`). It makes
-  `ci/fr965-device.tar.gz.gpg` with a random password (the device files come only from the SDK Manager,
-  which needs a login) and sets the secrets `CIQ_DEVICES_PASS`, `CIQ_DEVELOPER_KEY`, `GARMIN_USERNAME`,
+  `ci/devices.tar.gz.gpg` with a random password: the `compiler.json` of every product in
+  `rally/manifest.xml` (the device files come only from the SDK Manager, which needs a login; CI only
+  builds, and these files give the same `.prg` bytes as the full device folder) and sets the secrets `CIQ_DEVICES_PASS`, `CIQ_DEVELOPER_KEY`, `GARMIN_USERNAME`,
   `GARMIN_PASSWORD` (account without two-step verification) and the variable `CIQ_STORE_APP_ID`
   (store app UUID from the dashboard URL; not set means no store upload). Then commit the `.gpg` file.
+- New device: add it to `rally/manifest.xml`, run `tools/setup_ci.sh` again (else the CI build fails),
+  then check it: `make build test DEVICE=<id>` and `make screens DEVICE=<id>` (look at every page).
+  `tools/screens.sh` finds the watch screen by the bezel of the device picture (`tools/find_screen.py`).
+  Devices with a 60x60 launcher icon use `rally/resources-icon60` (see `rally/monkey.jungle`).
 
 ## License
 
