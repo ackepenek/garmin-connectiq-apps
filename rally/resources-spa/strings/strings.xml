@@ -1,0 +1,133 @@
+<strings>
+    <string id="AppName">Rally</string>
+    <string id="Padel">Pádel</string>
+    <string id="Badminton">Bádminton</string>
+    <string id="Volleyball">Voleibol</string>
+    <string id="PadelUp">PÁDEL</string>
+    <string id="BadmintonUp">BÁDMINTON</string>
+    <string id="VolleyballUp">VOLEIBOL</string>
+    <string id="Us">NOS</string>
+    <string id="Them">ELLOS</string>
+
+    <!-- score screen -->
+    <string id="SetUp">SET</string>
+    <string id="GameUp">JUEGO</string>
+    <string id="MatchShort">P</string>
+    <string id="Set">Set</string>
+    <string id="GameWord">Juego</string>
+    <string id="Now">ahora</string>
+    <string id="GamesSmall">juegos</string>
+    <string id="SetsSmall">sets</string>
+    <string id="HintUndo">DESHACER</string>
+    <string id="HintMenu">MENU</string>
+    <string id="Tiebreak">TIE-BREAK · a 7</string>
+    <string id="SuperTiebreak">SÚPER TB · a 10</string>
+    <string id="MatchPoint">PUNTO DE PARTIDO</string>
+    <string id="SetPoint">PUNTO DE SET</string>
+    <string id="GamePoint">PUNTO DE JUEGO</string>
+    <string id="GoldenPoint">PUNTO DE ORO · decide</string>
+    <string id="StarPoint">STAR POINT · decide</string>
+    <string id="Advantage">VENTAJA</string>
+    <string id="DeuceHint">IGUALES · 2 seguidos</string>
+    <string id="ChangeEnds">CAMBIO DE LADO</string>
+    <string id="Interval">DESCANSO · 60 s</string>
+    <string id="ServeNext">Saque:</string>
+    <string id="UndoneUs">Deshecho: punto NOS</string>
+    <string id="UndoneThem">Deshecho: punto ELLOS</string>
+    <string id="UndoneServe">Deshecho: cambio saque</string>
+    <string id="ServerChanged">Saque cambiado</string>
+    <string id="PointsDropped">puntos post. borrados</string>
+    <string id="MatchOverHint">Fin partido · START</string>
+    <string id="LogFull">Partido muy largo</string>
+    <string id="NoRecording">Grabación off</string>
+
+    <!-- match over -->
+    <string id="YouWon">GANASTE</string>
+    <string id="YouLost">PERDISTE</string>
+    <string id="MatchesToday">PARTIDOS HOY</string>
+    <string id="NextMatchHint">START · nuevo partido</string>
+    <string id="UndoHint">BACK · deshacer</string>
+
+    <!-- other pages -->
+    <string id="MatchUp">PARTIDO</string>
+    <string id="LastMatch">Último:</string>
+    <string id="StatsUp">STATS</string>
+    <string id="Time">tiempo</string>
+    <string id="HeartRate">pulso</string>
+    <string id="Kcal">kcal</string>
+    <string id="Points">puntos</string>
+    <string id="PointsWon">puntos ganados</string>
+
+    <!-- sport menu, setup -->
+    <string id="Continue">Continuar</string>
+    <string id="NewMatch">Nuevo partido</string>
+    <string id="StartMatch">Empezar partido</string>
+    <string id="ThenServe">luego: quién saca</string>
+    <string id="RuleDeuce">En 40-40</string>
+    <string id="Advantage2">Ventaja</string>
+    <string id="Golden2">Punto de oro</string>
+    <string id="Star2">Star point</string>
+    <string id="RuleSets">Sets</string>
+    <string id="BestOf3">Al mejor de 3</string>
+    <string id="BestOf5">Al mejor de 5</string>
+    <string id="OneSet">1 set</string>
+    <string id="RuleDecider">Set decisivo</string>
+    <string id="FullSet">Set completo</string>
+    <string id="SuperTb">Súper tie-break a 10</string>
+    <string id="SuperTbShort">súper TB</string>
+    <string id="RuleLabels">Tipo de marcador</string>
+    <string id="Labels0534">0-5-3-4</string>
+    <string id="Labels15">0-15-30-40</string>
+    <string id="RulePoints">Puntos</string>
+    <string id="P21">21 puntos</string>
+    <string id="P15">15 puntos</string>
+    <string id="P11">11 puntos</string>
+    <string id="RuleGames">Juegos</string>
+    <string id="OneGame">1 juego</string>
+    <string id="WhoServes">¿Quién saca primero?</string>
+    <string id="ServeHint">UP = ellos · DOWN = nos</string>
+
+    <!-- menu -->
+    <string id="Paused">En pausa</string>
+    <string id="MatchOver">Fin del partido</string>
+    <string id="Resume">Reanudar</string>
+    <string id="BackToResult">Ver resultado</string>
+    <string id="FixScore">Corregir tanteo</string>
+    <string id="ChangeServer">Cambiar saque</string>
+    <string id="Serving">ahora:</string>
+    <string id="MatchesShort">Partidos</string>
+    <string id="Save">Guardar</string>
+    <string id="Discard">Descartar</string>
+    <string id="DiscardAsk">¿Descartar toda la sesión?</string>
+    <string id="NewMatchAsk">¿Terminar el partido?</string>
+    <string id="No">No, seguir</string>
+    <string id="YesNewMatch">Sí, nuevo partido</string>
+    <string id="RemoveUs">− punto nos</string>
+    <string id="RemoveThem">− punto ellos</string>
+    <string id="AddUs">+ punto nos</string>
+    <string id="AddThem">+ punto ellos</string>
+    <string id="NothingToRemove">ninguno en este juego</string>
+
+    <!-- FIT -->
+    <string id="FitScore">Marcador</string>
+    <string id="FitSetsUs">Sets ganados</string>
+    <string id="FitSetsThem">Sets perdidos</string>
+    <string id="FitPointsUs">Puntos ganados</string>
+    <string id="FitPointsThem">Puntos perdidos</string>
+    <string id="FitMatchesUs">Partidos ganados</string>
+    <string id="FitMatchesThem">Partidos perdidos</string>
+    <string id="FitNoUnit"> </string>
+    <string id="Animations">Animaciones</string>
+    <string id="On">Sí</string>
+    <string id="Off">No</string>
+    <string id="CourtUp">PISTA</string>
+    <string id="SideRight">DERECHA</string>
+    <string id="SideLeft">IZQUIERDA</string>
+    <string id="ReceiverPicks">El restador elige lado</string>
+    <string id="MomentumUp">RACHA</string>
+    <string id="LongestRun">racha más larga</string>
+    <string id="Breaks">breaks</string>
+    <string id="PerPoint">por punto</string>
+    <string id="MatchTime">partido</string>
+    <string id="NoPointsYet">Aún sin puntos</string>
+</strings>

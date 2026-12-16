@@ -85,7 +85,7 @@
     <string id="RuleGames">Games</string>
     <string id="OneGame">1 game</string>
     <string id="WhoServes">Who serves first?</string>
-    <string id="ServeHint">UP = us · DOWN = them</string>
+    <string id="ServeHint">UP = them · DOWN = us</string>
 
     <!-- menu -->
     <string id="Paused">Paused</string>

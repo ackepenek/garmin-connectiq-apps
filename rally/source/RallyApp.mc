@@ -121,19 +121,26 @@ function startGame(sport as Number, rules as Array<Number>, first as Number, log
     var game = new Game(sport, rules, first, log, results);
     getApp().game = game;
     var view = new ScoreView(game);
-    WatchUi.switchToView(view, new ScoreDelegate(game, view), WatchUi.SLIDE_LEFT);
+    WatchUi.switchToView(view, new ScoreDelegate(game, view), WatchUi.SLIDE_IMMEDIATE);
 }
 
 // ---- sport menu ----
 
 function buildSportMenu() as WatchUi.Menu2 {
-    var menu = new WatchUi.CustomMenu(84, Graphics.COLOR_BLACK, {
-        :title => new MenuTitle(),
-        :focusItemHeight => 104
-    });
+    var menu = rmenu(new RTitle(null, "R A L L Y", C_WHITE));
     var saved = savedSession();
     if (saved != null) {
-        menu.addItem(new ContinueItem(saved));
+        var text = "";
+        try {
+            var m = new Match(saved[0] as Number, saved[1] as Array<Number>, saved[2] as Number);
+            m.loadLog(saved[3] as Array);
+            text = str(Rez.Strings.MatchShort) + ((saved[4] as Array).size() + 1) + " · " + (m.hasPoints() ? m.liveText() : "0-0");
+        } catch (e) {
+            dbg("continue text failed");
+        }
+        var c = new RItem(:continue, str(Rez.Strings.Continue), text, IC_PLAY, sportColor(saved[0] as Number));
+        c.data = saved;
+        menu.addItem(c);
     }
     var last = null;
     try {
@@ -146,106 +153,15 @@ function buildSportMenu() as WatchUi.Menu2 {
         order.remove(last);
         order = [last].addAll(order);
     }
+    var names = [Rez.Strings.Padel, Rez.Strings.Badminton, Rez.Strings.Volleyball];
     for (var i = 0; i < order.size(); i++) {
-        menu.addItem(new SportItem(order[i] as Number));
+        var s = order[i] as Number;
+        // The rules text is made once here, not on every frame of the scroll.
+        var it = new RItem(s, str(names[s] as ResourceId), rulesSummary(s, savedRules(s)), IC_BALL, sportColor(s));
+        it.sport = s;
+        menu.addItem(it);
     }
     return menu;
-}
-
-class MenuTitle extends WatchUi.Drawable {
-    function initialize() {
-        Drawable.initialize({});
-    }
-
-    function draw(dc as Graphics.Dc) as Void {
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
-        dc.clear();
-        // The title area is short and the first menu item covers its bottom edge:
-        // pick a font that fits and keep the text clear of both edges.
-        var h = dc.getHeight();
-        var fonts = [Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_XTINY];
-        var font = fonts[2];
-        for (var i = 0; i < fonts.size(); i++) {
-            if (dc.getFontHeight(fonts[i]) + 20 <= h) {
-                font = fonts[i];
-                break;
-            }
-        }
-        var fh = dc.getFontHeight(font);
-        var y = h - fh / 2 - 12;
-        if (y < fh / 2) {
-            y = h / 2;
-        }
-        dc.drawText(dc.getWidth() / 2, y, font, "R A L L Y",
-            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-    }
-}
-
-class ContinueItem extends WatchUi.CustomMenuItem {
-    var data as Array;
-    hidden var _text as String = "";
-
-    function initialize(d as Array) {
-        CustomMenuItem.initialize(:continue, {});
-        data = d;
-        try {
-            var m = new Match(d[0] as Number, d[1] as Array<Number>, d[2] as Number);
-            m.loadLog(d[3] as Array);
-            var n = (d[4] as Array).size() + 1;
-            _text = str(Rez.Strings.MatchShort) + n + " · " + (m.hasPoints() ? m.liveText() : "0-0");
-        } catch (e) {
-            dbg("continue text failed");
-        }
-    }
-
-    function draw(dc as Graphics.Dc) as Void {
-        var h = dc.getHeight();
-        var cx = dc.getWidth() - System.getDeviceSettings().screenWidth / 2;
-        var color = sportColor(data[0] as Number);
-        if (isFocused()) {
-            dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-            dc.fillRoundedRectangle(cx - 170, 6, 340, h - 12, 24);
-            dc.setColor(C_INK, Graphics.COLOR_TRANSPARENT);
-        } else {
-            dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        }
-        dc.drawText(cx, h / 2 - 16, Graphics.FONT_SMALL, str(Rez.Strings.Continue), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-        drawFit(dc, cx, h / 2 + 20, Graphics.FONT_XTINY, _text, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER, 300);
-    }
-}
-
-class SportItem extends WatchUi.CustomMenuItem {
-    var sport as Number;
-
-    function initialize(s as Number) {
-        CustomMenuItem.initialize(s, {});
-        sport = s;
-    }
-
-    function draw(dc as Graphics.Dc) as Void {
-        var w = dc.getWidth();
-        var h = dc.getHeight();
-        var color = sportColor(sport);
-        var focused = isFocused();
-        var names = [Rez.Strings.Padel, Rez.Strings.Badminton, Rez.Strings.Volleyball];
-        // The item area starts right of the menu's left gutter: find the screen center in it.
-        var cx = w - System.getDeviceSettings().screenWidth / 2;
-        var x = cx - 140;
-        if (focused) {
-            dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-            dc.fillRoundedRectangle(cx - 170, 6, 340, h - 12, 24);
-            dc.setColor(C_INK, Graphics.COLOR_TRANSPARENT);
-            dc.fillCircle(x + 14, h / 2, 17);
-            drawBall(dc, sport, x + 14, h / 2, 14, 0.5, -0.7);
-            dc.setColor(C_INK, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(x + 40, h / 2 - 16, Graphics.FONT_MEDIUM, str(names[sport]), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
-            drawFit(dc, x + 40, h / 2 + 20, Graphics.FONT_XTINY, rulesSummary(sport, savedRules(sport)), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER, 254);
-        } else {
-            drawBall(dc, sport, x + 14, h / 2, 11, 0.5, -0.7);
-            dc.setColor(C_SOFT, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(x + 40, h / 2, Graphics.FONT_SMALL, str(names[sport]), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
-        }
-    }
 }
 
 class SportMenuDelegate extends WatchUi.Menu2InputDelegate {
@@ -255,25 +171,23 @@ class SportMenuDelegate extends WatchUi.Menu2InputDelegate {
 
     function onSelect(item as WatchUi.MenuItem) as Void {
         dbg("sportMenu.onSelect " + item.getId());
+        var id = item.getId();
+        if (id == :continue) {
+            var d = (item as RItem).data as Array;
+            startGame(d[0] as Number, d[1] as Array<Number>, d[2] as Number, d[3] as Array, d[4] as Array);
+            return;
+        }
         try {
-            if (item instanceof ContinueItem) {
-                var d = item.data;
-                startGame(d[0] as Number, d[1] as Array<Number>, d[2] as Number, d[3] as Array, d[4] as Array);
-                return;
-            }
-            var sport = (item as SportItem).sport;
-            Application.Storage.setValue("lastSport", sport);
+            Application.Storage.setValue("lastSport", id as Number);
         } catch (e) {
             dbg("sportMenu failed");
         }
-        if (item instanceof SportItem) {
-            openSetup(item.sport, null, null);
-        }
+        openSetup(id as Number, null, null);
     }
 
     function onBack() as Void {
         dbg("sportMenu.onBack");
-        WatchUi.popView(WatchUi.SLIDE_RIGHT);
+        WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
     }
 }
 
@@ -338,15 +252,15 @@ function rulesSummary(sport as Number, rules as Array<Number>) as String {
 // game == null: a new session from the sport menu. Else: the next match of the running session.
 function openSetup(sport as Number, game as Game?, view as ScoreView?) as Void {
     var rules = game != null ? (game as Game).rules : savedRules(sport);
-    var menu = new WatchUi.Menu2({ :title => str(Rez.Strings.NewMatch) });
-    menu.addItem(new WatchUi.MenuItem(str(Rez.Strings.StartMatch), str(Rez.Strings.ThenServe), :start, {}));
+    var menu = rmenu(new RTitle(sportUpper(sport), str(Rez.Strings.NewMatch), sportColor(sport)));
+    menu.addItem(new RItem(:start, str(Rez.Strings.StartMatch), str(Rez.Strings.ThenServe), IC_PLAY, sportColor(sport)));
     for (var i = 0; i < 4; i++) {
         var o = ruleOption(sport, i);
         if (o != null) {
-            menu.addItem(new WatchUi.MenuItem(str(o[0] as ResourceId), ruleLabel(sport, i, rules[i]), i, {}));
+            menu.addItem(new RItem(i, str(o[0] as ResourceId), ruleLabel(sport, i, rules[i]), IC_RULE, sportColor(sport)));
         }
     }
-    WatchUi.switchToView(menu, new SetupDelegate(sport, rules.slice(0, null), game, view), WatchUi.SLIDE_LEFT);
+    WatchUi.switchToView(menu, new SetupDelegate(sport, rules.slice(0, null), game, view), WatchUi.SLIDE_IMMEDIATE);
 }
 
 class SetupDelegate extends WatchUi.Menu2InputDelegate {
@@ -373,7 +287,7 @@ class SetupDelegate extends WatchUi.Menu2InputDelegate {
                 dbg("rules save failed");
             }
             var view = new ServeView(_sport, _game);
-            WatchUi.switchToView(view, new ServeDelegate(_sport, _rules, _game, _view), WatchUi.SLIDE_LEFT);
+            WatchUi.switchToView(view, new ServeDelegate(_sport, _rules, _game, _view), WatchUi.SLIDE_IMMEDIATE);
             return;
         }
         try {
@@ -386,7 +300,7 @@ class SetupDelegate extends WatchUi.Menu2InputDelegate {
             var k = values.indexOf(_rules[i]);
             _rules[i] = values[(k + 1) % values.size()];
             _rules = cleanRules(_sport, _rules);
-            item.setSubLabel(ruleLabel(_sport, i, _rules[i]));
+            (item as RItem).sub = ruleLabel(_sport, i, _rules[i]);
             WatchUi.requestUpdate();
         } catch (e) {
             dbg("rule change failed");
@@ -401,9 +315,9 @@ class SetupDelegate extends WatchUi.Menu2InputDelegate {
             if (_view != null) {
                 (_view as ScoreView).changed();
             }
-            WatchUi.popView(WatchUi.SLIDE_RIGHT);
+            WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
         } else {
-            WatchUi.switchToView(buildSportMenu(), new SportMenuDelegate(), WatchUi.SLIDE_RIGHT);
+            WatchUi.switchToView(buildSportMenu(), new SportMenuDelegate(), WatchUi.SLIDE_IMMEDIATE);
         }
     }
 }
@@ -584,7 +498,7 @@ class ServeDelegate extends WatchUi.BehaviorDelegate {
                 if (_view != null) {
                     (_view as ScoreView).changed();
                 }
-                WatchUi.popView(WatchUi.SLIDE_RIGHT);
+                WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
             } else {
                 // A new session replaces the unfinished one.
                 forgetSession();
@@ -602,24 +516,26 @@ class ServeDelegate extends WatchUi.BehaviorDelegate {
 function pushPauseMenu(game as Game, view as ScoreView) as Void {
     var m = game.match;
     var t = game.tally();
-    var menu = new WatchUi.Menu2({ :title => str(m.over != 0 ? Rez.Strings.MatchOver : Rez.Strings.Paused) });
+    var sc = sportColor(game.sport);
+    var menu = rmenu(new RTitle(sportUpper(game.sport),
+        m.over != 0 ? str(Rez.Strings.MatchOver) : (m.hasPoints() ? m.liveText() : str(Rez.Strings.Paused)), sc));
     var saveSub = str(Rez.Strings.MatchesShort) + " " + t[0] + "-" + t[1];
     if (m.over != 0) {
-        menu.addItem(new WatchUi.MenuItem(str(Rez.Strings.NewMatch), rulesSummary(game.sport, game.rules), :new, {}));
-        menu.addItem(new WatchUi.MenuItem(str(Rez.Strings.Save), saveSub, :save, {}));
-        menu.addItem(new WatchUi.MenuItem(str(Rez.Strings.BackToResult), null, :resume, {}));
+        menu.addItem(new RItem(:new, str(Rez.Strings.NewMatch), rulesSummary(game.sport, game.rules), IC_PLUS, sc));
+        menu.addItem(new RItem(:save, str(Rez.Strings.Save), saveSub, IC_SAVE, sc));
+        menu.addItem(new RItem(:resume, str(Rez.Strings.BackToResult), null, IC_PLAY, sc));
     } else {
-        menu.addItem(new WatchUi.MenuItem(str(Rez.Strings.Resume), m.hasPoints() ? m.liveText() : null, :resume, {}));
-        menu.addItem(new WatchUi.MenuItem(str(Rez.Strings.FixScore), m.hasPoints() ? m.liveText() : null, :fix, {}));
-        menu.addItem(new WatchUi.MenuItem(str(Rez.Strings.ChangeServer),
-            str(Rez.Strings.Serving) + " " + sideName(m.serve), :swap, {}));
-        menu.addItem(new WatchUi.MenuItem(str(Rez.Strings.NewMatch), rulesSummary(game.sport, game.rules), :new, {}));
-        menu.addItem(new WatchUi.MenuItem(str(Rez.Strings.Save), saveSub, :save, {}));
+        menu.addItem(new RItem(:resume, str(Rez.Strings.Resume), null, IC_PLAY, sc));
+        menu.addItem(new RItem(:fix, str(Rez.Strings.FixScore), m.hasPoints() ? m.liveText() : null, IC_FIX, sc));
+        menu.addItem(new RItem(:swap, str(Rez.Strings.ChangeServer), str(Rez.Strings.Serving) + " " + sideName(m.serve), IC_SWAP, sc));
+        menu.addItem(new RItem(:new, str(Rez.Strings.NewMatch), rulesSummary(game.sport, game.rules), IC_PLUS, sc));
+        menu.addItem(new RItem(:save, str(Rez.Strings.Save), saveSub, IC_SAVE, sc));
     }
-    menu.addItem(new WatchUi.ToggleMenuItem(str(Rez.Strings.Animations),
-        { :enabled => str(Rez.Strings.On), :disabled => str(Rez.Strings.Off) }, :anim, animEnabled(), {}));
-    menu.addItem(new WatchUi.MenuItem(str(Rez.Strings.Discard), null, :discard, {}));
-    WatchUi.pushView(menu, new PauseMenuDelegate(game, view), WatchUi.SLIDE_UP);
+    var anim = new RItem(:anim, str(Rez.Strings.Animations), null, IC_ANIM, sc);
+    anim.on = animEnabled();
+    menu.addItem(anim);
+    menu.addItem(new RItem(:discard, str(Rez.Strings.Discard), null, IC_X, C_WARN));
+    WatchUi.pushView(menu, new PauseMenuDelegate(game, view), WatchUi.SLIDE_IMMEDIATE);
 }
 
 class PauseMenuDelegate extends WatchUi.Menu2InputDelegate {
@@ -646,10 +562,10 @@ class PauseMenuDelegate extends WatchUi.Menu2InputDelegate {
             } else if (id == :new) {
                 if (_game.match.over == 0 && _game.match.hasPoints()) {
                     // Our own small menu (not a Confirmation), so the view stack stays simple: it replaces this menu.
-                    var ask = new WatchUi.Menu2({ :title => str(Rez.Strings.NewMatchAsk) });
-                    ask.addItem(new WatchUi.MenuItem(str(Rez.Strings.No), null, :no, {}));
-                    ask.addItem(new WatchUi.MenuItem(str(Rez.Strings.YesNewMatch), _game.match.liveText(), :yes, {}));
-                    WatchUi.switchToView(ask, new NewMatchAskDelegate(_game, _view), WatchUi.SLIDE_LEFT);
+                    var ask = rmenu(new RTitle(sportUpper(_game.sport), str(Rez.Strings.NewMatchAsk), sportColor(_game.sport)));
+                    ask.addItem(new RItem(:no, str(Rez.Strings.No), null, IC_PLAY, sportColor(_game.sport)));
+                    ask.addItem(new RItem(:yes, str(Rez.Strings.YesNewMatch), _game.match.liveText(), IC_PLUS, C_WARN));
+                    WatchUi.switchToView(ask, new NewMatchAskDelegate(_game, _view), WatchUi.SLIDE_IMMEDIATE);
                 } else {
                     openSetup(_game.sport, _game, _view);
                 }
@@ -657,13 +573,18 @@ class PauseMenuDelegate extends WatchUi.Menu2InputDelegate {
                 _game.save();
                 System.exit();
             } else if (id == :anim) {
-                setAnimEnabled((item as WatchUi.ToggleMenuItem).isEnabled());
+                var it = item as RItem;
+                it.on = !animEnabled();
+                setAnimEnabled(it.on as Boolean);
+                WatchUi.requestUpdate();
                 if (!animEnabled()) {
                     _game.fx.stop();
                 }
             } else if (id == :discard) {
-                WatchUi.pushView(new WatchUi.Confirmation(str(Rez.Strings.DiscardAsk)),
-                    new DiscardDelegate(_game), WatchUi.SLIDE_UP);
+                var ask = rmenu(new RTitle(null, str(Rez.Strings.DiscardAsk), C_WARN));
+                ask.addItem(new RItem(:no, str(Rez.Strings.No), null, IC_PLAY, sportColor(_game.sport)));
+                ask.addItem(new RItem(:yes, str(Rez.Strings.Discard), null, IC_X, C_WARN));
+                WatchUi.pushView(ask, new DiscardDelegate(_game), WatchUi.SLIDE_IMMEDIATE);
             }
         } catch (e) {
             dbg("pauseMenu failed");
@@ -674,7 +595,7 @@ class PauseMenuDelegate extends WatchUi.Menu2InputDelegate {
         dbg("pauseMenu.onBack");
         _game.resume();
         _view.changed();
-        WatchUi.popView(WatchUi.SLIDE_DOWN);
+        WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
     }
 }
 
@@ -701,7 +622,7 @@ class NewMatchAskDelegate extends WatchUi.Menu2InputDelegate {
     function onBack() as Void {
         _game.resume();
         _view.changed();
-        WatchUi.popView(WatchUi.SLIDE_RIGHT);
+        WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
     }
 }
 
@@ -710,11 +631,13 @@ class NewMatchAskDelegate extends WatchUi.Menu2InputDelegate {
 class FixMenuDelegate extends WatchUi.Menu2InputDelegate {
     hidden var _game as Game;
     hidden var _menu as WatchUi.Menu2;
+    hidden var _title as RTitle;
 
-    function initialize(game as Game, menu as WatchUi.Menu2) {
+    function initialize(game as Game, menu as WatchUi.Menu2, title as RTitle) {
         Menu2InputDelegate.initialize();
         _game = game;
         _menu = menu;
+        _title = title;
     }
 
     function onSelect(item as WatchUi.MenuItem) as Void {
@@ -730,7 +653,7 @@ class FixMenuDelegate extends WatchUi.Menu2InputDelegate {
             } else if (id == :addThem) {
                 _game.point(THEM);
             }
-            _menu.setTitle(_game.match.liveText());
+            _title.text = _game.match.liveText();
             updateFixLabels(_menu, _game);
             WatchUi.requestUpdate();
         } catch (e) {
@@ -740,7 +663,7 @@ class FixMenuDelegate extends WatchUi.Menu2InputDelegate {
 
     function onBack() as Void {
         dbg("fixMenu.onBack");
-        WatchUi.popView(WatchUi.SLIDE_DOWN);
+        WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
     }
 }
 
@@ -760,7 +683,7 @@ function updateFixLabels(menu as WatchUi.Menu2, game as Game) as Void {
         if (idx >= 0) {
             var it = menu.getItem(idx);
             if (it != null) {
-                it.setSubLabel(fixLabel(game, ids[i]));
+                (it as RItem).sub = fixLabel(game, ids[i]);
             }
         }
     }
@@ -768,29 +691,34 @@ function updateFixLabels(menu as WatchUi.Menu2, game as Game) as Void {
 
 function pushFixMenu(game as Game) as Void {
     var title = game.match.hasPoints() ? game.match.liveText() : str(Rez.Strings.FixScore);
-    var menu = new WatchUi.Menu2({ :title => title });
-    menu.addItem(new WatchUi.MenuItem(str(Rez.Strings.RemoveUs), fixLabel(game, :remUs), :remUs, {}));
-    menu.addItem(new WatchUi.MenuItem(str(Rez.Strings.RemoveThem), fixLabel(game, :remThem), :remThem, {}));
-    menu.addItem(new WatchUi.MenuItem(str(Rez.Strings.AddUs), fixLabel(game, :addUs), :addUs, {}));
-    menu.addItem(new WatchUi.MenuItem(str(Rez.Strings.AddThem), fixLabel(game, :addThem), :addThem, {}));
-    WatchUi.pushView(menu, new FixMenuDelegate(game, menu), WatchUi.SLIDE_UP);
+    var t = new RTitle(str(Rez.Strings.FixScore), title, sportColor(game.sport));
+    var menu = rmenu(t);
+    menu.addItem(new RItem(:remUs, str(Rez.Strings.RemoveUs), fixLabel(game, :remUs), IC_MINUS, C_US));
+    menu.addItem(new RItem(:remThem, str(Rez.Strings.RemoveThem), fixLabel(game, :remThem), IC_MINUS, C_THEM));
+    menu.addItem(new RItem(:addUs, str(Rez.Strings.AddUs), fixLabel(game, :addUs), IC_PLUS, C_US));
+    menu.addItem(new RItem(:addThem, str(Rez.Strings.AddThem), fixLabel(game, :addThem), IC_PLUS, C_THEM));
+    WatchUi.pushView(menu, new FixMenuDelegate(game, menu, t), WatchUi.SLIDE_IMMEDIATE);
 }
 
-class DiscardDelegate extends WatchUi.ConfirmationDelegate {
+class DiscardDelegate extends WatchUi.Menu2InputDelegate {
     hidden var _game as Game;
 
     function initialize(game as Game) {
-        ConfirmationDelegate.initialize();
+        Menu2InputDelegate.initialize();
         _game = game;
     }
 
-    function onResponse(response as WatchUi.Confirm) as Boolean {
-        dbg("discard.onResponse " + response);
-        if (response == WatchUi.CONFIRM_YES) {
+    function onSelect(item as WatchUi.MenuItem) as Void {
+        dbg("discard.onSelect " + item.getId());
+        if (item.getId() == :yes) {
             _game.discard();
             System.exit();
         }
-        return true;
+        onBack();
+    }
+
+    function onBack() as Void {
+        WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
     }
 }
 

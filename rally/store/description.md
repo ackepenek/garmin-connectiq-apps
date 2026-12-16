@@ -1,4 +1,4 @@
-Padel, badminton and volleyball score keeper for your watch. Press one button when your team wins the point. Rally counts points, games and sets with the real rules of the sport, shows who serves, and saves the session as a Garmin activity.
+Padel score keeper and badminton score counter for your Garmin watch, with volleyball too. Press one button when your team wins the point. Rally counts points, games and sets with the real rules of the sport, shows who serves, and saves the session as a Garmin activity.
 
 Made for a high heart rate and a sweaty wrist: each button does one thing, and you do not need to know the scoring.
 
@@ -32,3 +32,8 @@ ONE ACTIVITY, MANY MATCHES
 Play many matches in one session: the activity records the whole time and is saved only when you choose Save. Every point is stored at once, so after a crash or a restart you continue from the same point.
 
 Win scenes for games, sets and matches, which you can turn off.
+
+IN YOUR LANGUAGE
+English, Türkçe, Français, Deutsch, Italiano, Nederlands, Español, Русский.
+Padel score · marcador de pádel · compteur de points padel · Padel Punktezähler · segnapunti padel · padel scorebord · padel skor · счёт в паделе.
+Badminton score · marcador de bádminton · compteur badminton · Badminton Zähler · segnapunti badminton · badminton scorebord · badminton skor · счёт в бадминтоне.

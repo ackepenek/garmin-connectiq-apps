@@ -1,0 +1,133 @@
+<strings>
+    <string id="AppName">Rally</string>
+    <string id="Padel">Падел</string>
+    <string id="Badminton">Бадминтон</string>
+    <string id="Volleyball">Волейбол</string>
+    <string id="PadelUp">ПАДЕЛ</string>
+    <string id="BadmintonUp">БАДМИНТОН</string>
+    <string id="VolleyballUp">ВОЛЕЙБОЛ</string>
+    <string id="Us">МЫ</string>
+    <string id="Them">ОНИ</string>
+
+    <!-- score screen -->
+    <string id="SetUp">СЕТ</string>
+    <string id="GameUp">ГЕЙМ</string>
+    <string id="MatchShort">М</string>
+    <string id="Set">Сет</string>
+    <string id="GameWord">Гейм</string>
+    <string id="Now">сейчас</string>
+    <string id="GamesSmall">геймы</string>
+    <string id="SetsSmall">сеты</string>
+    <string id="HintUndo">ОТМЕНА</string>
+    <string id="HintMenu">MENU</string>
+    <string id="Tiebreak">ТАЙ-БРЕЙК · до 7</string>
+    <string id="SuperTiebreak">СУПЕР ТБ · до 10</string>
+    <string id="MatchPoint">МАТЧБОЛ</string>
+    <string id="SetPoint">СЕТБОЛ</string>
+    <string id="GamePoint">ГЕЙМБОЛ</string>
+    <string id="GoldenPoint">ЗОЛОТОЕ ОЧКО · решающее</string>
+    <string id="StarPoint">STAR POINT · решающее</string>
+    <string id="Advantage">БОЛЬШЕ</string>
+    <string id="DeuceHint">РОВНО · 2 подряд</string>
+    <string id="ChangeEnds">СМЕНА СТОРОН</string>
+    <string id="Interval">ПЕРЕРЫВ · 60 с</string>
+    <string id="ServeNext">Подача:</string>
+    <string id="UndoneUs">Отмена: очко МЫ</string>
+    <string id="UndoneThem">Отмена: очко ОНИ</string>
+    <string id="UndoneServe">Отмена: смена подачи</string>
+    <string id="ServerChanged">Подача сменена</string>
+    <string id="PointsDropped">далее очки удалены</string>
+    <string id="MatchOverHint">Матч окончен · START</string>
+    <string id="LogFull">Матч слишком долгий</string>
+    <string id="NoRecording">Запись выкл.</string>
+
+    <!-- match over -->
+    <string id="YouWon">ПОБЕДА</string>
+    <string id="YouLost">ПОРАЖЕНИЕ</string>
+    <string id="MatchesToday">МАТЧИ СЕГОДНЯ</string>
+    <string id="NextMatchHint">START · новый матч</string>
+    <string id="UndoHint">BACK · отмена</string>
+
+    <!-- other pages -->
+    <string id="MatchUp">МАТЧ</string>
+    <string id="LastMatch">Посл.:</string>
+    <string id="StatsUp">СТАТИСТИКА</string>
+    <string id="Time">время</string>
+    <string id="HeartRate">пульс</string>
+    <string id="Kcal">ккал</string>
+    <string id="Points">очки</string>
+    <string id="PointsWon">выиграно очков</string>
+
+    <!-- sport menu, setup -->
+    <string id="Continue">Продолжить</string>
+    <string id="NewMatch">Новый матч</string>
+    <string id="StartMatch">Начать матч</string>
+    <string id="ThenServe">далее: кто подаёт</string>
+    <string id="RuleDeuce">При 40-40</string>
+    <string id="Advantage2">Больше-меньше</string>
+    <string id="Golden2">Золотое очко</string>
+    <string id="Star2">Star point</string>
+    <string id="RuleSets">Сеты</string>
+    <string id="BestOf3">До 2 побед</string>
+    <string id="BestOf5">До 3 побед</string>
+    <string id="OneSet">1 сет</string>
+    <string id="RuleDecider">Решающий сет</string>
+    <string id="FullSet">Полный сет</string>
+    <string id="SuperTb">Супер тай-брейк до 10</string>
+    <string id="SuperTbShort">супер ТБ</string>
+    <string id="RuleLabels">Вид счёта</string>
+    <string id="Labels0534">0-5-3-4</string>
+    <string id="Labels15">0-15-30-40</string>
+    <string id="RulePoints">Очки</string>
+    <string id="P21">21 очко</string>
+    <string id="P15">15 очков</string>
+    <string id="P11">11 очков</string>
+    <string id="RuleGames">Геймы</string>
+    <string id="OneGame">1 гейм</string>
+    <string id="WhoServes">Кто подаёт первым?</string>
+    <string id="ServeHint">UP = они · DOWN = мы</string>
+
+    <!-- menu -->
+    <string id="Paused">Пауза</string>
+    <string id="MatchOver">Матч окончен</string>
+    <string id="Resume">Продолжить</string>
+    <string id="BackToResult">К результату</string>
+    <string id="FixScore">Исправить счёт</string>
+    <string id="ChangeServer">Сменить подачу</string>
+    <string id="Serving">сейчас:</string>
+    <string id="MatchesShort">Матчи</string>
+    <string id="Save">Сохранить</string>
+    <string id="Discard">Удалить</string>
+    <string id="DiscardAsk">Удалить всю сессию?</string>
+    <string id="NewMatchAsk">Завершить матч?</string>
+    <string id="No">Нет, дальше</string>
+    <string id="YesNewMatch">Да, новый матч</string>
+    <string id="RemoveUs">− очко нам</string>
+    <string id="RemoveThem">− очко им</string>
+    <string id="AddUs">+ очко нам</string>
+    <string id="AddThem">+ очко им</string>
+    <string id="NothingToRemove">нет в этом гейме</string>
+
+    <!-- FIT -->
+    <string id="FitScore">Счёт</string>
+    <string id="FitSetsUs">Выиграно сетов</string>
+    <string id="FitSetsThem">Проиграно сетов</string>
+    <string id="FitPointsUs">Выиграно очков</string>
+    <string id="FitPointsThem">Проиграно очков</string>
+    <string id="FitMatchesUs">Выиграно матчей</string>
+    <string id="FitMatchesThem">Проиграно матчей</string>
+    <string id="FitNoUnit"> </string>
+    <string id="Animations">Анимация</string>
+    <string id="On">Вкл</string>
+    <string id="Off">Выкл</string>
+    <string id="CourtUp">КОРТ</string>
+    <string id="SideRight">СПРАВА</string>
+    <string id="SideLeft">СЛЕВА</string>
+    <string id="ReceiverPicks">Принимающий выбирает</string>
+    <string id="MomentumUp">ИМПУЛЬС</string>
+    <string id="LongestRun">лучшая серия</string>
+    <string id="Breaks">брейки</string>
+    <string id="PerPoint">за очко</string>
+    <string id="MatchTime">матч</string>
+    <string id="NoPointsYet">Очков пока нет</string>
+</strings>

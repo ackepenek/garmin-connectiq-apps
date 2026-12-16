@@ -321,7 +321,25 @@ class ScoreView extends WatchUi.View {
             var lc = _game.popSide == US ? C_US : C_THEM;
             dc.setColor(fade(lc, lk), Graphics.COLOR_TRANSPARENT);
             dc.setPenWidth(3);
-            dc.drawEllipse(cx + 8, ly, toN(60 + 70 * easeOut(lk)), toN(36 + 30 * easeOut(lk)));
+            var e = easeOut(lk);
+            var kind = _game.popKind;
+            if (kind == 1) {
+                // Burst: short rays out of the number.
+                for (var i = 0; i < 10; i++) {
+                    var a = i * 0.628;
+                    var r0 = 50 + 40 * e;
+                    var r1 = r0 + 16 * (1.0 - lk);
+                    dc.drawLine(toN(cx + 8 + r0 * 1.5 * Math.cos(a)), toN(ly + r0 * Math.sin(a)),
+                        toN(cx + 8 + r1 * 1.5 * Math.cos(a)), toN(ly + r1 * Math.sin(a)));
+                }
+            } else {
+                dc.drawEllipse(cx + 8, ly, toN(60 + 70 * e), toN(36 + 30 * e));
+                if (kind == 2 && lk > 0.25) {
+                    // Second, later ring: a ripple.
+                    var e2 = easeOut((lk - 0.25) / 0.75);
+                    dc.drawEllipse(cx + 8, ly, toN(50 + 60 * e2), toN(30 + 26 * e2));
+                }
+            }
             dc.setPenWidth(1);
         }
         if (_game.popSide >= 0 && t >= 0 && t < POP_MS) {
@@ -477,18 +495,40 @@ class ScoreView extends WatchUi.View {
         for (var g = 4; g >= 0; g--) {
             var k = easeInOut(clamp01((t - g * 22) / FLY_MS.toFloat()));
             // Arc: up from the straight line.
-            var x = x0 + (x1 - x0) * k;
-            var y = y0 + (y1 - y0) * k - 70 * 4.0 * k * (1.0 - k);
+            var p = flyPos(x0, y0, x1, y1, k);
+            var x = p[0];
+            var y = p[1];
             if (g > 0) {
                 dc.setColor(fade(col, 0.3 + g * 0.15), Graphics.COLOR_TRANSPARENT);
                 dc.fillCircle(toN(x), toN(y), toN(9 - g * 1.4));
             } else {
-                var nx = x0 + (x1 - x0) * clamp01(k + 0.05);
-                var ny = y0 + (y1 - y0) * clamp01(k + 0.05) - 70 * 4.0 * clamp01(k + 0.05) * (1.0 - clamp01(k + 0.05));
+                var q = flyPos(x0, y0, x1, y1, clamp01(k + 0.05));
+                var nx = q[0];
+                var ny = q[1];
                 var ang = (nx == x && ny == y) ? 0.0 : Math.atan2(ny - y, nx - x).toFloat();
                 drawBall(dc, _game.sport, x, y, 11, (k * 9.0).toFloat(), ang);
             }
         }
+    }
+
+    // Where the ball is at k (0..1) on its way to the score. The path changes on every point:
+    // 0 arc, 1 flat fast drive, 2 curve through the middle, 3 high lob.
+    hidden function flyPos(x0 as Numeric, y0 as Numeric, x1 as Numeric, y1 as Numeric, k as Float) as Array<Float> {
+        var kind = _game.popKind;
+        if (kind == 1) {
+            k = 1.0 - (1.0 - k) * (1.0 - k) * (1.0 - k);
+        }
+        var x = x0 + (x1 - x0) * k;
+        var y = y0 + (y1 - y0) * k;
+        var hump = 4.0 * k * (1.0 - k);
+        if (kind == 0) {
+            y -= 70 * hump;
+        } else if (kind == 2) {
+            x -= 120 * hump;
+        } else if (kind == 3) {
+            y -= 150 * hump;
+        }
+        return [x.toFloat(), y.toFloat()];
     }
 
     // Match point: the bezel breathes in the color of the side that can win.

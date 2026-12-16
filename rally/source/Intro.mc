@@ -7,7 +7,7 @@ import Toybox.WatchUi;
 
 // Opening scene (about 1.6 s): the ball of the last sport drops and bounces, a racket hits it away,
 // the letters of RALLY pop in one by one. Any key or touch skips it.
-const INTRO_MS = 3000;
+const INTRO_MS = 2000;
 const INTRO_PLAY = 0.78;   // the animation uses this part, then it holds and fades out
 
 class IntroView extends WatchUi.View {

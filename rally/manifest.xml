@@ -22,6 +22,12 @@
         <iq:languages>
             <iq:language>eng</iq:language>
             <iq:language>tur</iq:language>
+            <iq:language>fre</iq:language>
+            <iq:language>deu</iq:language>
+            <iq:language>ita</iq:language>
+            <iq:language>dut</iq:language>
+            <iq:language>spa</iq:language>
+            <iq:language>rus</iq:language>
         </iq:languages>
         <iq:barrels/>
     </iq:application>

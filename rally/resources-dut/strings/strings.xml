@@ -1,0 +1,133 @@
+<strings>
+    <string id="AppName">Rally</string>
+    <string id="Padel">Padel</string>
+    <string id="Badminton">Badminton</string>
+    <string id="Volleyball">Volleybal</string>
+    <string id="PadelUp">PADEL</string>
+    <string id="BadmintonUp">BADMINTON</string>
+    <string id="VolleyballUp">VOLLEYBAL</string>
+    <string id="Us">WIJ</string>
+    <string id="Them">ZIJ</string>
+
+    <!-- score screen -->
+    <string id="SetUp">SET</string>
+    <string id="GameUp">GAME</string>
+    <string id="MatchShort">W</string>
+    <string id="Set">Set</string>
+    <string id="GameWord">Game</string>
+    <string id="Now">nu</string>
+    <string id="GamesSmall">games</string>
+    <string id="SetsSmall">sets</string>
+    <string id="HintUndo">HERSTEL</string>
+    <string id="HintMenu">MENU</string>
+    <string id="Tiebreak">TIEBREAK · tot 7</string>
+    <string id="SuperTiebreak">SUPER TB · tot 10</string>
+    <string id="MatchPoint">MATCHPUNT</string>
+    <string id="SetPoint">SETPUNT</string>
+    <string id="GamePoint">GAMEPUNT</string>
+    <string id="GoldenPoint">GOLDEN POINT · beslist</string>
+    <string id="StarPoint">STAR POINT · beslist</string>
+    <string id="Advantage">VOORDEEL</string>
+    <string id="DeuceHint">DEUCE · 2 op rij winnen</string>
+    <string id="ChangeEnds">WISSEL VAN KANT</string>
+    <string id="Interval">PAUZE · 60 s</string>
+    <string id="ServeNext">Service:</string>
+    <string id="UndoneUs">Hersteld: punt WIJ</string>
+    <string id="UndoneThem">Hersteld: punt ZIJ</string>
+    <string id="UndoneServe">Hersteld: servicewissel</string>
+    <string id="ServerChanged">Service gewisseld</string>
+    <string id="PointsDropped">latere punten gewist</string>
+    <string id="MatchOverHint">Wedstrijd klaar · START</string>
+    <string id="LogFull">Wedstrijd te lang</string>
+    <string id="NoRecording">Opname uit</string>
+
+    <!-- match over -->
+    <string id="YouWon">GEWONNEN</string>
+    <string id="YouLost">VERLOREN</string>
+    <string id="MatchesToday">WEDSTR. VANDAAG</string>
+    <string id="NextMatchHint">START · nieuwe wedstr.</string>
+    <string id="UndoHint">BACK · herstel</string>
+
+    <!-- other pages -->
+    <string id="MatchUp">WEDSTRIJD</string>
+    <string id="LastMatch">Laatste:</string>
+    <string id="StatsUp">STATS</string>
+    <string id="Time">tijd</string>
+    <string id="HeartRate">hartslag</string>
+    <string id="Kcal">kcal</string>
+    <string id="Points">punten</string>
+    <string id="PointsWon">punten gewonnen</string>
+
+    <!-- sport menu, setup -->
+    <string id="Continue">Doorgaan</string>
+    <string id="NewMatch">Nieuwe wedstrijd</string>
+    <string id="StartMatch">Start wedstrijd</string>
+    <string id="ThenServe">daarna: wie serveert</string>
+    <string id="RuleDeuce">Bij 40-40</string>
+    <string id="Advantage2">Voordeel</string>
+    <string id="Golden2">Golden point</string>
+    <string id="Star2">Star point</string>
+    <string id="RuleSets">Sets</string>
+    <string id="BestOf3">Best of 3</string>
+    <string id="BestOf5">Best of 5</string>
+    <string id="OneSet">1 set</string>
+    <string id="RuleDecider">Beslissende set</string>
+    <string id="FullSet">Volledige set</string>
+    <string id="SuperTb">Super tiebreak tot 10</string>
+    <string id="SuperTbShort">super TB</string>
+    <string id="RuleLabels">Scorestijl</string>
+    <string id="Labels0534">0-5-3-4</string>
+    <string id="Labels15">0-15-30-40</string>
+    <string id="RulePoints">Punten</string>
+    <string id="P21">21 punten</string>
+    <string id="P15">15 punten</string>
+    <string id="P11">11 punten</string>
+    <string id="RuleGames">Games</string>
+    <string id="OneGame">1 game</string>
+    <string id="WhoServes">Wie serveert eerst?</string>
+    <string id="ServeHint">UP = zij · DOWN = wij</string>
+
+    <!-- menu -->
+    <string id="Paused">Gepauzeerd</string>
+    <string id="MatchOver">Wedstrijd klaar</string>
+    <string id="Resume">Hervatten</string>
+    <string id="BackToResult">Naar uitslag</string>
+    <string id="FixScore">Score corrigeren</string>
+    <string id="ChangeServer">Server wisselen</string>
+    <string id="Serving">nu:</string>
+    <string id="MatchesShort">Wedstrijden</string>
+    <string id="Save">Opslaan</string>
+    <string id="Discard">Verwijderen</string>
+    <string id="DiscardAsk">Hele sessie verwijderen?</string>
+    <string id="NewMatchAsk">Wedstrijd beëindigen?</string>
+    <string id="No">Nee, ga door</string>
+    <string id="YesNewMatch">Ja, nieuwe wedstrijd</string>
+    <string id="RemoveUs">− punt wij</string>
+    <string id="RemoveThem">− punt zij</string>
+    <string id="AddUs">+ punt wij</string>
+    <string id="AddThem">+ punt zij</string>
+    <string id="NothingToRemove">geen in deze game</string>
+
+    <!-- FIT -->
+    <string id="FitScore">Score</string>
+    <string id="FitSetsUs">Sets gewonnen</string>
+    <string id="FitSetsThem">Sets verloren</string>
+    <string id="FitPointsUs">Punten gewonnen</string>
+    <string id="FitPointsThem">Punten verloren</string>
+    <string id="FitMatchesUs">Wedstr. gewonnen</string>
+    <string id="FitMatchesThem">Wedstr. verloren</string>
+    <string id="FitNoUnit"> </string>
+    <string id="Animations">Animaties</string>
+    <string id="On">Aan</string>
+    <string id="Off">Uit</string>
+    <string id="CourtUp">BAAN</string>
+    <string id="SideRight">RECHTS</string>
+    <string id="SideLeft">LINKS</string>
+    <string id="ReceiverPicks">Ontvanger kiest de kant</string>
+    <string id="MomentumUp">MOMENTUM</string>
+    <string id="LongestRun">langste reeks</string>
+    <string id="Breaks">breaks</string>
+    <string id="PerPoint">per punt</string>
+    <string id="MatchTime">wedstrijd</string>
+    <string id="NoPointsYet">Nog geen punten</string>
+</strings>

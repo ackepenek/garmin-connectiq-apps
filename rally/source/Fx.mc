@@ -24,9 +24,12 @@ const SC_SLOWMO = 11;     // slow motion hit on the racket: feathers float (badm
 const SC_ARENA = 12;      // court in perspective with net and racket; padel: back glass, badminton: smash
 const SC_COUNT = 13;      // size of the random pool
 const SC_TROPHY = 13;     // won match only
+const SC_FINAL = 14;      // lost match: the ball rolls to a stop on the line, no party
+// Scenes for a game or set that THEM won: a nice move, no fireworks.
+const SC_CALM = [SC_NETCORD, SC_LOB, SC_BOUNCE, SC_RALLY, SC_DUEL];
 
 // Slow and calm on purpose (user feedback: "a bit slower, more relaxing").
-const SCENE_MS = [2700, 3100, 2700, 3200, 2800, 2700, 2600, 2800, 2700, 3200, 4400, 4600, 4200, 3100];
+const SCENE_MS = [2700, 3100, 2700, 3200, 2800, 2700, 2600, 2800, 2700, 3200, 4400, 4600, 4200, 3100, 2800];
 const CONFETTI_MS = 5000;
 // Hit times of the duel scene (0..1): the winner hits 0, 2 and 4.
 const DUEL_T = [0.10, 0.25, 0.40, 0.55, 0.70];
@@ -163,6 +166,16 @@ class Fx {
         seed = Math.rand() % 10000 + 1;
         if (ev == EV_MATCH && winner == US) {
             scene = SC_TROPHY;
+        } else if (ev == EV_MATCH) {
+            scene = SC_FINAL;
+        } else if (winner == THEM) {
+            // Calm pool, never the same scene twice in a row.
+            var i = Math.rand() % SC_CALM.size();
+            if (SC_CALM[i] == _last) {
+                i = (i + 1) % SC_CALM.size();
+            }
+            scene = SC_CALM[i] as Number;
+            _last = scene;
         } else {
             scene = nextScene();
         }
@@ -231,6 +244,8 @@ class Fx {
             arena(dc, t);
         } else if (scene == SC_TROPHY) {
             trophy(dc, t);
+        } else if (scene == SC_FINAL) {
+            final(dc, t);
         }
     }
 
@@ -1545,6 +1560,23 @@ class Fx {
         if (bk > 0.0) {
             var bx = 330 - 60 * easeOut(bk);
             ball(dc, bx, cy + 68, 13, (1.0 - bk) * 8.0, PI_F);
+        }
+    }
+
+    // Lost match: a line draws, the ball rolls in, slows down and stops. One soft ring. No party.
+    hidden function final(dc as Graphics.Dc, t as Float) as Void {
+        var y = 236;
+        var out = seg(t, 0.82, 1.0);
+        var lk = easeOut(seg(t, 0.0, 0.35));
+        dc.setColor(fade(C_CHROME, out), Graphics.COLOR_TRANSPARENT);
+        dc.fillRectangle(toN(SX - 160 * lk), y + 17, toN(320 * lk), 3);
+        var rk = easeOut(seg(t, 0.1, 0.7));
+        var ok = seg(t, 0.68, 1.0);
+        if (ok > 0.0) {
+            ring(dc, SX, y, 20 + 56 * easeOut(ok), (0.45 + 0.55 * ok).toFloat(), _col, 3);
+        }
+        if (out < 1.0) {
+            ball(dc, SX + 230 * (1.0 - rk), y, 15, ((1.0 - rk) * 10.0).toFloat(), PI_F);
         }
     }
 }

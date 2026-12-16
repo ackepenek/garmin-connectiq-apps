@@ -1,6 +1,12 @@
 # Rally changelog
 
 ## Unreleased
+- New languages: Français, Deutsch, Italiano, Nederlands, Español, Русский (with English and Türkçe).
+- New menus: icons, the live score in the title, a switch for animations. Menus open at once, no slide.
+- Every point flies in a new way (arc, drive, curve, lob) and lands with a ring, a burst or a ripple.
+- When they win a game or set, a calm scene plays. A lost match ends with a quiet scene, no confetti.
+- Shorter start animation (2 s, any key skips it).
+- Fix: the serve picker hint now says UP = them, DOWN = us.
 
 ## 0.6.0
 - Now on more watches: Forerunner 965, 970 and 570 47mm, fēnix 8 / 8 Pro / 9 47mm and 51mm, fēnix 9 Pro 47mm,

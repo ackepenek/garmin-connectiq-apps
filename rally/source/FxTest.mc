@@ -74,7 +74,7 @@ function sceneTiming(logger as Logger) as Boolean {
     Test.assert(fx.active(1000));
     Test.assert(fx.active(1000 + ms - 1));
     Test.assert(!fx.active(1000 + ms));
-    Test.assert(fx.scene != SC_TROPHY);
+    Test.assert(SC_CALM.indexOf(fx.scene) >= 0);
     fx.stop();
     Test.assert(!fx.busy(1001));
     // A won match: trophy, then confetti.
@@ -82,6 +82,11 @@ function sceneTiming(logger as Logger) as Boolean {
     Test.assertEqual(fx.scene, SC_TROPHY);
     Test.assert(fx.confetti(5000 + ms + 10));
     Test.assert(fx.busy(5000 + ms + 10));
+    // A lost match: the calm final scene, no confetti.
+    fx.stop();
+    ms = fx.play(EV_MATCH, THEM, 20000);
+    Test.assertEqual(fx.scene, SC_FINAL);
+    Test.assert(!fx.confetti(20000 + ms + 10));
     // Animations off: nothing plays.
     gAnim = false;
     Test.assertEqual(fx.play(EV_SET, US, 9000), 0);

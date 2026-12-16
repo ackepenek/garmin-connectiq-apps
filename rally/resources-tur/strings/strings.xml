@@ -85,7 +85,7 @@
     <string id="RuleGames">Oyunlar</string>
     <string id="OneGame">Tek oyun</string>
     <string id="WhoServes">İlk servis kimde?</string>
-    <string id="ServeHint">UP = biz · DOWN = onlar</string>
+    <string id="ServeHint">UP = onlar · DOWN = biz</string>
 
     <!-- menu -->
     <string id="Paused">Duraklatıldı</string>

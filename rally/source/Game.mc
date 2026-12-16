@@ -4,6 +4,7 @@ import Toybox.ActivityRecording;
 import Toybox.FitContributor;
 import Toybox.Lang;
 import Toybox.System;
+import Toybox.Math;
 
 const KEY_LIVE = "live";
 const SAVE_VERSION = 2;
@@ -24,6 +25,7 @@ class Game {
     var toastUntil as Number = 0;
     var popSide as Number = -1;
     var popAt as Number = 0;
+    var popKind as Number = 0;     // style of the point animation, changes on every point
     var overlayEv as Number = 0;       // EV_GAME or EV_SET while the "game won" card shows
     var overlaySide as Number = US;
     var overlayEnds as Boolean = false;
@@ -86,6 +88,8 @@ class Game {
         var now = System.getTimer();
         popSide = side;
         popAt = now;
+        // A different flight than the last point.
+        popKind = (popKind + 1 + Math.rand() % 3) % 4;
         lastPointAt = now;
         pointTimes.add(now);
         if (pointTimes.size() > 400) {
