@@ -17,8 +17,6 @@ Rally keeps the score of a padel, badminton or volleyball match on the watch. It
 Garmin activity. You can use it with a high heart rate and with no knowledge of padel scoring:
 each button does one thing, and the screen tells you what happens next.
 
-> The screen pictures below are drawings of the app layout (`rally/docs/make_svgs.py`), not photos of the watch.
-
 ### Buttons
 
 | Button | What it does |
@@ -34,20 +32,32 @@ a tap or a swipe with a sweaty wrist cannot add a point.
 
 ### Screens
 
-| Playing | Tiebreak and set point |
-|---|---|
-| ![Score screen](rally/docs/screen-score.svg) | ![Set point](rally/docs/screen-setpoint.svg) |
-| Big numbers = points of this game. Right column = games in this set. The dot shows who serves, R / L shows the court side. Finished sets are under the header. | The banner always says **whose** point it is: game point, set point, match point, deuce, advantage, golden point. In a tiebreak the header explains the rule. |
+Real screenshots from the Connect IQ simulator (Forerunner 965). Made with `make screens`.
 
-| Game won | Match over |
+| Playing | Court |
 |---|---|
-| ![Game won](rally/docs/screen-game.svg) | ![Match over](rally/docs/screen-result.svg) |
-| A short card after each game or set: the new game score and **CHANGE ENDS** when the players should switch sides. Buttons keep working while it shows. | Result, who won each game, and the matches of today. The activity keeps recording: START starts the next match, BACK undoes the last point. |
+| ![Score screen](rally/store/screens/01-score.png) | ![Court page](rally/store/screens/02-court.png) |
+| Big numbers = points of this game, US at the bottom, THEM at the top. The banner always says **whose** point it is: game point, set point, match point, golden point. | The court from above: who serves, from which side, and the target box. |
 
-| Start of a match |
-|---|
-| ![Who serves first](rally/docs/screen-serve.svg) |
-| Pick the first server with the same buttons as the score: UP = them, DOWN = us. |
+| Momentum | Match |
+|---|---|
+| ![Momentum page](rally/store/screens/03-momentum.png) | ![Match page](rally/store/screens/04-match.png) |
+| The lead after every point of the match. | The sets of this match and the matches of today. |
+
+| Stats | Start menu |
+|---|---|
+| ![Stats page](rally/store/screens/05-stats.png) | ![Start menu](rally/store/screens/06-start-menu.png) |
+| Heart rate, calories, match time, time per point, longest run, breaks. | Continue the last session or pick a sport. Each row shows its rules. |
+
+| Menu (START) | |
+|---|---|
+| ![Pause menu](rally/store/screens/07-pause-menu.png) | |
+| The live score on top. Resume, fix score, change server, new match, save, animations, discard. | |
+
+After each game or set a short scene and a card show the new score and **CHANGE ENDS** when the players
+should switch sides. When they win, the scene is calm. At match end: the result, who won each game, and
+the matches of today. The activity keeps recording: START starts the next match, BACK undoes the last point.
+Before a match, pick the first server with the same buttons as the score: UP = them, DOWN = us.
 
 ### Flow
 
