@@ -41,7 +41,7 @@ Real screenshots from the Connect IQ simulator (Forerunner 965). Made with `make
 
 | Momentum | Match |
 |---|---|
-| ![Momentum page](rally/store/screens/03-momentum.png) | ![Match page](rally/store/screens/04-match.png) |
+| ![Momentum page](rally/store/screens/07-momentum.png) | ![Match page](rally/store/screens/04-match.png) |
 | The lead after every point of the match. | The sets of this match and the matches of today. |
 
 | Stats | Start menu |
@@ -51,7 +51,7 @@ Real screenshots from the Connect IQ simulator (Forerunner 965). Made with `make
 
 | Menu (START) | |
 |---|---|
-| ![Pause menu](rally/store/screens/07-pause-menu.png) | |
+| ![Pause menu](rally/store/screens/03-pause-menu.png) | |
 | The live score on top. Resume, fix score, change server, new match, save, animations, discard. | |
 
 After each game or set a short scene and a card show the new score and **CHANGE ENDS** when the players
