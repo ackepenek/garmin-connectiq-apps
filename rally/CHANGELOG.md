@@ -1,6 +1,8 @@
 # Rally changelog
 
 ## Unreleased
+
+## 0.7.0
 - New languages: Français, Deutsch, Italiano, Nederlands, Español, Русский (with English and Türkçe).
 - New menus: icons, the live score in the title, a switch for animations. Menus open at once, no slide.
 - Every point flies in a new way (arc, drive, curve, lob) and lands with a ring, a burst or a ripple.
