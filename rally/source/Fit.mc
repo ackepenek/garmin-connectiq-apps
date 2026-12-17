@@ -59,11 +59,25 @@ function fitText(dc as Graphics.Dc, text as String, font as Graphics.FontType, m
             return [v, text];
         }
     }
+    return cutText(dc, text, best, maxW);
+}
+
+// [font, text]: the text in the given font, cut with "…" when it does not fit in maxW.
+// No vector font: for menus, which draw every row on every frame of a scroll
+// (a vector font is slow to draw). Callers should keep the result, not call it per frame.
+function fitEllipsis(dc as Graphics.Dc, text as String, font as Graphics.FontType, maxW as Number) as Array {
+    if (dc.getTextWidthInPixels(text, font) <= maxW) {
+        return [font, text];
+    }
+    return cutText(dc, text, font, maxW);
+}
+
+function cutText(dc as Graphics.Dc, text as String, font as Graphics.FontType, maxW as Number) as Array {
     var t = text;
-    while (t.length() > 1 && dc.getTextWidthInPixels(t + ELLIPSIS, best) > maxW) {
+    while (t.length() > 1 && dc.getTextWidthInPixels(t + ELLIPSIS, font) > maxW) {
         t = t.substring(0, t.length() - 1) as String;
     }
-    return [best, t + ELLIPSIS];
+    return [font, t + ELLIPSIS];
 }
 
 // drawText that never runs past the round edge (or past maxW when it is smaller).
