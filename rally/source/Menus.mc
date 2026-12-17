@@ -169,11 +169,63 @@ function drawIcon(dc as Graphics.Dc, ic as Number, x as Number, y as Number, s a
     }
 }
 
+// End of the start menu: the three balls, the name and the version chip.
+class RFooter extends WatchUi.Drawable {
+    function initialize() {
+        Drawable.initialize({});
+    }
+
+    function draw(dc as Graphics.Dc) as Void {
+        dc.setColor(C_WHITE, C_BG);
+        dc.clear();
+        var cx = dc.getWidth() / 2;
+        var fh = dc.getFontHeight(Graphics.FONT_XTINY);
+        var y = 30;
+        // Thin rule, then one ball per sport.
+        dc.setColor(C_LINE, Graphics.COLOR_TRANSPARENT);
+        dc.fillRoundedRectangle(cx - 36, 6, 72, 2, 1);
+        drawBall(dc, SPORT_PADEL, cx - 46, y, 9, 0.0, 0.0);
+        drawBall(dc, SPORT_BADMINTON, cx + 4, y, 10, 0.0, -0.6);
+        drawBall(dc, SPORT_VOLLEY, cx + 36, y, 9, 0.0, 0.0);
+        y += 14 + fh / 2;
+        dc.setColor(C_SOFT, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx, y, Graphics.FONT_XTINY, "R A L L Y", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        y += fh / 2 + 8 + fh / 2;
+        var v = versionText();
+        var w = dc.getTextWidthInPixels(v, Graphics.FONT_XTINY) + 24;
+        dc.setColor(C_TRACK, Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(2);
+        dc.drawRoundedRectangle(cx - w / 2, y - fh / 2 - 2, w, fh + 4, (fh + 4) / 2);
+        dc.setPenWidth(1);
+        dc.setColor(C_GRAY, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx, y, Graphics.FONT_XTINY, v, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+    }
+}
+
+// "v0.8.0" for a release; a local build ("0.8.0-2-gabc-dirty") shows as "v0.8.0 · dev".
+function versionText() as String {
+    var v = APP_VERSION;
+    var dash = v.find("-");
+    if (dash != null) {
+        return "v" + v.substring(0, dash) + " · dev";
+    }
+    return "v" + v;
+}
+
 // A menu in the Rally look.
 function rmenu(title as RTitle) as WatchUi.CustomMenu {
     return new WatchUi.CustomMenu(MENU_ROW, Graphics.COLOR_BLACK, {
         :title => title,
         :focusItemHeight => MENU_FOCUS
+    });
+}
+
+// The start menu: the same look with the footer at the end.
+function rmenuWithFooter(title as RTitle) as WatchUi.CustomMenu {
+    return new WatchUi.CustomMenu(MENU_ROW, Graphics.COLOR_BLACK, {
+        :title => title,
+        :focusItemHeight => MENU_FOCUS,
+        :footer => new RFooter()
     });
 }
 

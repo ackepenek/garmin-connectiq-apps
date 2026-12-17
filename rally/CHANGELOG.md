@@ -1,6 +1,7 @@
 # Rally changelog
 
 ## Unreleased
+- The start menu ends with the Rally name and the app version, so you can see which version is on your watch.
 
 ## 0.8.0
 - Padel: a BREAK POINT banner when the receiver can win the game. No more GAME POINT banner on almost every point.

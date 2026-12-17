@@ -127,7 +127,7 @@ function startGame(sport as Number, rules as Array<Number>, first as Number, log
 // ---- sport menu ----
 
 function buildSportMenu() as WatchUi.Menu2 {
-    var menu = rmenu(new RTitle(null, "R A L L Y", C_WHITE));
+    var menu = rmenuWithFooter(new RTitle(null, "R A L L Y", C_WHITE));
     var saved = savedSession();
     if (saved != null) {
         var text = "";
