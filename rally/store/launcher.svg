@@ -1,22 +1,26 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="520" height="520" viewBox="0 0 520 520">
-  <!-- Launcher icon: the watch score screen in one glance.
-       Orange arc = THEM (top), blue arc = US (bottom), lime ball = the rally. -->
+  <!-- Launcher icon, option A "Rally arc": sport neutral.
+       Blue arc = US (bottom left), orange arc = THEM (top right),
+       dotted shot path goes from US to THEM, white ball = the rally.
+       Team colors are the exact app values (color-blind safe). -->
   <defs>
-    <radialGradient id="ball" cx="36%" cy="30%" r="78%">
-      <stop offset="0" stop-color="#F2FFC4"/><stop offset="0.45" stop-color="#C8F560"/><stop offset="1" stop-color="#7FAE1C"/>
+    <radialGradient id="ball" cx="38%" cy="32%" r="75%">
+      <stop offset="0" stop-color="#FFFFFF"/><stop offset="0.55" stop-color="#E4E8ED"/><stop offset="1" stop-color="#8E98A3"/>
     </radialGradient>
-    <clipPath id="c"><circle cx="260" cy="260" r="128"/></clipPath>
   </defs>
   <circle cx="260" cy="260" r="258" fill="#000"/>
   <!-- score arcs, like the side arcs of the score page -->
   <g fill="none" stroke-width="46" stroke-linecap="round">
-    <path d="M 64 236 A 197 197 0 0 1 236 64" stroke="#FFA21F"/>
-    <path d="M 284 456 A 197 197 0 0 1 64 284" stroke="#3FA4FF"/>
+    <path d="M 284 64 A 197 197 0 0 1 456 236" stroke="#E69F00"/>
+    <path d="M 236 456 A 197 197 0 0 1 64 284" stroke="#56B4E9"/>
+  </g>
+  <!-- shot path: dots grow and get brighter toward the ball -->
+  <g fill="#FFFFFF">
+    <circle cx="150" cy="370" r="12" opacity="0.35"/>
+    <circle cx="172.5" cy="292.4" r="15" opacity="0.5"/>
+    <circle cx="204.5" cy="235.6" r="18" opacity="0.68"/>
+    <circle cx="246.3" cy="199.7" r="20" opacity="0.85"/>
   </g>
   <!-- ball -->
-  <circle cx="260" cy="260" r="128" fill="url(#ball)"/>
-  <g clip-path="url(#c)" fill="none" stroke="#000" stroke-width="22" stroke-linecap="round">
-    <path d="M168 150 Q262 260 168 370"/>
-    <path d="M352 150 Q258 260 352 370"/>
-  </g>
+  <circle cx="330" cy="185" r="58" fill="url(#ball)"/>
 </svg>
