@@ -41,18 +41,18 @@
   <!-- text -->
   <g font-family="DejaVu Sans, sans-serif">
     <text x="104" y="214" font-weight="700" font-size="120" letter-spacing="20" fill="#FFFFFF">RALLY</text>
-    <text x="108" y="290" font-size="36" font-weight="700" fill="#C8F560">Your padel score, on your wrist.</text>
+    <text x="108" y="290" font-size="36" font-weight="700" fill="#C8F560">Your score, on your wrist.</text>
     <text x="108" y="342" font-size="28" fill="#C9CED6">One button per team. Back to undo.</text>
     <text x="108" y="380" font-size="28" fill="#C9CED6">No phone. Saved as a Garmin activity.</text>
 
     <!-- feature chips -->
     <g font-size="22" font-weight="700" letter-spacing="1" fill="#E6E9EE">
       <rect x="108" y="430" width="200" height="46" rx="23" fill="none" stroke="#3A414B" stroke-width="2"/>
-      <text x="208" y="461" text-anchor="middle">Golden point</text>
+      <text x="208" y="461" text-anchor="middle">Real rules</text>
       <rect x="322" y="430" width="150" height="46" rx="23" fill="none" stroke="#3A414B" stroke-width="2"/>
-      <text x="397" y="461" text-anchor="middle">Tiebreak</text>
+      <text x="397" y="461" text-anchor="middle">Undo</text>
       <rect x="486" y="430" width="232" height="46" rx="23" fill="none" stroke="#3A414B" stroke-width="2"/>
-      <text x="602" y="461" text-anchor="middle">Super tiebreak</text>
+      <text x="602" y="461" text-anchor="middle">Who serves</text>
       <rect x="108" y="490" width="186" height="46" rx="23" fill="none" stroke="#3A414B" stroke-width="2"/>
       <text x="201" y="521" text-anchor="middle">Heart rate</text>
       <rect x="308" y="490" width="214" height="46" rx="23" fill="none" stroke="#3A414B" stroke-width="2"/>
@@ -62,8 +62,8 @@
     <!-- sports -->
     <g font-size="24" letter-spacing="3" fill="#9AA1AC">
       <circle cx="118" cy="604" r="8" fill="#C8F560"/><text x="136" y="612">PADEL</text>
-      <circle cx="270" cy="604" r="8" fill="#FFA21F"/><text x="288" y="612">BADMINTON</text>
-      <circle cx="502" cy="604" r="8" fill="#3FA4FF"/><text x="520" y="612">VOLLEYBALL</text>
+      <circle cx="270" cy="604" r="8" fill="#B79CFF"/><text x="288" y="612">BADMINTON</text>
+      <circle cx="502" cy="604" r="8" fill="#FF7AB6"/><text x="520" y="612">VOLLEYBALL</text>
     </g>
   </g>
 </svg>

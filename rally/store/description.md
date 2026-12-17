@@ -1,6 +1,8 @@
-Padel score keeper and badminton score counter for your Garmin watch, with volleyball too. Press one button when your team wins the point. Rally counts points, games and sets with the real rules of the sport, shows who serves, and saves the session as a Garmin activity.
+Rally keeps the score of padel, badminton and volleyball on your Garmin watch.
 
-Made for a high heart rate and a sweaty wrist: each button does one thing, and you do not need to know the scoring.
+Press DOWN when your team wins the point. Press UP when they win it. BACK undoes. Rally counts points, games and sets with the real rules of each sport, shows who serves and from which side, and saves the session as a Garmin activity.
+
+Made for a high heart rate and a sweaty wrist: one button, one job. You do not need to know the scoring.
 
 PADEL
 - 15-30-40 with advantage, golden point or star point.
