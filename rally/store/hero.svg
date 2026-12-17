@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1440" height="720" viewBox="0 0 1440 720">
-  <!-- Store hero: benefit on the left, the real score screen (simulator capture) on the right.
+  <!-- Store hero: benefit on the left, the court page (simulator capture) on the right.
        Render from rally/store so the relative image path works. -->
   <defs>
     <radialGradient id="bg" cx="72%" cy="50%" r="75%">
@@ -29,7 +29,7 @@
   </g>
   <circle cx="1060" cy="360" r="262" fill="url(#bezel)"/>
   <circle cx="1060" cy="360" r="240" fill="#000"/>
-  <image x="833" y="133" width="454" height="454" xlink:href="screens/01-score.png" href="screens/01-score.png" clip-path="url(#screen)"/>
+  <image x="833" y="133" width="454" height="454" xlink:href="screens/02-court.png" href="screens/02-court.png" clip-path="url(#screen)"/>
 
   <!-- small ball accent -->
   <circle cx="1290" cy="140" r="34" fill="url(#ball)"/>
