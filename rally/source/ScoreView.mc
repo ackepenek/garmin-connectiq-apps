@@ -834,10 +834,13 @@ class ScoreView extends WatchUi.View {
                 kcal = (info.calories as Number).toString();
             }
         }
+        var matchMs = now - g.matchStartAt;
         var fake = screensFakeActivity();
         if (fake != null) {
             hrN = fake[0];
             kcal = fake[2].toString();
+            // Same time as the timer on the score page.
+            matchMs = fake[1];
         }
         var tl = timeline();
         if (_statsKey != _tlKey) {
@@ -855,7 +858,7 @@ class ScoreView extends WatchUi.View {
         var cells = [
             [hrN > 0 ? hrN.toString() : "--", str(Rez.Strings.HeartRate), C_HEART],
             [kcal, str(Rez.Strings.Kcal), C_WHITE],
-            [duration(now - g.matchStartAt), str(Rez.Strings.MatchTime), C_WHITE],
+            [duration(matchMs), str(Rez.Strings.MatchTime), C_WHITE],
             [avg >= 0 ? avg + "s" : "--", str(Rez.Strings.PerPoint), C_WHITE],
             [runs, str(Rez.Strings.LongestRun), 0],
             [pair, last[1] as String, 0]

@@ -58,6 +58,7 @@
     <string id="Kcal">ккал</string>
     <string id="Points">очки</string>
     <string id="PointsWon">выиграно очков</string>
+    <string id="Percent">$1$ %</string>
 
     <!-- sport menu, setup -->
     <string id="Continue">Продолжить</string>

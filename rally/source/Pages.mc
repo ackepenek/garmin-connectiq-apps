@@ -599,7 +599,7 @@ function drawMomentum(dc as Graphics.Dc, g as Game, tl as Array<Array<Number> >,
         dc.fillRoundedRectangle(bx, 322, uw > 10 ? uw : 10, 10, 5);
     }
     dc.setColor(C_GRAY, Graphics.COLOR_TRANSPARENT);
-    dc.drawText(SX, 356, Graphics.FONT_XTINY, "%" + pct + " " + str(Rez.Strings.PointsWon) + " · " + m.wa + "–" + m.wb,
+    dc.drawText(SX, 356, Graphics.FONT_XTINY, Lang.format(str(Rez.Strings.Percent), [pct]) + " " + str(Rez.Strings.PointsWon) + " · " + m.wa + "–" + m.wb,
         Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 }
 
