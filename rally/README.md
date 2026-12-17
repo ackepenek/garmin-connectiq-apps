@@ -87,6 +87,11 @@ Real screenshots from the Connect IQ simulator (Forerunner 965). Made with `make
 | ![Pause menu](store/screens/03-pause-menu.png) | |
 | The live score on top. Resume, fix score, change server, new match, save, animations, discard. | |
 
+| Badminton | Volleyball |
+|---|---|
+| ![Badminton score](store/screens/08-badminton.png) | ![Volleyball score](store/screens/09-volleyball.png) |
+| Rally scoring to 21, games won on the right. The dot shows who serves and from which side. | Rally scoring to 25, sets won on the right. Each sport has its own color in the header. |
+
 After each game or set a short scene and a card show the new score and **CHANGE ENDS** when the players
 should switch sides. When they win, the scene is calm. At match end: the result, who won each game, and
 the matches of today. The activity keeps recording: START starts the next match, BACK undoes the last point.
