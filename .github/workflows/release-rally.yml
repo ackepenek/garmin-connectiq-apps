@@ -23,12 +23,26 @@ jobs:
 
       - name: Next version
         id: ver
+        env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           awk '/^## Unreleased/{f=1;next} /^## /{f=0} f' "$CHANGELOG" | sed '/^[[:space:]]*$/d' > whatsnew.md
-          if [ ! -s whatsnew.md ]; then echo "Nothing under Unreleased, no release."; echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           last=$(grep -m1 -oE '^## [0-9]+\.[0-9]+\.[0-9]+' "$CHANGELOG" | cut -c4-)
-          IFS=. read -r ma mi pa <<< "${last:-0.0.0}"
-          v="$ma.$((mi+1)).0"
+          if [ -s whatsnew.md ]; then
+            IFS=. read -r ma mi pa <<< "${last:-0.0.0}"
+            v="$ma.$((mi+1)).0"
+          elif [ -n "$last" ] && git rev-parse -q --verify "refs/tags/rally-v$last" >/dev/null \
+               && ! gh release view "rally-v$last" >/dev/null 2>&1; then
+            # Tagged by an earlier run, but its GitHub release failed: finish that release.
+            v=$last
+            awk -v h="## $last" '$0==h{f=1;next} /^## /{f=0} f' "$CHANGELOG" | sed '/^[[:space:]]*$/d' > whatsnew.md
+          else
+            echo "Nothing under Unreleased, no release."; echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if git rev-parse -q --verify "refs/tags/rally-v$v" >/dev/null; then
+            echo "Tag rally-v$v exists: build that tag, no new commit or tag."
+            git checkout -q "rally-v$v"
+            echo "tagged=true" >> "$GITHUB_OUTPUT"
+          fi
           echo "version=$v" >> "$GITHUB_OUTPUT"
           echo "Release $v"; cat whatsnew.md
 
@@ -62,7 +76,7 @@ jobs:
         run: make package APP=rally SDK="$SDK" KEY=~/developer_key.der VERSION=${{ steps.ver.outputs.version }}
 
       - name: Changelog, commit, tag
-        if: steps.ver.outputs.skip != 'true'
+        if: steps.ver.outputs.skip != 'true' && steps.ver.outputs.tagged != 'true'
         run: |
           v=${{ steps.ver.outputs.version }}
           sed -i "0,/^## Unreleased/s//## Unreleased\n\n## $v/" "$CHANGELOG"
