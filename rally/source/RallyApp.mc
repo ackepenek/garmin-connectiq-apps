@@ -88,7 +88,7 @@ function savedSession() as Array? {
         if (v instanceof Dictionary) {
             var sp = v.get("sport");
             var log = v.get("log");
-            if (!(sp instanceof Number) || sp < 0 || sp > 2 || !(log instanceof Array)) {
+            if (!(sp instanceof Number) || sp < 0 || sp >= SPORT_COUNT || !(log instanceof Array)) {
                 return null;
             }
             var first = v.get("first");
@@ -167,6 +167,8 @@ function buildSportMenu() as WatchUi.Menu2 {
         it.sport = s;
         menu.addItem(it);
     }
+    // Last row: a button cannot focus the footer (onFooter is touch only), so "What's new" is a row.
+    menu.addItem(new RItem(:whatsNew, str(Rez.Strings.WhatsNew), versionText(), IC_ANIM, C_SOFT));
     return menu;
 }
 
@@ -183,6 +185,10 @@ class SportMenuDelegate extends WatchUi.Menu2InputDelegate {
             startGame(d[0] as Number, d[1] as Array<Number>, d[2] as Number, d[3] as Array, d[4] as Array);
             return;
         }
+        if (id == :whatsNew) {
+            onFooter();
+            return;
+        }
         try {
             Application.Storage.setValue("lastSport", id as Number);
         } catch (e) {
@@ -191,9 +197,83 @@ class SportMenuDelegate extends WatchUi.Menu2InputDelegate {
         openSetup(id as Number, null, null);
     }
 
+    // A tap on the version footer (touch watches) opens the same card as the "What's new" row.
+    function onFooter() as Void {
+        dbg("sportMenu.whatsNew");
+        WatchUi.pushView(new WhatsNewView(), new WhatsNewDelegate(), WatchUi.SLIDE_IMMEDIATE);
+    }
+
     function onBack() as Void {
         dbg("sportMenu.onBack");
         WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
+    }
+}
+
+// ---- "What's new": a title and three short lines, BACK closes it ----
+
+class WhatsNewView extends WatchUi.View {
+    hidden var _text as Array<String>;      // title, then the three lines (loaded once, when the card opens)
+    hidden var _fit as Array? = null;       // [y, font, text] per line, measured on the first draw only
+
+    function initialize() {
+        View.initialize();
+        _text = [str(Rez.Strings.WhatsNew), str(Rez.Strings.WhatsNew1), str(Rez.Strings.WhatsNew2),
+            str(Rez.Strings.WhatsNew3)] as Array<String>;
+    }
+
+    function onUpdate(dc as Graphics.Dc) as Void {
+        dc.setColor(C_WHITE, C_BG);
+        dc.clear();
+        if (dc has :setAntiAlias) {
+            dc.setAntiAlias(true);
+        }
+        var w = dc.getWidth();
+        var h = dc.getHeight();
+        if (_fit == null) {
+            _fit = layout(dc, w, h);
+        }
+        var fit = _fit as Array;
+        var just = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
+        for (var i = 0; i < fit.size(); i++) {
+            var f = fit[i] as Array;
+            dc.setColor(i == 0 ? sportColor(SPORT_PADEL) : C_WHITE, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(w / 2, f[0] as Number, f[1] as Graphics.FontType, f[2] as String, just);
+        }
+        // Thin rule under the title.
+        dc.setColor(C_LINE, Graphics.COLOR_TRANSPARENT);
+        dc.fillRoundedRectangle(w / 2 - w / 8, h * 34 / 100, w / 4, 2, 1);
+    }
+
+    // The y and the fitted text of the title and the lines, for any round screen size.
+    hidden function layout(dc as Graphics.Dc, w as Number, h as Number) as Array {
+        var out = [] as Array;
+        var lh = dc.getFontHeight(Graphics.FONT_TINY) * 14 / 10;
+        for (var i = 0; i < _text.size(); i++) {
+            var font = i == 0 ? Graphics.FONT_SMALL : Graphics.FONT_TINY;
+            var y = i == 0 ? h * 26 / 100 : h * 58 / 100 + (i - 2) * lh;
+            // Free width of the round screen at this height, minus a margin for the bezel.
+            var d = y - h / 2;
+            var r = w / 2;
+            var free = r * r > d * d ? toN(2 * Math.sqrt(r * r - d * d)) - w / 8 : w / 2;
+            var ft = fitText(dc, _text[i], font, free, 14);
+            out.add([y, ft[0], ft[1]]);
+        }
+        return out;
+    }
+}
+
+class WhatsNewDelegate extends WatchUi.BehaviorDelegate {
+    function initialize() {
+        BehaviorDelegate.initialize();
+    }
+
+    function onBack() as Boolean {
+        WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
+        return true;
+    }
+
+    function onSelect() as Boolean {
+        return onBack();
     }
 }
 
@@ -544,28 +624,88 @@ class ServeDelegate extends WatchUi.BehaviorDelegate {
 
 // ---- menu (START) ----
 
+// Texts of the pause menu, loaded on the first open only: later opens make no loadResource call.
+const PT_OVER = 0;
+const PT_PAUSED = 1;
+const PT_MATCHES = 2;
+const PT_NEW = 3;
+const PT_SAVE = 4;
+const PT_TO_RESULT = 5;
+const PT_RESUME = 6;
+const PT_FIX = 7;
+const PT_SWAP = 8;
+const PT_SERVING = 9;
+const PT_ANIM = 10;
+const PT_DISCARD = 11;
+const PT_US = 12;
+const PT_THEM = 13;
+
+var gPauseText as Array<String>? = null;
+var gPauseRules as Array? = null;   // [sport, rules copy, sport name, rules summary] of the last open
+
+function pauseText() as Array<String> {
+    if (gPauseText == null) {
+        var ids = [Rez.Strings.MatchOver, Rez.Strings.Paused, Rez.Strings.MatchesShort, Rez.Strings.NewMatch,
+            Rez.Strings.Save, Rez.Strings.BackToResult, Rez.Strings.Resume, Rez.Strings.FixScore,
+            Rez.Strings.ChangeServer, Rez.Strings.Serving, Rez.Strings.Animations, Rez.Strings.Discard,
+            Rez.Strings.Us, Rez.Strings.Them];
+        var t = [] as Array<String>;
+        for (var i = 0; i < ids.size(); i++) {
+            t.add(str(ids[i] as ResourceId));
+        }
+        gPauseText = t;
+    }
+    return gPauseText as Array<String>;
+}
+
+// [sport name, rules summary]: made again only when the sport or the rules change.
+function pauseRules(game as Game) as Array {
+    var c = gPauseRules;
+    var r = game.rules;
+    if (c == null || c[0] != game.sport || !sameRules(c[1] as Array<Number>, r)) {
+        c = [game.sport, r.slice(0, null), sportUpper(game.sport), rulesSummary(game.sport, r)];
+        gPauseRules = c;
+    }
+    return [c[2], c[3]];
+}
+
+function sameRules(a as Array<Number>, b as Array<Number>) as Boolean {
+    if (a.size() != b.size()) {
+        return false;
+    }
+    for (var i = 0; i < a.size(); i++) {
+        if (a[i] != b[i]) {
+            return false;
+        }
+    }
+    return true;
+}
+
 function pushPauseMenu(game as Game, view as ScoreView) as Void {
     var m = game.match;
     var t = game.tally();
     var sc = sportColor(game.sport);
-    var menu = rmenu(new RTitle(sportUpper(game.sport),
-        m.over != 0 ? str(Rez.Strings.MatchOver) : (m.hasPoints() ? m.liveText() : str(Rez.Strings.Paused)), sc));
-    var saveSub = str(Rez.Strings.MatchesShort) + " " + t[0] + "-" + t[1];
+    var tx = pauseText();
+    var pr = pauseRules(game);
+    var summary = pr[1] as String;
+    var menu = rmenu(new RTitle(pr[0] as String,
+        m.over != 0 ? tx[PT_OVER] : (m.hasPoints() ? m.liveText() : tx[PT_PAUSED]), sc));
+    var saveSub = tx[PT_MATCHES] + " " + t[0] + "-" + t[1];
     if (m.over != 0) {
-        menu.addItem(new RItem(:new, str(Rez.Strings.NewMatch), rulesSummary(game.sport, game.rules), IC_PLUS, sc));
-        menu.addItem(new RItem(:save, str(Rez.Strings.Save), saveSub, IC_SAVE, sc));
-        menu.addItem(new RItem(:resume, str(Rez.Strings.BackToResult), null, IC_PLAY, sc));
+        menu.addItem(new RItem(:new, tx[PT_NEW], summary, IC_PLUS, sc));
+        menu.addItem(new RItem(:save, tx[PT_SAVE], saveSub, IC_SAVE, sc));
+        menu.addItem(new RItem(:resume, tx[PT_TO_RESULT], null, IC_PLAY, sc));
     } else {
-        menu.addItem(new RItem(:resume, str(Rez.Strings.Resume), null, IC_PLAY, sc));
-        menu.addItem(new RItem(:fix, str(Rez.Strings.FixScore), m.hasPoints() ? m.liveText() : null, IC_FIX, sc));
-        menu.addItem(new RItem(:swap, str(Rez.Strings.ChangeServer), str(Rez.Strings.Serving) + " " + sideName(m.serve), IC_SWAP, sc));
-        menu.addItem(new RItem(:new, str(Rez.Strings.NewMatch), rulesSummary(game.sport, game.rules), IC_PLUS, sc));
-        menu.addItem(new RItem(:save, str(Rez.Strings.Save), saveSub, IC_SAVE, sc));
+        menu.addItem(new RItem(:resume, tx[PT_RESUME], null, IC_PLAY, sc));
+        menu.addItem(new RItem(:fix, tx[PT_FIX], m.hasPoints() ? m.liveText() : null, IC_FIX, sc));
+        menu.addItem(new RItem(:swap, tx[PT_SWAP], tx[PT_SERVING] + " " + tx[m.serve == US ? PT_US : PT_THEM], IC_SWAP, sc));
+        menu.addItem(new RItem(:new, tx[PT_NEW], summary, IC_PLUS, sc));
+        menu.addItem(new RItem(:save, tx[PT_SAVE], saveSub, IC_SAVE, sc));
     }
-    var anim = new RItem(:anim, str(Rez.Strings.Animations), null, IC_ANIM, sc);
+    var anim = new RItem(:anim, tx[PT_ANIM], null, IC_ANIM, sc);
     anim.on = animEnabled();
     menu.addItem(anim);
-    menu.addItem(new RItem(:discard, str(Rez.Strings.Discard), null, IC_X, C_WARN));
+    menu.addItem(new RItem(:discard, tx[PT_DISCARD], null, IC_X, C_WARN));
     WatchUi.pushView(menu, new PauseMenuDelegate(game, view), WatchUi.SLIDE_IMMEDIATE);
 }
 
@@ -754,8 +894,10 @@ class DiscardDelegate extends WatchUi.Menu2InputDelegate {
 }
 
 // Debug log line: "hh:mm:ss <ms since boot> <msg>". Goes to GARMIN/APPS/LOGS/RALLY.TXT on the watch.
-// Debug logs stay on until the passcode freeze is understood. Set to false for a store release.
-const DEBUG = true;
+// Off in store builds (user decision 2026-12-18). Set to true only for a local debug build.
+// When off, dbg() returns at once: no clock read, no string building inside it.
+// (Call sites that join strings, like "x " + id, still build that one string before the call.)
+const DEBUG = false;
 
 function dbg(msg as String) as Void {
     if (!DEBUG) {
