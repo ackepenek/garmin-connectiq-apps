@@ -105,8 +105,16 @@ class IntroView extends WatchUi.View {
             dc.fillEllipse(SX, groundY + 14, toN(22 - 12 * h), toN(5 - 3 * h));
             if (squash > 0.0 && _sport != SPORT_BADMINTON) {
                 // Squash on contact: a wider, flatter ball.
-                dc.setColor(_sport == SPORT_VOLLEY ? C_WHITE : C_PADEL_BALL, Graphics.COLOR_TRANSPARENT);
-                dc.fillEllipse(SX, toN(p[1] as Numeric) + 4, toN(18 + 6 * squash), toN(18 - 6 * squash));
+                var by = toN(p[1] as Numeric) + 4;
+                var rx = toN(18 + 6 * squash);
+                var ry = toN(18 - 6 * squash);
+                dc.setColor(ballColor(_sport), Graphics.COLOR_TRANSPARENT);
+                dc.fillEllipse(SX, by, rx, ry);
+                if (_sport == SPORT_SQUASH) {
+                    // Black ball: the light rim, then the dark body in it.
+                    dc.setColor(C_SQUASH_BALL, Graphics.COLOR_TRANSPARENT);
+                    dc.fillEllipse(SX, by, rx - 2, ry - 2);
+                }
             } else {
                 drawBall(dc, _sport, SX, p[1] as Numeric, 18, t * 6.0, PI_F / 2);
             }
