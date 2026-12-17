@@ -99,7 +99,7 @@ class Game {
         overlayEv = 0;
         var ends = match.changeEnds;
         fx.stop();
-        if ((match.isPadel() && ev == EV_GAME) || ev == EV_SET) {
+        if ((match.usesGames() && ev == EV_GAME) || ev == EV_SET) {
             overlayEv = ev;
             overlaySide = side;
             overlayEnds = ends;
@@ -117,7 +117,7 @@ class Game {
             _haptics.play(VIBE_MATCH, null);
         } else if (ev == EV_SET) {
             _haptics.play(VIBE_SET, extra);
-        } else if (ev == EV_GAME && match.isPadel()) {
+        } else if (ev == EV_GAME && match.usesGames()) {
             _haptics.play(VIBE_GAME, extra);
         } else if (ends || match.interval) {
             _haptics.play(VIBE_POINT, VIBE_ENDS);
@@ -281,7 +281,7 @@ class Game {
             return [str(Rez.Strings.DeuceHint), C_WHITE, false];
         }
         // Padel: a game point of the server is normal and shows in the numbers. Only the receiver's one (break point) gets a banner.
-        if (m.isPadel()) {
+        if (m.usesGames()) {
             var rcv = 1 - m.serve;
             if ((rcv == US ? up : down) == EV_GAME) {
                 return ownerBanner(Rez.Strings.BreakPoint, rcv == US, rcv == THEM, false);
@@ -317,6 +317,13 @@ class Game {
         if (sport == SPORT_BADMINTON) {
             subSport = Activity.SUB_SPORT_BADMINTON;
             name = "Badminton";
+        } else if (sport == SPORT_TENNIS) {
+            mainSport = Activity.SPORT_TENNIS;
+            subSport = Activity.SUB_SPORT_GENERIC;
+            name = "Tennis";
+        } else if (sport == SPORT_SQUASH) {
+            subSport = Activity.SUB_SPORT_SQUASH;
+            name = "Squash";
         } else if (sport == SPORT_VOLLEY) {
             mainSport = Activity.SPORT_VOLLEYBALL;
             subSport = Activity.SUB_SPORT_GENERIC;

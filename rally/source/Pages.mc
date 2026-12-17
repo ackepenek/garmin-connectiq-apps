@@ -487,7 +487,7 @@ class CourtPage {
             if (cs.length() > 0) {
                 text += " · " + str(right ? Rez.Strings.SideRight : Rez.Strings.SideLeft);
             }
-            if (m.isPadel() && m.isDecidingPoint()) {
+            if (m.usesGames() && m.isDecidingPoint()) {
                 // Golden point: the receivers choose the side.
                 text = str(Rez.Strings.ReceiverPicks);
                 tc = C_GOLD;
@@ -561,7 +561,7 @@ function drawMomentum(dc as Graphics.Dc, g as Game, tl as Array<Array<Number> >,
             var hh = (y - mid).abs();
             dc.fillRectangle(toN(px + 1), toN(top), toN(x - px + 0.5) > 1 ? toN(x - px + 0.5) : 1, hh > 0 ? hh : 1);
             // End of a game (padel) or a set.
-            if ((g.match.isPadel() && ev >= EV_GAME) || ev >= EV_SET) {
+            if ((g.match.usesGames() && ev >= EV_GAME) || ev >= EV_SET) {
                 dc.setColor(ev >= EV_SET ? C_SOFT : C_CHROME, Graphics.COLOR_TRANSPARENT);
                 dc.drawLine(toN(x), mid - amp, toN(x), mid - amp + (ev >= EV_SET ? 10 : 5));
                 dc.drawLine(toN(x), mid + amp, toN(x), mid + amp - (ev >= EV_SET ? 10 : 5));

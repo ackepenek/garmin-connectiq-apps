@@ -4,6 +4,9 @@ import Toybox.Lang;
 const SPORT_PADEL = 0;
 const SPORT_BADMINTON = 1;
 const SPORT_VOLLEY = 2;
+const SPORT_TENNIS = 3;
+const SPORT_SQUASH = 4;
+const SPORT_COUNT = 5;    // valid ids are 0 .. SPORT_COUNT - 1
 
 // Event levels returned by Match.point().
 const EV_POINT = 1;
@@ -29,14 +32,22 @@ const SET_SUPER = 2;      // padel super tiebreak to 10 (stored as points)
 
 // Rules of a match: 4 numbers, the meaning depends on the sport.
 //   padel:      [deuce mode, sets (1 or 3), deciding set (0 full, 1 super tiebreak), labels (0 = 0-5-3-4, 1 = 0-15-30-40)]
+//   tennis:     [deuce mode (advantage or golden = no-ad), sets (1 or 3), deciding set (0 full, 1 super tiebreak), 1]
 //   badminton:  [points per game (21, 15, 11), games (1 or 3), 0, 0]
+//   squash:     [11 (PAR-11, win by 2), games (5 or 3), 0, 0]
 //   volleyball: [sets (5 or 3), 0, 0, 0]
 function defaultRules(sport as Number) as Array<Number> {
     if (sport == SPORT_PADEL) {
         return [DEUCE_ADV, 3, 0, 0];
     }
+    if (sport == SPORT_TENNIS) {
+        return [DEUCE_ADV, 3, 1, 1];
+    }
     if (sport == SPORT_BADMINTON) {
         return [21, 3, 0, 0];
+    }
+    if (sport == SPORT_SQUASH) {
+        return [11, 5, 0, 0];
     }
     return [5, 0, 0, 0];
 }
@@ -56,6 +67,14 @@ function cleanRules(sport as Number, v as Object?) as Array<Number> {
     if (sport == SPORT_PADEL) {
         if (x[0] >= 0 && x[0] <= 2 && (x[1] == 1 || x[1] == 3) && x[2] >= 0 && x[2] <= 1 && x[3] >= 0 && x[3] <= 1) {
             return x;
+        }
+    } else if (sport == SPORT_TENNIS) {
+        if ((x[0] == DEUCE_ADV || x[0] == DEUCE_GOLDEN) && (x[1] == 1 || x[1] == 3) && x[2] >= 0 && x[2] <= 1) {
+            return [x[0], x[1], x[2], 1];
+        }
+    } else if (sport == SPORT_SQUASH) {
+        if (x[1] == 5 || x[1] == 3) {
+            return [11, x[1], 0, 0];
         }
     } else if (sport == SPORT_BADMINTON) {
         if ((x[0] == 21 || x[0] == 15 || x[0] == 11) && (x[1] == 1 || x[1] == 3)) {
@@ -120,16 +139,17 @@ class Match {
         reset();
     }
 
-    function isPadel() as Boolean {
-        return sport == SPORT_PADEL;
+    // Padel and tennis: points make games, games make sets (15-30-40, tiebreak at 6-6).
+    function usesGames() as Boolean {
+        return sport == SPORT_PADEL || sport == SPORT_TENNIS;
     }
 
     function isSuperTiebreak() as Boolean {
-        return isPadel() && rules[2] == 1 && rules[1] == 3 && sa == 1 && sb == 1;
+        return usesGames() && rules[2] == 1 && rules[1] == 3 && sa == 1 && sb == 1;
     }
 
     function isTiebreak() as Boolean {
-        return isPadel() && ((ga == 6 && gb == 6) || isSuperTiebreak());
+        return usesGames() && ((ga == 6 && gb == 6) || isSuperTiebreak());
     }
 
     function tiebreakTarget() as Number {
@@ -139,6 +159,9 @@ class Match {
     function setsToWin() as Number {
         if (sport == SPORT_VOLLEY) {
             return rules[0] == 3 ? 2 : 3;
+        }
+        if (sport == SPORT_SQUASH) {
+            return rules[1] == 3 ? 2 : 3;
         }
         return rules[1] == 1 ? 1 : 2;
     }
@@ -305,7 +328,7 @@ class Match {
     // Applies log entry i and keeps track of where the current game or set started.
     hidden function step(i as Number) as Number {
         var ev = apply(_log[i]);
-        if ((isPadel() && ev >= EV_GAME) || ev >= EV_SET) {
+        if ((usesGames() && ev >= EV_GAME) || ev >= EV_SET) {
             _gameStart = i + 1;
         }
         return ev;
@@ -355,7 +378,7 @@ class Match {
     // Text for the big score numbers.
     function pointLabel(side as Number) as String {
         var p = side == US ? a : b;
-        if (isPadel() && !isTiebreak()) {
+        if (usesGames() && !isTiebreak()) {
             var q = side == US ? b : a;
             var names = rules[3] == 1 ? ["0", "15", "30", "40"] : ["0", "5", "3", "4"];
             if (p == 4) {
@@ -371,17 +394,17 @@ class Match {
 
     // 40-40 with advantage play still to come.
     function isDeuce() as Boolean {
-        return isPadel() && !isTiebreak() && a == 3 && b == 3 && !decidingAtDeuce();
+        return usesGames() && !isTiebreak() && a == 3 && b == 3 && !decidingAtDeuce();
     }
 
     // 40-40 and the next point wins the game (golden point, or the star point).
     function isDecidingPoint() as Boolean {
-        return isPadel() && !isTiebreak() && a == 3 && b == 3 && decidingAtDeuce();
+        return usesGames() && !isTiebreak() && a == 3 && b == 3 && decidingAtDeuce();
     }
 
     // US or THEM when that side has the advantage, else -1.
     function advantage() as Number {
-        if (!isPadel() || isTiebreak()) {
+        if (!usesGames() || isTiebreak()) {
             return -1;
         }
         if (a == 4) {
@@ -395,7 +418,7 @@ class Match {
         if (over != 0) {
             return "";
         }
-        if (isPadel()) {
+        if (usesGames()) {
             var n = isTiebreak() ? a + b : _gp;
             return n % 2 == 0 ? "R" : "L";
         }
@@ -426,7 +449,7 @@ class Match {
             return s;
         }
         var parts = s.length() > 0 ? s + " · " : "";
-        if (isPadel() && !isSuperTiebreak()) {
+        if (usesGames() && !isSuperTiebreak()) {
             parts += ga + "-" + gb + " · ";
         }
         return parts + pointLabel(US) + "-" + pointLabel(THEM);
@@ -456,7 +479,7 @@ class Match {
         } else {
             wb++;
         }
-        if (isPadel()) {
+        if (usesGames()) {
             return applyPadel(entry);
         }
         return applyRally(entry);

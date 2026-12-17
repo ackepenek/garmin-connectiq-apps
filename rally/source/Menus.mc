@@ -263,8 +263,21 @@ function rmenuWithFooter(title as RTitle) as WatchUi.CustomMenu {
     });
 }
 
+// Sport names, indexed by sport id.
+function sportNameIds() as Array<ResourceId> {
+    return [Rez.Strings.Padel, Rez.Strings.Badminton, Rez.Strings.Volleyball, Rez.Strings.Tennis, Rez.Strings.Squash];
+}
+
+function sportUpperIds() as Array<ResourceId> {
+    return [Rez.Strings.PadelUp, Rez.Strings.BadmintonUp, Rez.Strings.VolleyballUp, Rez.Strings.TennisUp, Rez.Strings.SquashUp];
+}
+
+function sportName(sport as Number) as String {
+    return str(sportNameIds()[sport]);
+}
+
 function sportUpper(sport as Number) as String {
-    return str([Rez.Strings.PadelUp, Rez.Strings.BadmintonUp, Rez.Strings.VolleyballUp][sport] as ResourceId);
+    return str(sportUpperIds()[sport]);
 }
 
 var gScreenW as Number = 0;

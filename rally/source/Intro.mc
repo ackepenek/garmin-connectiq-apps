@@ -211,7 +211,7 @@ class IntroDelegate extends WatchUi.InputDelegate {
 function lastSport() as Number {
     try {
         var v = Application.Storage.getValue("lastSport");
-        if (v instanceof Number && v >= 0 && v <= 2) {
+        if (v instanceof Number && v >= 0 && v < SPORT_COUNT) {
             return v;
         }
     } catch (e) {

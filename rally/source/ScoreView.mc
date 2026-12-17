@@ -58,7 +58,11 @@ class ScoreView extends WatchUi.View {
     function initialize(game as Game) {
         View.initialize();
         _game = game;
-        _upper = [str(Rez.Strings.PadelUp), str(Rez.Strings.BadmintonUp), str(Rez.Strings.VolleyballUp)];
+        _upper = [] as Array<String>;
+        var ids = sportUpperIds();
+        for (var i = 0; i < ids.size(); i++) {
+            _upper.add(str(ids[i]));
+        }
         _hintUndo = str(Rez.Strings.HintUndo);
         _hintMenu = str(Rez.Strings.HintMenu);
     }
@@ -373,7 +377,7 @@ class ScoreView extends WatchUi.View {
         // Divider, and the name of the small column above its upper number (hidden while a banner could touch it).
         dc.setColor(C_LINE, Graphics.COLOR_TRANSPARENT);
         dc.fillRoundedRectangle(cx - 150, 260, 236, 3, 1);
-        var colName = m.isPadel() ? Rez.Strings.GamesSmall : (_game.sport == SPORT_BADMINTON ? Rez.Strings.GamesSmall : Rez.Strings.SetsSmall);
+        var colName = m.usesGames() ? Rez.Strings.GamesSmall : (_game.sport == SPORT_BADMINTON ? Rez.Strings.GamesSmall : Rez.Strings.SetsSmall);
         dc.setColor(C_GRAY, Graphics.COLOR_TRANSPARENT);
         if (!pillOn) {
             dc.drawText(cx + 128, rowY(THEM) - 40, Graphics.FONT_XTINY, str(colName), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
@@ -403,7 +407,7 @@ class ScoreView extends WatchUi.View {
         }
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
         dc.drawText(cx, y, numFont(size), m.pointLabel(side), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-        var small = m.isPadel() ? (side == US ? m.ga : m.gb) : (side == US ? m.sa : m.sb);
+        var small = m.usesGames() ? (side == US ? m.ga : m.gb) : (side == US ? m.sa : m.sb);
         dc.setColor(C_SOFT, Graphics.COLOR_TRANSPARENT);
         dc.drawText(cx + 128, y, numFont(50), small.toString(), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
@@ -771,7 +775,7 @@ class ScoreView extends WatchUi.View {
             rows.add([setName + " " + (i + 1), m.sets[i][0] + " – " + m.sets[i][1], false]);
         }
         if (m.over == 0) {
-            var cur = m.isPadel() && !m.isSuperTiebreak() ? m.ga + " – " + m.gb : m.a + " – " + m.b;
+            var cur = m.usesGames() && !m.isSuperTiebreak() ? m.ga + " – " + m.gb : m.a + " – " + m.b;
             rows.add([setName + " " + m.setNumber() + " · " + str(Rez.Strings.Now), cur, true]);
         }
         if (rows.size() > 3) {
@@ -845,12 +849,12 @@ class ScoreView extends WatchUi.View {
         var tl = timeline();
         if (_statsKey != _tlKey) {
             _runs = longestRuns(tl);
-            _breaks = m.isPadel() ? breaks(tl) : null;
+            _breaks = m.usesGames() ? breaks(tl) : null;
             _statsKey = _tlKey;
         }
         var runs = _runs as Array;
         var avg = g.avgPointSec();
-        var last = m.isPadel()
+        var last = m.usesGames()
             ? [_breaks, str(Rez.Strings.Breaks)]
             : [[m.wa, m.wb], str(Rez.Strings.Points)];
         var pair = last[0] as Array<Number>;

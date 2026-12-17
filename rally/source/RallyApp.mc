@@ -55,6 +55,12 @@ function sportColor(sport as Number) as Number {
     if (sport == SPORT_VOLLEY) {
         return 0xFF7AB6;
     }
+    if (sport == SPORT_TENNIS) {
+        return 0xFFE45C;
+    }
+    if (sport == SPORT_SQUASH) {
+        return 0x7FE0D0;
+    }
     return 0xC8F560;
 }
 
@@ -148,12 +154,12 @@ function buildSportMenu() as WatchUi.Menu2 {
     } catch (e) {
         dbg("lastSport failed");
     }
-    var order = [SPORT_PADEL, SPORT_BADMINTON, SPORT_VOLLEY];
-    if (last instanceof Number && last >= 0 && last <= 2) {
+    var order = [SPORT_PADEL, SPORT_TENNIS, SPORT_BADMINTON, SPORT_SQUASH, SPORT_VOLLEY];
+    if (last instanceof Number && last >= 0 && last < SPORT_COUNT) {
         order.remove(last);
         order = [last].addAll(order);
     }
-    var names = [Rez.Strings.Padel, Rez.Strings.Badminton, Rez.Strings.Volleyball];
+    var names = sportNameIds();
     for (var i = 0; i < order.size(); i++) {
         var s = order[i] as Number;
         // The rules text is made once here, not on every frame of the scroll.
@@ -209,6 +215,22 @@ function ruleOption(sport as Number, i as Number) as Array? {
         if (i == 3) {
             return [Rez.Strings.RuleLabels, [0, 1], [Rez.Strings.Labels0534, Rez.Strings.Labels15]];
         }
+    } else if (sport == SPORT_TENNIS) {
+        // No star point and no score style: tennis always shows 0-15-30-40.
+        if (i == 0) {
+            return [Rez.Strings.RuleDeuce, [DEUCE_ADV, DEUCE_GOLDEN], [Rez.Strings.Advantage2, Rez.Strings.NoAd]];
+        }
+        if (i == 1) {
+            return [Rez.Strings.RuleSets, [3, 1], [Rez.Strings.BestOf3, Rez.Strings.OneSet]];
+        }
+        if (i == 2) {
+            return [Rez.Strings.RuleDecider, [1, 0], [Rez.Strings.SuperTb, Rez.Strings.FullSet]];
+        }
+    } else if (sport == SPORT_SQUASH) {
+        // PAR-11 is fixed: only the number of games can change.
+        if (i == 1) {
+            return [Rez.Strings.RuleGames, [5, 3], [Rez.Strings.BestOf5, Rez.Strings.BestOf3]];
+        }
     } else if (sport == SPORT_BADMINTON) {
         if (i == 0) {
             return [Rez.Strings.RulePoints, [21, 15, 11], [Rez.Strings.P21, Rez.Strings.P15, Rez.Strings.P11]];
@@ -239,11 +261,14 @@ function ruleLabel(sport as Number, i as Number, value as Number) as String {
 
 // Short text of the rules, e.g. "Golden point · best of 3".
 function rulesSummary(sport as Number, rules as Array<Number>) as String {
+    if (sport == SPORT_SQUASH) {
+        return str(Rez.Strings.P11) + " · " + ruleLabel(sport, 1, rules[1]);
+    }
     var s = ruleLabel(sport, 0, rules[0]);
     if (sport != SPORT_VOLLEY) {
         s += " · " + ruleLabel(sport, 1, rules[1]);
     }
-    if (sport == SPORT_PADEL && rules[1] == 3 && rules[2] == 1) {
+    if ((sport == SPORT_PADEL || sport == SPORT_TENNIS) && rules[1] == 3 && rules[2] == 1) {
         s += " · " + str(Rez.Strings.SuperTbShort);
     }
     return s;
@@ -390,7 +415,7 @@ class ServeView extends WatchUi.View {
         if (dc has :setAntiAlias) {
             dc.setAntiAlias(true);
         }
-        var names = [Rez.Strings.PadelUp, Rez.Strings.BadmintonUp, Rez.Strings.VolleyballUp];
+        var names = sportUpperIds();
         var head = str(names[_sport]);
         if (_game != null) {
             head += " · " + str(Rez.Strings.MatchShort) + (_game as Game).matchNumber();
