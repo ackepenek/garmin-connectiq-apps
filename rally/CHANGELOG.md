@@ -1,6 +1,8 @@
 # Rally changelog
 
 ## Unreleased
+- Faster: menus open and scroll with less lag, and the score screen does less work per frame.
+- Fix: the Momentum page now updates after an undo.
 
 ## 0.10.0
 - Rally now runs on 49 watches: new round AMOLED models from Forerunner, Venu, vivoactive, fenix, epix, Instinct AMOLED, MARQ, Approach, D2 and Descent.

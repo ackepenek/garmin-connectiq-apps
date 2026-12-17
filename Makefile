@@ -1,4 +1,4 @@
-# Connect IQ apps for Forerunner 965. Usage: make build|test|run|package|screens [APP=rally]
+# Connect IQ apps for Garmin watches. Usage: make build|test|run|package|screens [APP=rally]
 SDK    ?= $(HOME)/.Garmin/ConnectIQ/Sdks/connectiq-sdk-lin-9.3.1-2026-12-07-7ab200325
 KEY    ?= $(HOME)/.Garmin/developer_key.der
 DEVICE ?= fr965
@@ -9,7 +9,7 @@ VERSION := $(if $(VERSION),$(VERSION),dev)
 
 MC = $(SDK)/bin/monkeyc -f $(APP)/monkey.jungle -y $(KEY) -l 2
 
-.PHONY: build test run package clean screens version
+.PHONY: build test run package clean screens anims version
 
 # The app shows its version: write it into a generated source file (git ignored) before each build.
 version:
@@ -43,3 +43,9 @@ screens: version
 	@mkdir -p $(APP)/bin
 	$(SDK)/bin/monkeyc -f $(APP)/screens.jungle -y $(KEY) -l 2 -d $(DEVICE) -o $(APP)/bin/$(APP)-screens.prg -w
 	SDK=$(SDK) tools/screens.sh $(APP)/bin/$(APP)-screens.prg $(DEVICE) $(APP)/store/screens
+
+# README GIFs of the win animations and a score screen per sport: $(APP)/docs/anims
+anims: version
+	@mkdir -p $(APP)/bin
+	$(SDK)/bin/monkeyc -f $(APP)/anims.jungle -y $(KEY) -l 2 -d $(DEVICE) -o $(APP)/bin/$(APP)-anims.prg -w
+	SDK=$(SDK) tools/anims.sh $(APP)/bin/$(APP)-anims.prg $(DEVICE) $(APP)/docs/anims

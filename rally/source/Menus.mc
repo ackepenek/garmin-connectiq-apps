@@ -38,6 +38,25 @@ class RTitle extends WatchUi.Drawable {
         dc.clear();
         var w = dc.getWidth();
         var h = dc.getHeight();
+        // Layout and fitted texts are made once per text and size, not on every frame of the scroll.
+        var c = _cache;
+        if (c == null || c[0] != w || c[1] != h || !text.equals(c[2]) || (eyebrow == null ? c[3] != null : !(eyebrow as String).equals(c[3]))) {
+            c = layout(dc, w, h);
+            _cache = c;
+        }
+        var ft = c[5] as Array;
+        dc.drawText(w / 2, c[4] as Number, ft[0] as Graphics.FontType, ft[1] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        if (c[7] != null) {
+            var et = c[7] as Array;
+            dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(w / 2, c[6] as Number, et[0] as Graphics.FontType, et[1] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        }
+    }
+
+    hidden var _cache as Array?;
+
+    // [w, h, text, eyebrow, y, fitted text, eyebrow y, fitted eyebrow or null]
+    hidden function layout(dc as Graphics.Dc, w as Number, h as Number) as Array {
         // The title area is short and the first row covers its bottom edge.
         var fonts = [Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_XTINY];
         var font = fonts[2];
@@ -53,14 +72,13 @@ class RTitle extends WatchUi.Drawable {
             y = h / 2;
         }
         var ft = fitText(dc, text, font, w * 62 / 100, 16);
-        dc.drawText(w / 2, y, ft[0] as Graphics.FontType, ft[1] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         var eh = dc.getFontHeight(Graphics.FONT_XTINY);
         var ey = y - fh / 2 - eh / 2 + 2;
+        var et = null;
         if (eyebrow != null && ey - eh / 2 >= 0) {
-            dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-            var et = fitText(dc, eyebrow as String, Graphics.FONT_XTINY, w * 44 / 100, 14);
-            dc.drawText(w / 2, ey, et[0] as Graphics.FontType, et[1] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            et = fitText(dc, eyebrow as String, Graphics.FONT_XTINY, w * 44 / 100, 14);
         }
+        return [w, h, text, eyebrow, y, ft, ey, et];
     }
 }
 
@@ -72,6 +90,9 @@ class RItem extends WatchUi.CustomMenuItem {
     var on as Boolean? = null;      // not null: a switch at the right
     var sport as Number = 0;        // for IC_BALL
     var data as Array? = null;
+    // fitText results for [unfocused, focused]: measuring text with vector fonts on every frame
+    // of the scroll made the menus slow on the watch. Key: the text and the width it was fitted to.
+    hidden var _fit as Array<Array?> = [null, null] as Array<Array?>;
 
     function initialize(id as Object, label as String, sub as String?, icon as Number, color as Number) {
         CustomMenuItem.initialize(id, {});
@@ -83,7 +104,7 @@ class RItem extends WatchUi.CustomMenuItem {
 
     function draw(dc as Graphics.Dc) as Void {
         var h = dc.getHeight();
-        var sw = System.getDeviceSettings().screenWidth;
+        var sw = screenW();
         // The row starts right of the menu's left gutter: find the screen center in it.
         var cx = dc.getWidth() - sw / 2;
         var half = sw * 37 / 100;
@@ -100,7 +121,7 @@ class RItem extends WatchUi.CustomMenuItem {
         var r = f ? 22 : 18;
         var ix = x0 + 14 + r;
         if (icon == IC_BALL) {
-            drawBall(dc, sport, ix, cy, r - 3, 0.5, -0.7);
+            drawBallCached(dc, sport, ix, cy, r - 3, 0.5, -0.7, f ? C_FOCUS : Graphics.COLOR_BLACK);
         } else {
             dc.setColor(f ? color : fade(color, 0.72), Graphics.COLOR_TRANSPARENT);
             dc.fillCircle(ix, cy, r);
@@ -112,11 +133,17 @@ class RItem extends WatchUi.CustomMenuItem {
         var lf = f ? Graphics.FONT_SMALL : Graphics.FONT_TINY;
         var ly = sub != null ? cy - (f ? 15 : 12) : cy;
         dc.setColor(f ? C_WHITE : C_SOFT, Graphics.COLOR_TRANSPARENT);
-        var lt = fitText(dc, label, lf, tw, 16);
+        var k = f ? 1 : 0;
+        var c = _fit[k];
+        if (c == null || !label.equals(c[0]) || c[1] != tw || (sub == null ? c[2] != null : !(sub as String).equals(c[2]))) {
+            c = [label, tw, sub, fitText(dc, label, lf, tw, 16), sub != null ? fitText(dc, sub as String, Graphics.FONT_XTINY, tw, 14) : null];
+            _fit[k] = c;
+        }
+        var lt = c[3] as Array;
         dc.drawText(tx, ly, lt[0] as Graphics.FontType, lt[1] as String, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
         if (sub != null) {
             dc.setColor(f ? color : C_GRAY, Graphics.COLOR_TRANSPARENT);
-            var st = fitText(dc, sub as String, Graphics.FONT_XTINY, tw, 14);
+            var st = c[4] as Array;
             dc.drawText(tx, cy + (f ? 19 : 16), st[0] as Graphics.FontType, st[1] as String, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
         }
         if (on != null) {
@@ -171,6 +198,9 @@ function drawIcon(dc as Graphics.Dc, ic as Number, x as Number, y as Number, s a
 
 // End of the start menu: the three balls, the name and the version chip.
 class RFooter extends WatchUi.Drawable {
+    hidden var _v as String?;
+    hidden var _vw as Number = 0;
+
     function initialize() {
         Drawable.initialize({});
     }
@@ -184,15 +214,19 @@ class RFooter extends WatchUi.Drawable {
         // Thin rule, then one ball per sport.
         dc.setColor(C_LINE, Graphics.COLOR_TRANSPARENT);
         dc.fillRoundedRectangle(cx - 36, 6, 72, 2, 1);
-        drawBall(dc, SPORT_PADEL, cx - 46, y, 9, 0.0, 0.0);
-        drawBall(dc, SPORT_BADMINTON, cx + 4, y, 10, 0.0, -0.6);
-        drawBall(dc, SPORT_VOLLEY, cx + 36, y, 9, 0.0, 0.0);
+        drawBallCached(dc, SPORT_PADEL, cx - 46, y, 9, 0.0, 0.0, C_BG);
+        drawBallCached(dc, SPORT_BADMINTON, cx + 4, y, 10, 0.0, -0.6, C_BG);
+        drawBallCached(dc, SPORT_VOLLEY, cx + 36, y, 9, 0.0, 0.0, C_BG);
         y += 14 + fh / 2;
         dc.setColor(C_SOFT, Graphics.COLOR_TRANSPARENT);
         dc.drawText(cx, y, Graphics.FONT_XTINY, "R A L L Y", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         y += fh / 2 + 8 + fh / 2;
-        var v = versionText();
-        var w = dc.getTextWidthInPixels(v, Graphics.FONT_XTINY) + 24;
+        if (_v == null) {
+            _v = versionText();
+            _vw = dc.getTextWidthInPixels(_v as String, Graphics.FONT_XTINY) + 24;
+        }
+        var v = _v as String;
+        var w = _vw;
         dc.setColor(C_TRACK, Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(2);
         dc.drawRoundedRectangle(cx - w / 2, y - fh / 2 - 2, w, fh + 4, (fh + 4) / 2);
@@ -231,4 +265,53 @@ function rmenuWithFooter(title as RTitle) as WatchUi.CustomMenu {
 
 function sportUpper(sport as Number) as String {
     return str([Rez.Strings.PadelUp, Rez.Strings.BadmintonUp, Rez.Strings.VolleyballUp][sport] as ResourceId);
+}
+
+var gScreenW as Number = 0;
+
+// Screen width, read once: getDeviceSettings() makes a big object on every call.
+function screenW() as Number {
+    if (gScreenW == 0) {
+        gScreenW = System.getDeviceSettings().screenWidth;
+    }
+    return gScreenW;
+}
+
+var gBalls as Dictionary<String, Graphics.BufferedBitmapReference or Graphics.BufferedBitmap> =
+    {} as Dictionary<String, Graphics.BufferedBitmapReference or Graphics.BufferedBitmap>;
+
+// drawBall for menus: the ball is drawn once into a small bitmap on the given background,
+// then only copied. Menus redraw every row on every frame of a scroll.
+function drawBallCached(dc as Graphics.Dc, sport as Number, x as Number, y as Number, r as Number,
+        spin as Float, ang as Float, bg as Number) as Void {
+    var key = sport + "/" + r + "/" + bg;
+    var bmp = gBalls.get(key);
+    var s = r * 2 + 6;
+    if (bmp == null) {
+        try {
+            if (gBalls.size() > 12) {
+                gBalls = {} as Dictionary<String, Graphics.BufferedBitmapReference or Graphics.BufferedBitmap>;
+            }
+            var ref = Graphics.createBufferedBitmap({ :width => s, :height => s });
+            var bdc = ref.get().getDc();
+            bdc.setColor(bg, bg);
+            bdc.clear();
+            if (bdc has :setAntiAlias) {
+                bdc.setAntiAlias(true);
+            }
+            drawBall(bdc, sport, s / 2, s / 2, r, spin, ang);
+            bmp = ref;
+            gBalls.put(key, ref);
+        } catch (e) {
+            drawBall(dc, sport, x, y, r, spin, ang);
+            return;
+        }
+    }
+    var b = bmp instanceof Graphics.BufferedBitmapReference ? bmp.get() : bmp;
+    if (b == null) {
+        gBalls.remove(key);
+        drawBall(dc, sport, x, y, r, spin, ang);
+        return;
+    }
+    dc.drawBitmap(x - s / 2, y - s / 2, b);
 }

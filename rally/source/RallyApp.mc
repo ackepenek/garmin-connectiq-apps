@@ -343,8 +343,14 @@ class ServeView extends WatchUi.View {
             return;
         }
         try {
-            _timer = new Timer.Timer();
-            (_timer as Timer.Timer).start(method(:onFrame), FRAME_MS, true);
+            // One timer only: a second onShow must not leave an old redraw loop running.
+            if (_timer == null) {
+                _timer = new Timer.Timer();
+            } else {
+                (_timer as Timer.Timer).stop();
+            }
+            // 100 ms is smooth enough for the small ball and leaves time for the buttons.
+            (_timer as Timer.Timer).start(method(:onFrame), 100, true);
         } catch (e) {
             dbg("serve timer failed");
         }

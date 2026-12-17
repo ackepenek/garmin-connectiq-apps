@@ -79,6 +79,7 @@ function cleanRules(sport as Number, v as Object?) as Array<Number> {
 // correction, so the rules always stay right.
 class Match {
     var sport as Number;
+    var rev as Number = 0;       // +1 on every change of the log: a cache key for views
     var rules as Array<Number>;
     var first as Number;        // first server of the match
 
@@ -174,6 +175,7 @@ class Match {
             return 0;
         }
         _log.add(side);
+        rev += 1;
         return step(_log.size() - 1);
     }
 
@@ -183,6 +185,7 @@ class Match {
             return false;
         }
         _log.add(LOG_SWAP);
+        rev += 1;
         step(_log.size() - 1);
         return true;
     }
@@ -198,6 +201,7 @@ class Match {
             return false;
         }
         _log = _log.slice(0, n - 1);
+        rev += 1;
         replay();
         return true;
     }
@@ -216,6 +220,7 @@ class Match {
         var rest = _log.slice(0, i);
         rest.addAll(_log.slice(i + 1, null));
         _log = rest;
+        rev += 1;
         replay();
         return true;
     }
@@ -247,6 +252,7 @@ class Match {
             }
         }
         _log = clean;
+        rev += 1;
         replay();
         dropped = 0;
     }
@@ -286,6 +292,7 @@ class Match {
                     }
                 }
                 _log = _log.slice(0, i);
+                rev += 1;
                 break;
             }
             step(i);
@@ -323,7 +330,19 @@ class Match {
     }
 
     // What one more point for side would cause, without changing the state.
+    // Views ask this on every frame: the answer is kept until the log changes.
+    hidden var _peekRev as Number = -1;
+    hidden var _peek as Array<Number> = [0, 0] as Array<Number>;
+
     function peek(side as Number) as Number {
+        if (_peekRev != rev) {
+            _peek = [peekNow(US), peekNow(THEM)] as Array<Number>;
+            _peekRev = rev;
+        }
+        return _peek[side == US ? 0 : 1];
+    }
+
+    hidden function peekNow(side as Number) as Number {
         if (over != 0) {
             return 0;
         }

@@ -72,3 +72,156 @@ class ScreensDriver {
         }
     }
 }
+
+// Animation mode for the README GIFs. Only in the build made with anims.jungle.
+// For each sport it shows the score screen ("SHOT <n> <sport>"), then wins the next game or set
+// once per scene of ANIM_PLAN. Before each scene it prints "ANIM <sport>-<scene> <ms>",
+// so tools/anims.sh knows which part of its screen recording to cut.
+
+(:anims)
+const ANIM_PLAN = [
+    [SPORT_PADEL, SC_SIGNATURE, SC_SLOWMO, SC_ARENA, SC_TROPHY],
+    [SPORT_BADMINTON, SC_SIGNATURE, SC_SLOWMO, SC_SMASH],
+    [SPORT_VOLLEY, SC_SIGNATURE, SC_SPIN, SC_FIREWORKS]
+];
+(:anims)
+const ANIM_SCENES = ["smash", "signature", "netcord", "rally", "lob", "bounce", "zoom", "comet", "spin",
+    "fireworks", "duel", "slowmo", "arena", "trophy", "final"];
+(:anims)
+const ANIM_SPORTS = ["padel", "badminton", "volleyball"];
+
+(:anims)
+function screensStart() as [WatchUi.Views, WatchUi.InputDelegates]? {
+    var d = new AnimDriver();
+    var pair = d.makeView(0);
+    d.start();
+    return pair;
+}
+
+// Padel: set 1 won 6-4, set 2 at 3-2, game at 40-15. Badminton: 20-15. Volleyball: 24-20.
+// The next point of US wins a game (padel) or a set, which plays a scene.
+(:anims)
+function animLog(sport as Number) as Array {
+    var log = [] as Array;
+    if (sport == SPORT_PADEL) {
+        var games = [US, THEM, US, THEM, US, THEM, US, THEM, US, US, US, THEM, THEM, US, US];
+        for (var i = 0; i < games.size(); i++) {
+            var w = games[i];
+            var l = w == US ? THEM : US;
+            log.addAll([w, l, w, l, w, w]);
+        }
+        log.addAll([US, THEM, US, US]);
+        return log;
+    }
+    var both = sport == SPORT_BADMINTON ? 15 : 20;
+    var lead = sport == SPORT_BADMINTON ? 5 : 4;
+    for (var i = 0; i < both; i++) {
+        log.addAll([US, THEM]);
+    }
+    for (var i = 0; i < lead; i++) {
+        log.add(US);
+    }
+    return log;
+}
+
+// No vibration in the anims build: the haptics timer and the driver timer together
+// pass the timer limit of the watch ("Too Many Timers").
+(:anims)
+class QuietHaptics extends Haptics {
+    function initialize() {
+        Haptics.initialize();
+    }
+
+    function play(steps as Array<Number>, extra as Array<Number>?) as Void {
+    }
+}
+
+(:anims)
+class AnimGame extends Game {
+    function initialize(s as Number, r as Array<Number>?, firstServer as Number, savedLog as Array?, savedResults as Array?) {
+        Game.initialize(s, r, firstServer, savedLog, savedResults);
+        _haptics = new QuietHaptics();
+    }
+}
+
+(:anims)
+class AnimDriver {
+    hidden var _timer as Timer.Timer = new Timer.Timer();
+    hidden var _sport as Number = 0;
+    hidden var _step as Number = 0;     // 0: score shot, then one per scene
+    hidden var _undo as Boolean = false;
+    hidden var _game as Game?;
+
+    function initialize() {
+    }
+
+    function makeView(i as Number) as [WatchUi.Views, WatchUi.InputDelegates] {
+        var sport = (ANIM_PLAN[i] as Array<Number>)[0];
+        var rules = defaultRules(sport);
+        if (sport == SPORT_PADEL) {
+            rules[3] = 1;   // point names 15, 30, 40
+        }
+        if (_game != null) {
+            (_game as Game).discard();
+        }
+        var game = new AnimGame(sport, rules, US, animLog(sport), null);
+        game.toastText = null;
+        getApp().game = game;
+        _game = game;
+        var view = new ScoreView(game);
+        return [view, new ScoreDelegate(game, view)];
+    }
+
+    function start() as Void {
+        later(3000);
+    }
+
+    hidden function later(ms as Number) as Void {
+        _timer.start(method(:onStep), ms, false);
+    }
+
+    function onStep() as Void {
+        var plan = ANIM_PLAN[_sport] as Array<Number>;
+        var game = _game as Game;
+        if (_undo) {
+            _undo = false;
+            game.undo();
+            game.toastText = null;
+            later(1200);
+            return;
+        }
+        if (_step == 0) {
+            System.println("SHOT " + (_sport + 1) + " " + ANIM_SPORTS[_sport]);
+            _step = 1;
+            later(1000);
+            return;
+        }
+        if (_step >= plan.size()) {
+            _sport += 1;
+            if (_sport >= ANIM_PLAN.size()) {
+                System.println("SHOT done");
+                return;
+            }
+            _step = 0;
+            var pair = makeView(_sport);
+            WatchUi.switchToView(pair[0], pair[1], WatchUi.SLIDE_IMMEDIATE);
+            later(3000);
+            return;
+        }
+        var sc = plan[_step];
+        game.point(US);
+        var fx = game.fx;
+        var now = System.getTimer();
+        fx.stop();
+        fx.scene = sc;
+        fx.side = US;
+        fx.at = now;
+        fx.dur = SCENE_MS[sc] as Number;
+        game.overlayUntil = now + fx.dur + 2000;
+        WatchUi.requestUpdate();
+        System.println("ANIM " + ANIM_SPORTS[_sport] + "-" + ANIM_SCENES[sc] + " " + fx.dur);
+        _step += 1;
+        _undo = true;
+        later(fx.dur + 2400);
+    }
+}

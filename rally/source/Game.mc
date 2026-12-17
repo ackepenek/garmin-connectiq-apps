@@ -303,7 +303,8 @@ class Game {
 
     hidden function saved() as Void {
         writeFields();
-        persist();
+        // Storage is flash: write on the next 1 s tick or when the view hides, not on every press.
+        _dirty = true;
     }
 
     // ---- recording ----
@@ -412,7 +413,17 @@ class Game {
 
     // ---- crash safety: the whole session is kept in storage until save or discard ----
 
+    hidden var _dirty as Boolean = false;
+
+    // Writes the session if a point, undo or swap changed it since the last write.
+    function flush() as Void {
+        if (_dirty) {
+            persist();
+        }
+    }
+
     hidden function persist() as Void {
+        _dirty = false;
         if (_closed) {
             return;
         }

@@ -1,6 +1,6 @@
 # Screenshot build for the store pictures (make screens). Same app, with screens mode on.
 project.manifest = manifest.xml
-base.excludeAnnotations = normal
+base.excludeAnnotations = normal;anims
 # Devices with a 60x60 launcher icon: same resources, smaller icon
 descentmk351mm.resourcePath = $(descentmk351mm.resourcePath);resources-icon60
 epix2pro51mm.resourcePath = $(epix2pro51mm.resourcePath);resources-icon60

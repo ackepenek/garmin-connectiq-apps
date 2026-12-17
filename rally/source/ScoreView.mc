@@ -44,6 +44,9 @@ class ScoreView extends WatchUi.View {
     // Point timeline of the match, made again only when the log changes.
     hidden var _tl as Array<Array<Number> > = [] as Array<Array<Number> >;
     hidden var _tlKey as Number = -1;
+    hidden var _statsKey as Number = -1;
+    hidden var _runs as Array<Number>? = null;
+    hidden var _breaks as Array<Number>? = null;
     hidden var _pageAt as Number = 0;
     hidden var _tick as Timer.Timer?;
     hidden var _anim as Timer.Timer?;
@@ -56,6 +59,8 @@ class ScoreView extends WatchUi.View {
         View.initialize();
         _game = game;
         _upper = [str(Rez.Strings.PadelUp), str(Rez.Strings.BadmintonUp), str(Rez.Strings.VolleyballUp)];
+        _hintUndo = str(Rez.Strings.HintUndo);
+        _hintMenu = str(Rez.Strings.HintMenu);
     }
 
     function onShow() as Void {
@@ -72,6 +77,7 @@ class ScoreView extends WatchUi.View {
 
     function onHide() as Void {
         dbg("ScoreView.onHide");
+        _game.flush();
         try {
             if (_tick != null) {
                 (_tick as Timer.Timer).stop();
@@ -89,6 +95,7 @@ class ScoreView extends WatchUi.View {
 
     function onTick() as Void {
         _ticks += 1;
+        _game.flush();
         if (_ticks % 30 == 0) {
             dbg("alive tick " + _ticks);
         }
@@ -184,7 +191,7 @@ class ScoreView extends WatchUi.View {
         if (!busy && _page == 0 && matchPointSide() != -2) {
             // The match point pulse is slow: fewer frames save battery.
             busy = true;
-            wait = 100;
+            wait = 200;
         }
         if (!busy && _page != 0 && _page != 3 && animEnabled()) {
             // Court, Momentum and Stats move: smooth while the page comes in, then calmer.
@@ -229,7 +236,7 @@ class ScoreView extends WatchUi.View {
 
     hidden function timeline() as Array<Array<Number> > {
         var m = _game.match;
-        var key = m.log().size() * 4 + m.over;
+        var key = m.rev * 4 + m.over;
         if (key != _tlKey) {
             _tl = m.timeline();
             _tlKey = key;
@@ -274,8 +281,10 @@ class ScoreView extends WatchUi.View {
         var cx = dc.getWidth() / 2;
         var now = System.getTimer();
 
+        // Hint words first (copied from bitmaps, opaque), then the pulse ring and the arcs on top.
+        drawHintTexts(dc);
         drawPulse(dc, now);
-        drawHints(dc, true);
+        drawHints(dc, false);
 
         // Header: sport, match number in this session, set.
         // From the 2nd match on, the match number takes the place of the sport name (the line is short here).
@@ -410,6 +419,94 @@ class ScoreView extends WatchUi.View {
         }
         hint(dc, ANG_BACK, C_CHROME, withText ? str(back) : "", Graphics.RADIAL_TEXT_DIRECTION_COUNTER_CLOCKWISE);
         hint(dc, ANG_START, C_CHROME, withText ? str(Rez.Strings.HintMenu) : "", Graphics.RADIAL_TEXT_DIRECTION_CLOCKWISE);
+    }
+
+    // The hint words of drawHints. Radial text with a vector font is slow, and the score page
+    // redraws at up to 20 fps after a press: each word is drawn once into a small bitmap, then copied.
+    hidden function drawHintTexts(dc as Graphics.Dc) as Void {
+        if (!(dc has :drawRadialText)) {
+            return;
+        }
+        var back = _game.match.canUndo() ? _hintUndo : _hintMenu;
+        if (_game.match.over == 0) {
+            hintText(dc, ANG_UP, C_THEM, "+1", Graphics.RADIAL_TEXT_DIRECTION_CLOCKWISE);
+            hintText(dc, ANG_DOWN, C_US, "+1", Graphics.RADIAL_TEXT_DIRECTION_COUNTER_CLOCKWISE);
+        }
+        hintText(dc, ANG_BACK, C_CHROME, back, Graphics.RADIAL_TEXT_DIRECTION_COUNTER_CLOCKWISE);
+        hintText(dc, ANG_START, C_CHROME, _hintMenu, Graphics.RADIAL_TEXT_DIRECTION_CLOCKWISE);
+    }
+
+    hidden var _hintUndo as String = "";
+    hidden var _hintMenu as String = "";
+    hidden var _hintBmps as Dictionary<String, Array> = {} as Dictionary<String, Array>;
+
+    hidden function hintText(dc as Graphics.Dc, angle as Number, color as Number, text as String, dir as Graphics.RadialTextDirection) as Void {
+        var key = angle + text;
+        var e = _hintBmps.get(key);
+        if (e == null) {
+            e = makeHintBitmap(dc, angle, color, text, dir);
+            _hintBmps.put(key, e);
+        }
+        if (e.size() == 3) {
+            var b = (e[2] as Graphics.BufferedBitmapReference).get();
+            if (b != null) {
+                dc.drawBitmap(e[0] as Number, e[1] as Number, b);
+                return;
+            }
+            _hintBmps.remove(key);
+        }
+        // No bitmap: draw it directly, as before.
+        var cx = dc.getWidth() / 2;
+        var f = numFont(22);
+        if (f instanceof Graphics.VectorFont) {
+            dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+            dc.drawRadialText(cx, dc.getHeight() / 2, f, text, Graphics.TEXT_JUSTIFY_CENTER, angle, cx - 26, dir);
+        }
+    }
+
+    // [x, y, bitmap] of a hint word on a black background, or [] if it cannot be made.
+    hidden function makeHintBitmap(dc as Graphics.Dc, angle as Number, color as Number, text as String, dir as Graphics.RadialTextDirection) as Array {
+        try {
+            var f = numFont(22);
+            if (!(f instanceof Graphics.VectorFont)) {
+                return [];
+            }
+            var cx = dc.getWidth() / 2;
+            var cy = dc.getHeight() / 2;
+            var rr = cx - 26;
+            var half = dc.getTextWidthInPixels(text, f) / 2.0 / rr + 0.12;   // radians, with a margin
+            var fh = dc.getFontHeight(f);
+            var x0 = 9999;
+            var y0 = 9999;
+            var x1 = -9999;
+            var y1 = -9999;
+            var a = Math.toRadians(angle);
+            for (var i = 0; i <= 8; i++) {
+                var t = a - half + 2 * half * i / 8.0;
+                for (var k = -1; k <= 1; k += 2) {
+                    var rad = rr + k * (fh / 2 + 4);
+                    var px = toN(cx + rad * Math.cos(t));
+                    var py = toN(cy - rad * Math.sin(t));
+                    x0 = px < x0 ? px : x0;
+                    y0 = py < y0 ? py : y0;
+                    x1 = px > x1 ? px : x1;
+                    y1 = py > y1 ? py : y1;
+                }
+            }
+            var ref = Graphics.createBufferedBitmap({ :width => x1 - x0 + 1, :height => y1 - y0 + 1 });
+            var bdc = ref.get().getDc();
+            bdc.setColor(C_BG, C_BG);
+            bdc.clear();
+            if (bdc has :setAntiAlias) {
+                bdc.setAntiAlias(true);
+            }
+            bdc.setColor(color, Graphics.COLOR_TRANSPARENT);
+            bdc.drawRadialText(cx - x0, cy - y0, f, text, Graphics.TEXT_JUSTIFY_CENTER, angle, rr, dir);
+            return [x0, y0, ref];
+        } catch (e) {
+            dbg("hint bitmap failed");
+            return [];
+        }
     }
 
     hidden function hint(dc as Graphics.Dc, angle as Number, color as Number, text as String, dir as Graphics.RadialTextDirection) as Void {
@@ -738,10 +835,15 @@ class ScoreView extends WatchUi.View {
             }
         }
         var tl = timeline();
-        var runs = longestRuns(tl);
+        if (_statsKey != _tlKey) {
+            _runs = longestRuns(tl);
+            _breaks = m.isPadel() ? breaks(tl) : null;
+            _statsKey = _tlKey;
+        }
+        var runs = _runs as Array;
         var avg = g.avgPointSec();
         var last = m.isPadel()
-            ? [breaks(tl), str(Rez.Strings.Breaks)]
+            ? [_breaks, str(Rez.Strings.Breaks)]
             : [[m.wa, m.wb], str(Rez.Strings.Points)];
         var pair = last[0] as Array<Number>;
         // [value, label, color]; a pair value is drawn as us – them in the side colors.

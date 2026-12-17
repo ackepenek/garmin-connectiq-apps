@@ -6,6 +6,50 @@ Rally keeps the score of a padel, badminton or volleyball match on the watch. It
 Garmin activity. You can use it with a high heart rate and with no knowledge of padel scoring:
 each button does one thing, and the screen tells you what happens next.
 
+## Sports
+
+Each sport has its own score screen and its own win animations. A won game or set plays one of 13
+scenes in random order; a won match plays the trophy. If THEM win, a calm scene plays instead.
+Animations can be turned off in the menu. GIFs from the simulator (`make anims`).
+
+### Padel
+
+Games 0-15-30-40 (or 0-5-3-4), sets and tiebreaks, golden point if you want it. The banner says
+break point, set point, match point. Win scenes: the ball bounces off the back glass, a slow motion
+hit with the fuzz flying, the court in perspective, and the trophy for the match.
+
+<p>
+<img src="docs/anims/padel.png" width="200" alt="Padel score screen">
+<img src="docs/anims/padel-signature.gif" width="200" alt="Back glass bounce">
+<img src="docs/anims/padel-slowmo.gif" width="200" alt="Slow motion hit">
+<img src="docs/anims/padel-arena.gif" width="200" alt="Court in perspective">
+<img src="docs/anims/padel-trophy.gif" width="200" alt="Trophy for a won match">
+</p>
+
+### Badminton
+
+Rally point to 21, 15 or 11, interval at 11, the right serve court on an even score. Win scenes:
+feather rain, a slow motion hit with floating feathers, a smash.
+
+<p>
+<img src="docs/anims/badminton.png" width="200" alt="Badminton score screen">
+<img src="docs/anims/badminton-signature.gif" width="200" alt="Feather rain">
+<img src="docs/anims/badminton-slowmo.gif" width="200" alt="Slow motion hit">
+<img src="docs/anims/badminton-smash.gif" width="200" alt="Smash">
+</p>
+
+### Volleyball
+
+Rally point to 25, deciding set to 15, best of 5 or 3. Win scenes: a spike into the sand,
+a spinning ball with sparks, fireworks.
+
+<p>
+<img src="docs/anims/volleyball.png" width="200" alt="Volleyball score screen">
+<img src="docs/anims/volleyball-signature.gif" width="200" alt="Spike into the sand">
+<img src="docs/anims/volleyball-spin.gif" width="200" alt="Spinning ball">
+<img src="docs/anims/volleyball-fireworks.gif" width="200" alt="Fireworks">
+</p>
+
 ## Buttons
 
 | Button | What it does |
@@ -116,3 +160,5 @@ matches won / lost. They are totals of the whole session.
   then check it: `make build test DEVICE=<id>` and `make screens DEVICE=<id>` (look at every page).
   `tools/screens.sh` finds the watch screen by the bezel of the device picture (`tools/find_screen.py`).
   Devices with a 60x60 launcher icon use `rally/resources-icon60` (see `rally/monkey.jungle`).
+- README GIFs: `make anims` builds `rally/anims.jungle` (animation mode in `source/Screens.mc`, no vibration)
+  and `tools/anims.sh` records the simulator with ffmpeg into `rally/docs/anims`. Needs ffmpeg and ImageMagick.
