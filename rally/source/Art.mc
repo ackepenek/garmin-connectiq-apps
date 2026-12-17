@@ -10,6 +10,13 @@ const C_PADEL_BALL = 0xD8F03A;
 const C_PADEL_HI = 0xF3FFA8;
 const C_PADEL_DARK = 0x8FA617;
 const C_SEAM = 0xFFFFFF;
+const C_TENNIS_BALL = 0xD8E83A;
+const C_TENNIS_HI = 0xF1F8A6;
+const C_TENNIS_DARK = 0x8E9C16;
+const C_SQUASH_BALL = 0x26292F;
+const C_SQUASH_HI = 0x454A54;
+const C_SQUASH_RIM = 0x737A86;
+const C_SQUASH_DOT = 0xFFD21F;
 const C_VB_BLUE = 0x1D56C9;
 const C_VB_YELLOW = 0xF6C42E;
 const C_VB_WHITE = 0xF2F4F8;
@@ -111,9 +118,26 @@ function drawBall(dc as Graphics.Dc, sport as Number, x as Numeric, y as Numeric
         drawShuttle(dc, x, y, (r / 15.0).toFloat(), ang);
     } else if (sport == SPORT_VOLLEY) {
         drawVolleyball(dc, x, y, r, spin);
+    } else if (sport == SPORT_TENNIS) {
+        drawTennisBall(dc, x, y, r, spin);
+    } else if (sport == SPORT_SQUASH) {
+        drawSquashBall(dc, x, y, r, spin);
     } else {
         drawPadelBall(dc, x, y, r, spin);
     }
+}
+
+// Flat main color of a ball, for a squashed ball on contact (the shuttle has none: white).
+// The squash ball is black on a black screen: its light rim color is used.
+function ballColor(sport as Number) as Number {
+    if (sport == SPORT_PADEL) {
+        return C_PADEL_BALL;
+    } else if (sport == SPORT_TENNIS) {
+        return C_TENNIS_BALL;
+    } else if (sport == SPORT_SQUASH) {
+        return C_SQUASH_RIM;
+    }
+    return C_WHITE;
 }
 
 function drawPadelBall(dc as Graphics.Dc, x as Numeric, y as Numeric, r as Numeric, spin as Float) as Void {
@@ -138,6 +162,58 @@ function drawPadelBall(dc as Graphics.Dc, x as Numeric, y as Numeric, r as Numer
         dc.setPenWidth(r >= 12 ? toN(r / 9.0 + 1) : 2);
         polyline(dc, xform(pts, x, y, r.toFloat(), spin), false);
         dc.setPenWidth(1);
+    }
+}
+
+// Tennis ball: yellow-green felt, lit from the top left, with the white seam as two curves
+// that bend in from the left and the right side. Cheap like the padel ball: no sprite needed.
+function drawTennisBall(dc as Graphics.Dc, x as Numeric, y as Numeric, r as Numeric, spin as Float) as Void {
+    dc.setColor(C_TENNIS_DARK, Graphics.COLOR_TRANSPARENT);
+    dc.fillCircle(toN(x), toN(y), toN(r));
+    dc.setColor(C_TENNIS_BALL, Graphics.COLOR_TRANSPARENT);
+    dc.fillCircle(toN(x - r * 0.1), toN(y - r * 0.1), toN(r * 0.88));
+    if (r >= 6) {
+        dc.setColor(C_TENNIS_HI, Graphics.COLOR_TRANSPARENT);
+        dc.fillCircle(toN(x - r * 0.35), toN(y - r * 0.35), toN(r * 0.24));
+    }
+    if (r >= 5) {
+        var steps = r >= 24 ? 10 : 6;
+        var left = [] as Array<Array<Numeric>>;
+        var right = [] as Array<Array<Numeric>>;
+        for (var i = 0; i <= steps; i++) {
+            var t = -0.75 + 1.5 * i / steps;
+            var px = 1.0 * Math.cos(t) - 1.42;
+            var py = 1.0 * Math.sin(t);
+            left.add([px, py]);
+            right.add([-px, py]);
+        }
+        dc.setColor(C_SEAM, Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(r >= 12 ? toN(r / 10.0 + 1) : 1);
+        polyline(dc, xform(left, x, y, r.toFloat(), spin), false);
+        polyline(dc, xform(right, x, y, r.toFloat(), spin), false);
+        dc.setPenWidth(1);
+    }
+}
+
+// Squash ball: small and black, with two yellow dots. A light rim keeps it seen on the
+// black screen. spin turns the dots.
+function drawSquashBall(dc as Graphics.Dc, x as Numeric, y as Numeric, r as Numeric, spin as Float) as Void {
+    dc.setColor(C_SQUASH_RIM, Graphics.COLOR_TRANSPARENT);
+    dc.fillCircle(toN(x), toN(y), toN(r));
+    var ri = r >= 8 ? r - 1.5 : r - 1;
+    dc.setColor(C_SQUASH_BALL, Graphics.COLOR_TRANSPARENT);
+    dc.fillCircle(toN(x + r * 0.04), toN(y + r * 0.04), toN(ri));
+    if (r >= 6) {
+        dc.setColor(C_SQUASH_HI, Graphics.COLOR_TRANSPARENT);
+        dc.fillCircle(toN(x - r * 0.34), toN(y - r * 0.34), toN(r * 0.26));
+    }
+    if (r >= 4) {
+        dc.setColor(C_SQUASH_DOT, Graphics.COLOR_TRANSPARENT);
+        var dr = toN(r * 0.13 + 0.6);
+        var a = xp(-0.28, 0.06, x, y, r.toFloat(), spin);
+        var b = xp(0.28, 0.06, x, y, r.toFloat(), spin);
+        dc.fillCircle(a[0], a[1], dr);
+        dc.fillCircle(b[0], b[1], dr);
     }
 }
 
@@ -382,15 +458,15 @@ function drawFeather(dc as Graphics.Dc, x as Numeric, y as Numeric, s as Float, 
 
 // ---- rackets ----
 
-// Racket of a sport; (x, y) is the head center, the handle points along ang + 90°.
+// Racket of a sport (padel, badminton, tennis, squash); (x, y) is the head center, the handle points along ang + 90°.
 // Volleyball has no racket: nothing is drawn.
 // From s = 0.6 the racket is a cached picture, turned and scaled: made in the brightest form
 // of the color, then darkened with a tint to the given (faded) color.
 function drawRacket(dc as Graphics.Dc, sport as Number, x as Numeric, y as Numeric, s as Float, ang as Float, color as Number) as Void {
-    if (sport != SPORT_BADMINTON && sport != SPORT_PADEL) {
+    var kind = racketKind(sport);
+    if (kind < 0) {
         return;
     }
-    var padel = sport == SPORT_PADEL;
     if (s >= 0.6) {
         var r = (color >> 16) & 0xFF;
         var g = (color >> 8) & 0xFF;
@@ -403,22 +479,50 @@ function drawRacket(dc as Graphics.Dc, sport as Number, x as Numeric, y as Numer
         // Brightest form of the color, in steps of 8: a fade keeps one picture.
         var base = (brightCh(r, m) << 16) | (brightCh(g, m) << 8) | brightCh(b, m);
         var ref = s >= 1.2 ? 2.0 : 1.0;
-        var w = toN((padel ? 58 : 48) * ref);
-        var top = (padel ? 35 : 30) * ref;
-        var h = toN((padel ? 116 : 126) * ref);
-        var bmp = sprite((padel ? "p" : "b") + ref + "/" + base, w, h, padel ? SPR_PADEL : SPR_BADMINTON,
+        // Picture size per racket (local units): [width, head center from the top, height].
+        var box = RACKET_BOX[kind - SPR_PADEL] as Array<Number>;
+        var w = toN(box[0] * ref);
+        var top = box[1] * ref;
+        var h = toN(box[2] * ref);
+        var bmp = sprite(RACKET_KEY[kind - SPR_PADEL] + ref + "/" + base, w, h, kind,
             ref, base, w / 2.0, top.toFloat());
         if (bmp != null) {
             drawSprite(dc, bmp, w / 2.0, top.toFloat(), x, y, s / ref, ang, m >= 250 ? null : (m << 16) | (m << 8) | m);
             return;
         }
     }
-    if (padel) {
+    drawRacketVec(dc, kind, x, y, s, ang, color);
+}
+
+// Sprite kind of the racket of a sport; -1: no racket (volleyball).
+function racketKind(sport as Number) as Number {
+    if (sport == SPORT_PADEL) {
+        return SPR_PADEL;
+    } else if (sport == SPORT_BADMINTON) {
+        return SPR_BADMINTON;
+    } else if (sport == SPORT_TENNIS) {
+        return SPR_TENNIS;
+    } else if (sport == SPORT_SQUASH) {
+        return SPR_SQUASH;
+    }
+    return -1;
+}
+
+function drawRacketVec(dc as Graphics.Dc, kind as Number, x as Numeric, y as Numeric, s as Float, ang as Float, color as Number) as Void {
+    if (kind == SPR_PADEL) {
         drawPadelRacketVec(dc, x, y, s, ang, color);
-    } else {
+    } else if (kind == SPR_BADMINTON) {
         drawBadmintonRacketVec(dc, x, y, s, ang, color);
+    } else if (kind == SPR_TENNIS) {
+        drawTennisRacketVec(dc, x, y, s, ang, color);
+    } else if (kind == SPR_SQUASH) {
+        drawSquashRacketVec(dc, x, y, s, ang, color);
     }
 }
+
+// Per racket sprite kind, from SPR_PADEL to SPR_SQUASH (in this order): picture box and cache key.
+const RACKET_BOX = [[58, 35, 116], [48, 30, 126], [56, 31, 126], [44, 31, 128]];
+const RACKET_KEY = ["p", "b", "t", "q"];
 
 function brightCh(c as Number, m as Number) as Number {
     var v = (c * 255 / m + 4) / 8 * 8;
@@ -431,7 +535,9 @@ const SPR_VOLLEY = 0;
 const SPR_SHADE = 1;
 const SPR_PADEL = 2;
 const SPR_BADMINTON = 3;
-const SPR_SHINE = 4;
+const SPR_TENNIS = 4;
+const SPR_SQUASH = 5;
+const SPR_SHINE = 6;
 
 var gSprites as Dictionary<String, Graphics.BufferedBitmapReference> = {} as Dictionary<String, Graphics.BufferedBitmapReference>;
 
@@ -473,10 +579,8 @@ function sprite(key as String, w as Number, h as Number, kind as Number, a as Nu
             drawBallShade(bdc, px, py, a);
         } else if (kind == SPR_SHINE) {
             drawBallShine(bdc, px, py, a);
-        } else if (kind == SPR_PADEL) {
-            drawPadelRacketVec(bdc, px, py, a.toFloat(), 0.0, color);
         } else {
-            drawBadmintonRacketVec(bdc, px, py, a.toFloat(), 0.0, color);
+            drawRacketVec(bdc, kind, px, py, a.toFloat(), 0.0, color);
         }
         gSprites.put(key, nr);
         return bmp;
@@ -724,6 +828,157 @@ function drawBadmintonRacketVec(dc as Graphics.Dc, x as Numeric, y as Numeric, s
     if (fw >= 3) {
         var left = [] as Array<Array<Numeric>>;
         var pts = badmintonHead(rx - 0.6, ry - 0.6, n);
+        for (var i = n * 9 / 16; i <= n * 15 / 16; i++) {
+            left.add(pts[i]);
+        }
+        dc.setPenWidth(1);
+        dc.setColor(mix(color, 0xFFFFFF, 0.5), Graphics.COLOR_TRANSPARENT);
+        polyline(dc, xform(left, x, y, s, ang), false);
+    }
+    dc.setPenWidth(1);
+}
+
+// Tennis racket: open oval head with strings, open throat (two beams), long wrapped grip.
+function drawTennisRacketVec(dc as Graphics.Dc, x as Numeric, y as Numeric, s as Float, ang as Float, color as Number) as Void {
+    var dim = colorDim(color);
+    var rx = 21.0;
+    var ry = 26.0;
+    drawGrip(dc, x, y, s, ang, 56, 86, 4.5, color, dim);
+    // Strings: mains and crosses inside the oval (not on small rackets: the frame reads better).
+    if (s >= 0.6) {
+        dc.setPenWidth(1);
+        dc.setColor(dimC(C_STRING_HI, dim), Graphics.COLOR_TRANSPARENT);
+        var sp = s >= 1.2 ? 4.0 : 5.5;
+        var irx = rx - 1.5;
+        var iry = ry - 1.5;
+        for (var vx = -irx + sp / 2.0; vx < irx; vx += sp) {
+            var hh = iry * Math.sqrt(1.0 - (vx * vx) / (irx * irx));
+            var p = xp(vx, -hh, x, y, s, ang);
+            var q = xp(vx, hh, x, y, s, ang);
+            dc.drawLine(p[0], p[1], q[0], q[1]);
+        }
+        for (var hy = -iry + sp / 2.0; hy < iry; hy += sp) {
+            var hw = irx * Math.sqrt(1.0 - (hy * hy) / (iry * iry));
+            var p = xp(-hw, hy, x, y, s, ang);
+            var q = xp(hw, hy, x, y, s, ang);
+            dc.drawLine(p[0], p[1], q[0], q[1]);
+        }
+    }
+    // Frame, throat beams and shaft, with a dark edge to the bottom right and a light line on the left.
+    var n = s >= 1.0 ? 32 : 20;
+    var head = xform(ellipsePts(0, 0, rx, ry, n), x, y, s, ang);
+    var beams = [xp(-9, 23, x, y, s, ang), xp(-2.5, 50, x, y, s, ang), xp(9, 23, x, y, s, ang), xp(2.5, 50, x, y, s, ang)];
+    var fw = toN(2.6 * s + 0.8);
+    fw = fw > 1 ? fw : 1;
+    var sh = 0.9 * s + 0.3;
+    var shaft = xform([[-3, 48], [3, 48], [4.5, 57], [-4.5, 57]], x, y, s, ang);
+    dc.setPenWidth(fw);
+    dc.setColor(mix(color, 0x000000, 0.55), Graphics.COLOR_TRANSPARENT);
+    polyline(dc, shiftPts(head, sh, sh), true);
+    for (var i = 0; i < 4; i += 2) {
+        dc.drawLine(toN(beams[i][0] + sh), toN(beams[i][1] + sh), toN(beams[i + 1][0] + sh), toN(beams[i + 1][1] + sh));
+    }
+    dc.fillPolygon(shiftPts(shaft, sh, sh));
+    dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+    polyline(dc, head, true);
+    for (var i = 0; i < 4; i += 2) {
+        dc.drawLine(beams[i][0], beams[i][1], beams[i + 1][0], beams[i + 1][1]);
+    }
+    dc.fillPolygon(shaft);
+    if (fw >= 3) {
+        var left = [] as Array<Array<Numeric>>;
+        var pts = ellipsePts(0, 0, rx - 0.6, ry - 0.6, n);
+        for (var i = n * 9 / 16; i <= n * 13 / 16; i++) {
+            left.add(pts[i]);
+        }
+        dc.setPenWidth(1);
+        dc.setColor(mix(color, 0xFFFFFF, 0.5), Graphics.COLOR_TRANSPARENT);
+        polyline(dc, xform(left, x, y, s, ang), false);
+    }
+    dc.setPenWidth(1);
+}
+
+// Squash head: a narrow teardrop around (0, 2), the point at the bottom runs into the shaft.
+// k = size (1 = middle of the frame line).
+function squashHead(k as Float, n as Number) as Array<Array<Numeric>> {
+    var pts = [] as Array<Array<Numeric>>;
+    for (var i = 0; i < n; i++) {
+        var t = 2.0 * PI_F * i / n;
+        pts.add([squashX(k, t), 2.0 - k * 28.0 * Math.cos(t)]);
+    }
+    return pts;
+}
+
+function squashX(k as Float, t as Float) as Float {
+    var low = (1.0 - Math.cos(t)) / 2.0;
+    return (k * 16.0 * Math.sin(t) * (1.0 - 0.5 * low * low)).toFloat();
+}
+
+// Height where a main string at |vx| meets the head: the top end (upper) or the bottom end.
+// x grows on the upper half and shrinks on the lower half, so a few halving steps find it.
+function squashMainY(k as Float, vx as Float, upper as Boolean) as Float {
+    var lo = upper ? 0.0 : PI_F / 2;
+    var hi = upper ? PI_F / 2 : PI_F;
+    for (var i = 0; i < 10; i++) {
+        var mid = (lo + hi) / 2.0;
+        var inside = squashX(k, mid) < vx;
+        if (inside == upper) {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    return (2.0 - k * 28.0 * Math.cos((lo + hi) / 2.0)).toFloat();
+}
+
+// Squash racket: narrow teardrop head with strings, thin long shaft, wrapped grip.
+function drawSquashRacketVec(dc as Graphics.Dc, x as Numeric, y as Numeric, s as Float, ang as Float, color as Number) as Void {
+    var dim = colorDim(color);
+    drawGrip(dc, x, y, s, ang, 62, 88, 3.5, color, dim);
+    // Strings (not on small rackets).
+    if (s >= 0.6) {
+        dc.setPenWidth(1);
+        dc.setColor(dimC(C_STRING_HI, dim), Graphics.COLOR_TRANSPARENT);
+        var sp = s >= 1.2 ? 3.6 : 5.0;
+        var ki = 0.9;
+        for (var vx = -12.0 + sp / 2.0; vx < 12.0; vx += sp) {
+            var ax = (vx < 0 ? -vx : vx).toFloat();
+            var p = xp(vx, squashMainY(ki, ax, true), x, y, s, ang);
+            var q = xp(vx, squashMainY(ki, ax, false), x, y, s, ang);
+            dc.drawLine(p[0], p[1], q[0], q[1]);
+        }
+        var top = 2.0 - ki * 28.0;
+        var bot = 2.0 + ki * 28.0;
+        for (var hy = top + sp / 2.0; hy < bot - 4.0; hy += sp) {
+            var c = (2.0 - hy) / (ki * 28.0);
+            var hw = squashX(ki, Math.acos(c > 1.0 ? 1.0 : (c < -1.0 ? -1.0 : c)).toFloat());
+            var p = xp(-hw, hy, x, y, s, ang);
+            var q = xp(hw, hy, x, y, s, ang);
+            dc.drawLine(p[0], p[1], q[0], q[1]);
+        }
+    }
+    // Frame and shaft, with a dark edge to the bottom right and a light line on the left.
+    var n = s >= 1.0 ? 32 : 20;
+    var head = xform(squashHead(1.0, n), x, y, s, ang);
+    var a = xp(0, 29, x, y, s, ang);
+    var b = xp(0, 63, x, y, s, ang);
+    var fw = toN(2.2 * s + 0.8);
+    fw = fw > 1 ? fw : 1;
+    var sw = toN(1.8 * s + 0.4);
+    sw = sw > 1 ? sw : 1;
+    var sh = 0.9 * s + 0.3;
+    dc.setColor(mix(color, 0x000000, 0.55), Graphics.COLOR_TRANSPARENT);
+    dc.setPenWidth(sw);
+    dc.drawLine(toN(a[0] + sh), toN(a[1] + sh), toN(b[0] + sh), toN(b[1] + sh));
+    dc.setPenWidth(fw);
+    polyline(dc, shiftPts(head, sh, sh), true);
+    dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+    polyline(dc, head, true);
+    dc.setPenWidth(sw);
+    dc.drawLine(a[0], a[1], b[0], b[1]);
+    if (fw >= 3) {
+        var left = [] as Array<Array<Numeric>>;
+        var pts = squashHead(0.96, n);
         for (var i = n * 9 / 16; i <= n * 15 / 16; i++) {
             left.add(pts[i]);
         }
