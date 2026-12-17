@@ -254,15 +254,30 @@ class Game {
         return results.size() + 1;
     }
 
+    // Last banner and the match state it was made for: the score page asks for it on every frame.
+    hidden var _bn as Array? = null;
+    hidden var _bnMatch as Match? = null;
+    hidden var _bnRev as Number = -1;
+
     // Banner under the header: [text, color, filled] or null. One at a time, the most important first.
+    // Made again only when the log changes (rev) or a new match starts, so no string loads per frame.
     function banner() as Array? {
+        if (_bnMatch != match || _bnRev != match.rev) {
+            _bn = makeBanner();
+            _bnMatch = match;
+            _bnRev = match.rev;
+        }
+        return _bn;
+    }
+
+    hidden function makeBanner() as Array? {
         var m = match;
         if (m.over != 0) {
             return null;
         }
         var up = m.peek(US);
         var down = m.peek(THEM);
-        var setWord = sport == SPORT_BADMINTON ? Rez.Strings.GamePoint : Rez.Strings.SetPoint;
+        var setWord = setsAreGames(sport) ? Rez.Strings.GamePoint : Rez.Strings.SetPoint;
         if (up == EV_MATCH || down == EV_MATCH) {
             return ownerBanner(Rez.Strings.MatchPoint, up == EV_MATCH, down == EV_MATCH, true);
         }
@@ -278,9 +293,10 @@ class Game {
             return ownerBanner(Rez.Strings.Advantage, adv == US, adv == THEM, false);
         }
         if (m.isDeuce()) {
-            return [str(Rez.Strings.DeuceHint), C_WHITE, false];
+            // Squash at 10-10: no advantage words, the game goes on until one side is 2 points ahead.
+            return [str(sport == SPORT_SQUASH ? Rez.Strings.WinBy2 : Rez.Strings.DeuceHint), C_WHITE, false];
         }
-        // Padel: a game point of the server is normal and shows in the numbers. Only the receiver's one (break point) gets a banner.
+        // Padel and tennis: a game point of the server is normal and shows in the numbers. Only the receiver's one (break point) gets a banner.
         if (m.usesGames()) {
             var rcv = 1 - m.serve;
             if ((rcv == US ? up : down) == EV_GAME) {
@@ -468,6 +484,7 @@ class Game {
         }
     }
 
+    // Stopping the recording on the pause menu is on purpose, same as native Garmin activities (user decision 2026-12-18).
     function pause() as Void {
         dbg("game.pause");
         try {
