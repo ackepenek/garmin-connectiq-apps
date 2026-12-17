@@ -3,18 +3,33 @@ import Toybox.Lang;
 import Toybox.Math;
 
 // Vector art for the animations: balls, rackets, shuttle, feather, trophy.
-// Only Dc primitives, no bitmaps. Angles are in radians, screen y goes down.
+// Drawn with Dc primitives. The volleyball and the rackets are drawn once into cached
+// bitmaps (sprites), then turned and scaled each frame. Angles are in radians, screen y goes down.
 
 const C_PADEL_BALL = 0xD8F03A;
 const C_PADEL_HI = 0xF3FFA8;
 const C_PADEL_DARK = 0x8FA617;
-const C_VB_SHADE = 0xA9B4C2;
 const C_SEAM = 0xFFFFFF;
-const C_VB_BLUE = 0x2F6FD6;
+const C_VB_BLUE = 0x1D56C9;
+const C_VB_YELLOW = 0xF6C42E;
+const C_VB_WHITE = 0xF2F4F8;
+const C_VB_RIM = 0x0E2350;
+const C_VB_SEAM = 0x16203A;
 const C_GOLD = 0xFFC93C;
 const C_GOLD_DARK = 0xB8860B;
 const C_CORK = 0xE8D9B8;
 const C_STRING = 0x9AA3AE;
+const C_STRING_HI = 0xC9D0D8;
+const C_CARBON = 0x22252B;
+const C_CARBON_HI = 0x40454E;
+const C_GRIP = 0x2B2E34;
+const C_GRIP_LINE = 0x4C525C;
+const C_GUARD = 0x3A3D44;
+const C_SHAFT = 0xBFC5CD;
+
+// Strip colors of a volleyball, outer-middle-outer, for the panels on the x, y and z axes.
+const VB_STRIPS = [[C_VB_YELLOW, C_VB_BLUE, C_VB_YELLOW], [C_VB_BLUE, C_VB_WHITE, C_VB_BLUE],
+    [C_VB_YELLOW, C_VB_WHITE, C_VB_YELLOW]];
 
 const PI_F = 3.14159265;
 
@@ -126,29 +141,209 @@ function drawPadelBall(dc as Graphics.Dc, x as Numeric, y as Numeric, r as Numer
     }
 }
 
+// Volleyball as a real sphere: 6 panels of 3 strips each (a cube blown up to a sphere).
+// Next panels have their strips at right angles, like a real ball. spin turns the ball in 3D;
+// each strip part is lit from the top left, so the ball looks round.
+// The vector ball is too slow for every frame (watchdog), so a frame draws two cached
+// pictures: the panels, turned by spin, then the light from the top left, not turned:
+// a shade picture multiplied in and a shine picture added (half size, they are smooth).
 function drawVolleyball(dc as Graphics.Dc, x as Numeric, y as Numeric, r as Numeric, spin as Float) as Void {
-    dc.setColor(C_VB_SHADE, Graphics.COLOR_TRANSPARENT);
-    dc.fillCircle(toN(x), toN(y), toN(r));
-    dc.setColor(C_WHITE, Graphics.COLOR_TRANSPARENT);
-    dc.fillCircle(toN(x - r * 0.1), toN(y - r * 0.1), toN(r * 0.88));
-    if (r < 5) {
+    var rf = r.toFloat();
+    if (rf < 7) {
+        dc.setColor(C_VB_BLUE, Graphics.COLOR_TRANSPARENT);
+        dc.fillCircle(toN(x), toN(y), toN(r));
+        dc.setColor(C_VB_YELLOW, Graphics.COLOR_TRANSPARENT);
+        dc.fillCircle(toN(x - r * 0.3), toN(y - r * 0.3), toN(r * 0.75));
         return;
     }
-    // Three curved panel lines from the center.
-    dc.setColor(C_VB_BLUE, Graphics.COLOR_TRANSPARENT);
-    dc.setPenWidth(r >= 30 ? 5 : (r >= 12 ? 3 : 2));
-    for (var k = 0; k < 3; k++) {
-        var pts = [] as Array<Array<Numeric>>;
-        for (var i = 0; i <= 5; i++) {
-            var u = i / 5.0;
-            pts.add([u * 0.97, Math.sin(u * PI_F) * 0.32]);
-        }
-        polyline(dc, xform(pts, x, y, r.toFloat(), spin + k * 2.0 * PI_F / 3.0), false);
+    var ref = rf <= 12 ? 12 : (rf <= 24 ? 24 : (rf <= 44 ? 44 : 76));
+    var w = ref * 2 + 4;
+    var c = w / 2.0;
+    var panels = sprite("vb" + ref, w, w, SPR_VOLLEY, ref, 0, c, c);
+    if (panels == null) {
+        drawVolleyballVec(dc, x, y, r, spin, false);
+        return;
     }
-    dc.setColor(C_GOLD, Graphics.COLOR_TRANSPARENT);
-    dc.setPenWidth(r >= 20 ? 3 : 2);
-    dc.drawCircle(toN(x), toN(y), toN(r));
-    dc.setPenWidth(1);
+    drawSprite(dc, panels, c, c, x, y, rf / ref, spin, null);
+    var lr = ref / 2;
+    var lw = lr * 2 + 4;
+    var lc = lw / 2.0;
+    var shade = dc has :setBlendMode ? sprite("vs" + ref, lw, lw, SPR_SHADE, lr, 0, lc, lc) : null;
+    var shine = shade != null ? sprite("vh" + ref, lw, lw, SPR_SHINE, lr, 0, lc, lc) : null;
+    if (shade == null || shine == null) {
+        if (rf >= 14) {
+            dc.setColor(0xFFFFFF, Graphics.COLOR_TRANSPARENT);
+            dc.fillCircle(toN(x - rf * 0.36), toN(y - rf * 0.44), toN(rf * 0.09 + 0.5));
+        }
+        return;
+    }
+    dc.setBlendMode(Graphics.BLEND_MODE_MULTIPLY);
+    drawSprite(dc, shade, lc, lc, x, y, rf / lr, 0.0, null);
+    dc.setBlendMode(Graphics.BLEND_MODE_ADDITIVE);
+    drawSprite(dc, shine, lc, lc, x, y, rf / lr, 0.0, null);
+    dc.setBlendMode(Graphics.BLEND_MODE_DEFAULT);
+}
+
+// The ball with vectors; the sphere points are made once per detail level (vbMesh).
+// flat: no light from the top left (for the cached picture: the light is drawn on top).
+function drawVolleyballVec(dc as Graphics.Dc, x as Numeric, y as Numeric, r as Numeric, spin as Float, flat as Boolean) as Void {
+    var rf = r.toFloat();
+    if (rf < 7) {
+        return;
+    }
+    var level = rf >= 30 ? 2 : (rf >= 14 ? 1 : 0);
+    var segs = VB_SEGS[level];
+    var n = VB_PTS[level];
+    var cols = segs * n + 1;
+    var mesh = vbMesh(level);
+    var verts = mesh[0];
+    var norms = mesh[1];
+    // Turn: around the vertical axis (spin), a fixed tilt toward the viewer, a slow roll.
+    var ca = Math.cos(spin * 0.7);
+    var sa = Math.sin(spin * 0.7);
+    var cb = 0.8525;   // cos 0.55
+    var sb = 0.5227;   // sin 0.55
+    var cc = Math.cos(spin * 0.25);
+    var sc = Math.sin(spin * 0.25);
+    var nv = verts.size() / 3;
+    var pts = new Array<[Numeric, Numeric]>[nv];
+    var zs = new Array<Float>[nv];
+    for (var i = 0; i < nv; i++) {
+        var vx = verts[3 * i];
+        var vz = verts[3 * i + 2];
+        var x1 = vx * ca + vz * sa;
+        var z1 = vz * ca - vx * sa;
+        var vy = verts[3 * i + 1];
+        var y1 = vy * cb - z1 * sb;
+        var z2 = vy * sb + z1 * cb;
+        var qx = x1 * cc - y1 * sc;
+        var qy = x1 * sc + y1 * cc;
+        if (z2 < 0.0) {
+            // Behind the edge: put it on the outline of the ball.
+            var l = Math.sqrt(qx * qx + qy * qy);
+            if (l > 0.0) {
+                qx = qx / l;
+                qy = qy / l;
+            }
+        }
+        pts[i] = [x + rf * qx, y + rf * qy];
+        zs[i] = z2.toFloat();
+    }
+    dc.setColor(C_VB_RIM, Graphics.COLOR_TRANSPARENT);
+    dc.fillCircle(toN(x), toN(y), toN(r));
+    var k = 0;
+    for (var f = 0; f < 6; f++) {
+        var strips = VB_STRIPS[f / 2] as Array<Number>;
+        var base = f * 4 * cols;
+        for (var j = 0; j < 3; j++) {
+            for (var m = 0; m < segs; m++) {
+                var vx = norms[k];
+                var vy = norms[k + 1];
+                var vz = norms[k + 2];
+                k += 3;
+                var x1 = vx * ca + vz * sa;
+                var z1 = vz * ca - vx * sa;
+                var y1 = vy * cb - z1 * sb;
+                var z2 = vy * sb + z1 * cb;
+                if (z2 < -0.45) {
+                    continue;
+                }
+                var nx = x1 * cc - y1 * sc;
+                var ny = x1 * sc + y1 * cc;
+                var poly = new Array<[Numeric, Numeric]>[2 * n + 2];
+                var a0 = base + j * cols + m * n;
+                var a1 = base + (j + 1) * cols + m * n;
+                for (var i = 0; i <= n; i++) {
+                    poly[i] = pts[a0 + i];
+                    poly[2 * n + 1 - i] = pts[a1 + i];
+                }
+                // Light from the top left, toward the viewer.
+                var lam = flat ? 0.8 + 0.2 * z2 : -0.42 * nx - 0.52 * ny + 0.74 * z2;
+                var col = mix(strips[j], 0x000000, (0.7 - 0.7 * (lam > 0.0 ? lam : 0.0)).toFloat());
+                if (lam > 0.88 && !flat) {
+                    col = mix(col, 0xFFFFFF, ((lam - 0.88) * 3.0).toFloat());
+                }
+                dc.setColor(col, Graphics.COLOR_TRANSPARENT);
+                dc.fillPolygon(poly);
+            }
+        }
+    }
+    if (rf >= 9) {
+        // Seams: the 4 lines of each panel along its strips. Together they cover every edge once.
+        dc.setColor(C_VB_SEAM, Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(rf >= 44 ? 2 : 1);
+        for (var f = 0; f < 6; f++) {
+            for (var e = 0; e < 4; e++) {
+                var b = f * 4 * cols + e * cols;
+                for (var i = 0; i < cols - 1; i++) {
+                    if (zs[b + i] > -0.05 || zs[b + i + 1] > -0.05) {
+                        var p = pts[b + i];
+                        var q = pts[b + i + 1];
+                        dc.drawLine(toN(p[0]), toN(p[1]), toN(q[0]), toN(q[1]));
+                    }
+                }
+            }
+        }
+        dc.setPenWidth(1);
+    }
+    if (rf >= 14 && !flat) {
+        dc.setColor(0xFFFFFF, Graphics.COLOR_TRANSPARENT);
+        dc.fillCircle(toN(x - rf * 0.36), toN(y - rf * 0.44), toN(rf * 0.09 + 0.5));
+    }
+}
+
+// Strip parts and points per part edge, for the detail levels small, middle, large.
+const VB_SEGS = [1, 1, 3];
+const VB_PTS = [3, 4, 2];
+
+var gVbMesh as Array<Array<Array<Float>>?> = [null, null, null] as Array<Array<Array<Float>>?>;
+
+// Sphere points of a volleyball for one detail level: [verts, normals], flat x, y, z lists.
+// verts: per panel f (x-, x+, y-, y+, z-, z+), per line e (4, between and around the
+// 3 strips), points along the strips. normals: per panel, strip and strip part, its middle.
+function vbMesh(level as Number) as Array<Array<Float>> {
+    var cached = gVbMesh[level];
+    if (cached != null) {
+        return cached;
+    }
+    var segs = VB_SEGS[level];
+    var n = VB_PTS[level];
+    var cols = segs * n + 1;
+    var verts = [] as Array<Float>;
+    var norms = [] as Array<Float>;
+    for (var f = 0; f < 6; f++) {
+        var a = f / 2;
+        var sg = f % 2 == 0 ? -1.0 : 1.0;
+        for (var e = 0; e < 4; e++) {
+            for (var i = 0; i < cols; i++) {
+                verts.addAll(vbSphere(a, sg, -1.0 + 2.0 * i / (cols - 1), -1.0 + e * 2.0 / 3.0));
+            }
+        }
+        for (var j = 0; j < 3; j++) {
+            for (var m = 0; m < segs; m++) {
+                norms.addAll(vbSphere(a, sg, -1.0 + (2.0 * m + 1.0) / segs, -1.0 + (2.0 * j + 1.0) / 3.0));
+            }
+        }
+    }
+    var mesh = [verts, norms] as Array<Array<Float>>;
+    gVbMesh[level] = mesh;
+    return mesh;
+}
+
+// Cube face a (side sg), strip coordinates dv (along the strips) and ev (across), both -1..1,
+// to a point on the unit sphere [x, y, z]. Strips of face a run along axis (a + 1) % 3.
+function vbSphere(a as Number, sg as Float, dv as Float, ev as Float) as Array<Float> {
+    var p = [0.0, 0.0, 0.0] as Array<Float>;
+    p[a] = sg;
+    p[(a + 1) % 3] = dv;
+    p[(a + 2) % 3] = ev;
+    var x2 = p[0] * p[0];
+    var y2 = p[1] * p[1];
+    var z2 = p[2] * p[2];
+    // Cube to sphere with even panel sizes.
+    return [p[0] * Math.sqrt(1.0 - y2 / 2.0 - z2 / 2.0 + y2 * z2 / 3.0),
+        p[1] * Math.sqrt(1.0 - z2 / 2.0 - x2 / 2.0 + z2 * x2 / 3.0),
+        p[2] * Math.sqrt(1.0 - x2 / 2.0 - y2 / 2.0 + x2 * y2 / 3.0)] as Array<Float>;
 }
 
 // Shuttle with the cork at the front: ang is the flight direction.
@@ -189,76 +384,354 @@ function drawFeather(dc as Graphics.Dc, x as Numeric, y as Numeric, s as Float, 
 
 // Racket of a sport; (x, y) is the head center, the handle points along ang + 90°.
 // Volleyball has no racket: nothing is drawn.
+// From s = 0.6 the racket is a cached picture, turned and scaled: made in the brightest form
+// of the color, then darkened with a tint to the given (faded) color.
 function drawRacket(dc as Graphics.Dc, sport as Number, x as Numeric, y as Numeric, s as Float, ang as Float, color as Number) as Void {
-    if (sport == SPORT_BADMINTON) {
-        drawBadmintonRacket(dc, x, y, s, ang, color);
-    } else if (sport == SPORT_PADEL) {
-        drawPadelRacket(dc, x, y, s, ang, color);
+    if (sport != SPORT_BADMINTON && sport != SPORT_PADEL) {
+        return;
+    }
+    var padel = sport == SPORT_PADEL;
+    if (s >= 0.6) {
+        var r = (color >> 16) & 0xFF;
+        var g = (color >> 8) & 0xFF;
+        var b = color & 0xFF;
+        var m = r > g ? r : g;
+        m = m > b ? m : b;
+        if (m < 6) {
+            return;
+        }
+        // Brightest form of the color, in steps of 8: a fade keeps one picture.
+        var base = (brightCh(r, m) << 16) | (brightCh(g, m) << 8) | brightCh(b, m);
+        var ref = s >= 1.2 ? 2.0 : 1.0;
+        var w = toN((padel ? 58 : 48) * ref);
+        var top = (padel ? 35 : 30) * ref;
+        var h = toN((padel ? 116 : 126) * ref);
+        var bmp = sprite((padel ? "p" : "b") + ref + "/" + base, w, h, padel ? SPR_PADEL : SPR_BADMINTON,
+            ref, base, w / 2.0, top.toFloat());
+        if (bmp != null) {
+            drawSprite(dc, bmp, w / 2.0, top.toFloat(), x, y, s / ref, ang, m >= 250 ? null : (m << 16) | (m << 8) | m);
+            return;
+        }
+    }
+    if (padel) {
+        drawPadelRacketVec(dc, x, y, s, ang, color);
+    } else {
+        drawBadmintonRacketVec(dc, x, y, s, ang, color);
     }
 }
 
-function drawPadelRacket(dc as Graphics.Dc, x as Numeric, y as Numeric, s as Float, ang as Float, color as Number) as Void {
-    // Handle and throat first, the head covers their top.
-    var handle = [[-5, 40], [5, 40], [5, 74], [-5, 74]] as Array<Array<Numeric>>;
-    dc.setColor(C_CHROME, Graphics.COLOR_TRANSPARENT);
-    dc.fillPolygon(xform(handle, x, y, s, ang));
-    var throat = [[-14, 22], [14, 22], [5, 42], [-5, 42]] as Array<Array<Numeric>>;
+function brightCh(c as Number, m as Number) as Number {
+    var v = (c * 255 / m + 4) / 8 * 8;
+    return v > 255 ? 255 : v;
+}
+
+// ---- cached pictures (sprites) ----
+
+const SPR_VOLLEY = 0;
+const SPR_SHADE = 1;
+const SPR_PADEL = 2;
+const SPR_BADMINTON = 3;
+const SPR_SHINE = 4;
+
+var gSprites as Dictionary<String, Graphics.BufferedBitmapReference> = {} as Dictionary<String, Graphics.BufferedBitmapReference>;
+
+// A picture made once with the vector code on a clear background, then reused.
+// (px, py) is the center of the art in it; a is its size (ball radius or racket scale).
+// null when the device has no room or no drawBitmap2: the caller uses vectors then.
+function sprite(key as String, w as Number, h as Number, kind as Number, a as Numeric, color as Number,
+        px as Float, py as Float) as Graphics.BufferedBitmap? {
+    var ref = gSprites.get(key);
+    if (ref != null) {
+        var b = ref.get();
+        if (b instanceof Graphics.BufferedBitmap) {
+            return b;
+        }
+        gSprites.remove(key);
+    }
+    if (!(Graphics has :createBufferedBitmap) || !(Graphics has :AffineTransform)) {
+        return null;
+    }
+    try {
+        if (gSprites.size() >= 16) {
+            gSprites = {} as Dictionary<String, Graphics.BufferedBitmapReference>;
+        }
+        var nr = Graphics.createBufferedBitmap({ :width => w, :height => h,
+            :alphaBlending => Graphics.ALPHA_BLENDING_FULL });
+        var bmp = nr.get();
+        if (!(bmp instanceof Graphics.BufferedBitmap)) {
+            return null;
+        }
+        var bdc = bmp.getDc();
+        bdc.setColor(Graphics.COLOR_TRANSPARENT, Graphics.COLOR_TRANSPARENT);
+        bdc.clear();
+        if (bdc has :setAntiAlias) {
+            bdc.setAntiAlias(true);
+        }
+        if (kind == SPR_VOLLEY) {
+            drawVolleyballVec(bdc, px, py, a, 0.6, true);
+        } else if (kind == SPR_SHADE) {
+            drawBallShade(bdc, px, py, a);
+        } else if (kind == SPR_SHINE) {
+            drawBallShine(bdc, px, py, a);
+        } else if (kind == SPR_PADEL) {
+            drawPadelRacketVec(bdc, px, py, a.toFloat(), 0.0, color);
+        } else {
+            drawBadmintonRacketVec(bdc, px, py, a.toFloat(), 0.0, color);
+        }
+        gSprites.put(key, nr);
+        return bmp;
+    } catch (e) {
+        return null;
+    }
+}
+
+// Draws a sprite with its point (px, py) at (x, y), scaled by k and turned by ang.
+function drawSprite(dc as Graphics.Dc, bmp as Graphics.BufferedBitmap, px as Float, py as Float,
+        x as Numeric, y as Numeric, k as Float, ang as Float, tint as Number?) as Void {
+    var t = new Graphics.AffineTransform();
+    t.translate(x.toFloat(), y.toFloat());
+    if (ang != 0.0) {
+        t.rotate(ang);
+    }
+    t.scale(k, k);
+    t.translate(-px, -py);
+    var opts = { :transform => t, :filterMode => Graphics.FILTER_MODE_BILINEAR };
+    if (tint != null) {
+        opts[:tintColor] = tint;
+    }
+    dc.drawBitmap2(0, 0, bmp, opts);
+}
+
+// Shade of a ball lit from the top left, to multiply in: white (no change) around the
+// ball and at the lit spot, darker toward the bottom right edge. Later circles cover earlier ones.
+function drawBallShade(dc as Graphics.Dc, x as Numeric, y as Numeric, r as Numeric) as Void {
+    var rf = r.toFloat();
+    dc.setColor(0xFFFFFF, 0xFFFFFF);
+    dc.clear();
+    var n = 10;
+    for (var i = 0; i < n; i++) {
+        var k = i / (n - 1.0);
+        var g = toN(255 * (0.4 + 0.6 * Math.pow(k, 0.6)));
+        dc.setColor((g << 16) | (g << 8) | g, Graphics.COLOR_TRANSPARENT);
+        dc.fillCircle(toN(x - rf * 0.26 * k), toN(y - rf * 0.32 * k), toN(rf * (1.0 - 0.6 * k)));
+    }
+}
+
+// Shine of a ball, to add: black (no change) except a soft bright spot at the top left.
+function drawBallShine(dc as Graphics.Dc, x as Numeric, y as Numeric, r as Numeric) as Void {
+    var rf = r.toFloat();
+    dc.setColor(0x000000, 0x000000);
+    dc.clear();
+    var n = 6;
+    for (var i = 0; i < n; i++) {
+        var k = i / (n - 1.0);
+        var g = toN(255 * (0.06 + 0.64 * Math.pow(k, 1.6)));
+        dc.setColor((g << 16) | (g << 8) | g, Graphics.COLOR_TRANSPARENT);
+        dc.fillCircle(toN(x - rf * 0.36), toN(y - rf * 0.42), toN(rf * (0.36 - 0.3 * k) + 0.5));
+    }
+}
+
+// How much a racket color is faded to the background: 1.0 = full, less = dimmer.
+// The fixed parts (carbon, grip, strings) fade the same way as the frame color.
+function colorDim(c as Number) as Float {
+    var r = (c >> 16) & 0xFF;
+    var g = (c >> 8) & 0xFF;
+    var b = c & 0xFF;
+    var m = r > g ? r : g;
+    m = m > b ? m : b;
+    var k = m / 204.0;
+    return k >= 1.0 ? 1.0 : k;
+}
+
+function dimC(c as Number, dim as Float) as Number {
+    return dim >= 1.0 ? c : mix(c, 0x000000, 1.0 - dim);
+}
+
+// Screen points moved by (dx, dy): a fixed light, whatever the racket angle.
+function shiftPts(p as Array<[Numeric, Numeric]>, dx as Numeric, dy as Numeric) as Array<[Numeric, Numeric]> {
+    var out = [] as Array<[Numeric, Numeric]>;
+    for (var i = 0; i < p.size(); i++) {
+        out.add([p[i][0] + dx, p[i][1] + dy]);
+    }
+    return out;
+}
+
+// Grip with overgrip wrap and a butt cap, from y0 to y1 (local units), w = half width.
+function drawGrip(dc as Graphics.Dc, x as Numeric, y as Numeric, s as Float, ang as Float,
+        y0 as Numeric, y1 as Numeric, w as Numeric, color as Number, dim as Float) as Void {
+    dc.setColor(dimC(C_GRIP, dim), Graphics.COLOR_TRANSPARENT);
+    dc.fillPolygon(xform([[-w, y0], [w, y0], [w + 0.6, y1], [-w - 0.6, y1]], x, y, s, ang));
+    if (s >= 0.5) {
+        dc.setColor(dimC(C_GRIP_LINE, dim), Graphics.COLOR_TRANSPARENT);
+        for (var gy = y0 + 3; gy + 4 < y1; gy += 5) {
+            var a = xp(-w, gy, x, y, s, ang);
+            var b = xp(w, gy + 4, x, y, s, ang);
+            dc.drawLine(a[0], a[1], b[0], b[1]);
+        }
+    }
     dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-    dc.fillPolygon(xform(throat, x, y, s, ang));
-    dc.fillPolygon(xform(ellipsePts(0, -2, 24, 28, 20), x, y, s, ang));
-    // Holes of the face.
-    if (s >= 0.6) {
+    dc.fillPolygon(xform([[-w - 1.5, y1], [w + 1.5, y1], [w + 1, y1 + 4], [-w - 1, y1 + 4]], x, y, s, ang));
+}
+
+// Padel head outline: a teardrop around (0, -2), k = size (1 = outer edge of the frame).
+function padelHead(k as Float, n as Number) as Array<Array<Numeric>> {
+    var pts = [] as Array<Array<Numeric>>;
+    for (var i = 0; i < n; i++) {
+        var t = 2.0 * PI_F * i / n;
+        var c = Math.cos(t);
+        var low = (1.0 - c) / 2.0;
+        pts.add([k * 24.0 * Math.sin(t) * (1.0 - 0.26 * low * low), -2.0 - k * 28.0 * c]);
+    }
+    return pts;
+}
+
+// Padel racket: frame with a top guard, carbon face with holes, open throat, wrapped grip.
+// (x, y) is the head center, the handle points along ang + 90°. color is the frame color;
+// a faded color fades the whole racket.
+function drawPadelRacketVec(dc as Graphics.Dc, x as Numeric, y as Numeric, s as Float, ang as Float, color as Number) as Void {
+    var dim = colorDim(color);
+    var sh = 1.3 * s + 0.4;
+    var n = s >= 1.0 ? 32 : 20;
+    drawGrip(dc, x, y, s, ang, 42, 72, 5, color, dim);
+    // Frame: a dark copy to the bottom right gives the edge its depth.
+    var throat = xform([[-15, 16], [15, 16], [6, 44], [-6, 44]], x, y, s, ang);
+    var outer = xform(padelHead(1.0, n), x, y, s, ang);
+    dc.setColor(mix(color, 0x000000, 0.55), Graphics.COLOR_TRANSPARENT);
+    dc.fillPolygon(shiftPts(throat, sh, sh));
+    dc.fillPolygon(shiftPts(outer, sh, sh));
+    dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+    dc.fillPolygon(throat);
+    dc.fillPolygon(outer);
+    // Open throat.
+    dc.setColor(C_BG, Graphics.COLOR_TRANSPARENT);
+    dc.fillPolygon(xform([[-6, 28], [6, 28], [1.5, 38], [-1.5, 38]], x, y, s, ang));
+    // Carbon face: a lighter edge at the top left, the dark face on it.
+    dc.setColor(dimC(C_CARBON_HI, dim), Graphics.COLOR_TRANSPARENT);
+    dc.fillPolygon(xform(padelHead(0.84, n), x, y, s, ang));
+    dc.setColor(dimC(C_CARBON, dim), Graphics.COLOR_TRANSPARENT);
+    dc.fillPolygon(shiftPts(xform(padelHead(0.8, n), x, y, s, ang), 0.6 * s, 0.6 * s));
+    if (s >= 0.5) {
         dc.setColor(C_BG, Graphics.COLOR_TRANSPARENT);
-        var hr = toN(2.2 * s + 0.5);
-        for (var row = -2; row <= 2; row++) {
-            for (var col = -2; col <= 2; col++) {
-                var px = col * 8 + (row % 2 == 0 ? 0 : 4);
-                var py = row * 8 - 2;
-                if ((px * px) / 400.0 + (py * py) / 576.0 < 0.75) {
-                    var p = xp(px, py, x, y, s, ang);
+        var hr = toN(1.5 * s + 0.3);
+        for (var row = -3; row <= 3; row++) {
+            for (var col = -3; col <= 3; col++) {
+                var px = col * 6.5 + (row % 2 == 0 ? 0 : 3.25);
+                var py = row * 6.5;
+                // Inside the face, a bit away from its edge.
+                if ((px * px) / 289.0 + ((py + 2) * (py + 2)) / 441.0 < 0.9) {
+                    var p = xp(px, py - 2, x, y, s, ang);
                     dc.fillCircle(p[0], p[1], hr);
                 }
             }
         }
     }
-    // Grip tape lines.
-    dc.setColor(C_GRAY, Graphics.COLOR_TRANSPARENT);
-    for (var i = 0; i < 3; i++) {
-        var a = xp(-5, 50 + i * 8, x, y, s, ang);
-        var b = xp(5, 54 + i * 8, x, y, s, ang);
-        dc.drawLine(a[0], a[1], b[0], b[1]);
+    // Top guard and a light line on the left of the frame.
+    var pen = toN(3.2 * s + 0.5);
+    var top = [] as Array<Array<Numeric>>;
+    for (var i = -4; i <= 4; i++) {
+        var t = i * 0.2;
+        top.add([24.0 * Math.sin(t), -2.0 - 28.0 * Math.cos(t)]);
     }
+    dc.setColor(dimC(C_GUARD, dim), Graphics.COLOR_TRANSPARENT);
+    dc.setPenWidth(pen > 1 ? pen : 1);
+    polyline(dc, xform(top, x, y, s, ang), false);
+    if (s >= 0.8) {
+        var left = [] as Array<Array<Numeric>>;
+        for (var i = 0; i <= 8; i++) {
+            var t = 3.6 + i * 0.25;
+            var c = Math.cos(t);
+            var low = (1.0 - c) / 2.0;
+            left.add([22.5 * Math.sin(t) * (1.0 - 0.26 * low * low), -2.0 - 26.5 * c]);
+        }
+        dc.setPenWidth(1);
+        dc.setColor(mix(color, 0xFFFFFF, 0.45), Graphics.COLOR_TRANSPARENT);
+        polyline(dc, xform(left, x, y, s, ang), false);
+    }
+    dc.setPenWidth(1);
 }
 
-function drawBadmintonRacket(dc as Graphics.Dc, x as Numeric, y as Numeric, s as Float, ang as Float, color as Number) as Void {
-    var rx = 19;
-    var ry = 25;
-    // Strings: chords inside the head.
-    dc.setColor(C_STRING, Graphics.COLOR_TRANSPARENT);
-    for (var k = -2; k <= 2; k++) {
-        var vx = k * 6.5;
-        var vy = ry * Math.sqrt(1.0 - (vx * vx) / (rx * rx));
-        var a = xp(vx, -vy, x, y, s, ang);
-        var b = xp(vx, vy, x, y, s, ang);
-        dc.drawLine(a[0], a[1], b[0], b[1]);
+// Badminton head: an isometric (square-ish) oval, a bit narrower at the bottom.
+function badmintonHead(rx as Float, ry as Float, n as Number) as Array<Array<Numeric>> {
+    var pts = [] as Array<Array<Numeric>>;
+    for (var i = 0; i < n; i++) {
+        var t = 2.0 * PI_F * i / n;
+        var sn = Math.sin(t);
+        var c = Math.cos(t);
+        var px = (sn < 0 ? -1 : 1) * rx * Math.pow(sn < 0 ? -sn : sn, 0.8);
+        var py = (c < 0 ? 1 : -1) * ry * Math.pow(c < 0 ? -c : c, 0.8);
+        if (py > 0) {
+            px = px * (1.0 - 0.16 * py / ry);
+        }
+        pts.add([px, py]);
     }
-    for (var k = -3; k <= 3; k++) {
-        var hy = k * 6.5;
-        var hx = rx * Math.sqrt(1.0 - (hy * hy) / (ry * ry));
-        var a = xp(-hx, hy, x, y, s, ang);
-        var b = xp(hx, hy, x, y, s, ang);
-        dc.drawLine(a[0], a[1], b[0], b[1]);
+    return pts;
+}
+
+// Half width of the badminton head (inner edge) at height py: for the string ends.
+function badmintonHalfW(rx as Float, ry as Float, py as Float) as Float {
+    var v = (py < 0 ? -py : py) / ry;
+    if (v >= 1.0) {
+        return 0.0;
     }
-    dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-    dc.setPenWidth(s >= 1.5 ? 4 : (s >= 0.7 ? 3 : 2));
-    polyline(dc, xform(ellipsePts(0, 0, rx, ry, 20), x, y, s, ang), true);
+    var w = rx * Math.pow(1.0 - Math.pow(v, 2.5), 0.4);
+    return (py > 0 ? w * (1.0 - 0.16 * py / ry) : w).toFloat();
+}
+
+// Badminton racket: isometric head with dense strings, T-joint, thin shaft, wrapped grip.
+function drawBadmintonRacketVec(dc as Graphics.Dc, x as Numeric, y as Numeric, s as Float, ang as Float, color as Number) as Void {
+    var dim = colorDim(color);
+    var rx = 19.0;
+    var ry = 25.0;
+    drawGrip(dc, x, y, s, ang, 60, 86, 4, color, dim);
+    // Shaft.
     var a = xp(0, ry, x, y, s, ang);
-    var b = xp(0, 62, x, y, s, ang);
+    var b = xp(0, 61, x, y, s, ang);
+    var sw = toN(2.0 * s + 0.4);
+    dc.setPenWidth(sw > 1 ? sw : 1);
+    dc.setColor(dimC(C_SHAFT, dim), Graphics.COLOR_TRANSPARENT);
     dc.drawLine(a[0], a[1], b[0], b[1]);
+    // Strings: mains and crosses inside the frame.
     dc.setPenWidth(1);
-    var handle = [[-4, 62], [4, 62], [4, 88], [-4, 88]] as Array<Array<Numeric>>;
-    dc.setColor(C_CHROME, Graphics.COLOR_TRANSPARENT);
-    dc.fillPolygon(xform(handle, x, y, s, ang));
+    dc.setColor(dimC(C_STRING_HI, dim), Graphics.COLOR_TRANSPARENT);
+    var sp = s >= 1.2 ? 3.4 : (s >= 0.7 ? 4.6 : 6.5);
+    var irx = rx - 1.5;
+    var iry = ry - 1.5;
+    for (var vx = -irx + sp / 2.0; vx < irx; vx += sp) {
+        var top = -iry * Math.pow(1.0 - Math.pow((vx < 0 ? -vx : vx) / irx, 2.5), 0.4);
+        var bot = -top * (1.0 - 0.12 * (vx < 0 ? -vx : vx) / irx);
+        var p = xp(vx, top, x, y, s, ang);
+        var q = xp(vx, bot, x, y, s, ang);
+        dc.drawLine(p[0], p[1], q[0], q[1]);
+    }
+    for (var hy = -iry + sp / 2.0; hy < iry; hy += sp) {
+        var hw = badmintonHalfW(irx, iry, hy);
+        var p = xp(-hw, hy, x, y, s, ang);
+        var q = xp(hw, hy, x, y, s, ang);
+        dc.drawLine(p[0], p[1], q[0], q[1]);
+    }
+    // T-joint and frame, with a dark edge to the bottom right and a light line on the left.
+    var n = s >= 1.0 ? 32 : 20;
+    var head = xform(badmintonHead(rx, ry, n), x, y, s, ang);
+    var fw = toN(2.0 * s + 0.8);
+    fw = fw > 1 ? fw : 1;
+    var sh = 0.9 * s + 0.3;
+    dc.setColor(mix(color, 0x000000, 0.55), Graphics.COLOR_TRANSPARENT);
+    dc.setPenWidth(fw);
+    polyline(dc, shiftPts(head, sh, sh), true);
+    dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+    polyline(dc, head, true);
+    dc.fillPolygon(xform([[-4.5, ry - 2], [4.5, ry - 2], [1.2, ry + 7], [-1.2, ry + 7]], x, y, s, ang));
+    if (fw >= 3) {
+        var left = [] as Array<Array<Numeric>>;
+        var pts = badmintonHead(rx - 0.6, ry - 0.6, n);
+        for (var i = n * 9 / 16; i <= n * 15 / 16; i++) {
+            left.add(pts[i]);
+        }
+        dc.setPenWidth(1);
+        dc.setColor(mix(color, 0xFFFFFF, 0.5), Graphics.COLOR_TRANSPARENT);
+        polyline(dc, xform(left, x, y, s, ang), false);
+    }
+    dc.setPenWidth(1);
 }
 
 // ---- trophy ----

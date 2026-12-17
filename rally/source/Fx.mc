@@ -995,7 +995,7 @@ class Fx {
             if (sport == SPORT_BADMINTON) {
                 featherBurst(dc, SX, SY, k, 10);
             } else {
-                var c = sport == SPORT_VOLLEY ? [C_WHITE, C_VB_BLUE, C_GOLD] : [C_PADEL_BALL, C_PADEL_HI, C_WHITE];
+                var c = sport == SPORT_VOLLEY ? [C_VB_WHITE, C_VB_BLUE, C_VB_YELLOW] : [C_PADEL_BALL, C_PADEL_HI, C_WHITE];
                 pieces(dc, SX, SY, k, 14, 190, 120, c as Array<Number>, 7);
             }
         }
@@ -1394,7 +1394,7 @@ class Fx {
             return;
         }
         var k = seg(t, 0.6, 1.0);
-        var c = sport == SPORT_VOLLEY ? [C_WHITE, C_VB_BLUE, C_GOLD]
+        var c = sport == SPORT_VOLLEY ? [C_VB_WHITE, C_VB_BLUE, C_VB_YELLOW]
             : (sport == SPORT_BADMINTON ? [C_WHITE, C_CORK, C_SOFT] : [C_PADEL_BALL, C_PADEL_HI, C_WHITE]);
         pieces(dc, SX, SY, k, 28, 200, 60, c as Array<Number>, 11);
         ring(dc, SX, SY, 160 + 60 * easeOut(k), k, _col, 6);
