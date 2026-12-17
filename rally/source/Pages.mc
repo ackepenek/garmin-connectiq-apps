@@ -24,25 +24,46 @@ class CourtPage {
     hidden const NET = 227;
     // Sideways bend of the serve path, px.
     hidden const BEND = 34;
+    // Tennis: doubles alley, from the doubles side line to the singles side line (1.37 m of 10.97 m).
+    hidden const ALLEY = 18;
+    // Squash: service box in each back corner of the short line (1.6 m square), and the red line color.
+    hidden const SQ_BOX_W = 36;
+    hidden const SQ_BOX_H = 45;
+    hidden const SQ_RED = 0xD0342C;
+    hidden const SQ_WALL = 0xE8E2D4;
 
     function initialize(sport as Number) {
         _sport = sport;
+        // Badminton is narrower; padel, tennis (doubles width), squash and volleyball use the same width.
         _w = sport == SPORT_BADMINTON ? 132 : 144;
     }
 
-    // Distance from the net to the service line (padel, badminton) or attack line (volleyball), in px.
+    // Distance from the net to the service line (padel, tennis, badminton) or attack line (volleyball), in px.
+    // Squash has no net: distance from the front wall (TOP) to the short line.
     hidden function svc() as Number {
         if (_sport == SPORT_BADMINTON) {
             return 43;
+        } else if (_sport == SPORT_TENNIS) {
+            return 74;      // 6.4 m of the 11.9 m half
+        } else if (_sport == SPORT_SQUASH) {
+            return 121;     // 4.26 m of the 9.75 m court
+        } else if (_sport == SPORT_VOLLEY) {
+            return 48;
         }
-        return _sport == SPORT_VOLLEY ? 48 : 100;
+        return 100;         // padel
     }
 
     hidden function floorColor() as Number {
         if (_sport == SPORT_BADMINTON) {
             return 0x1D5A3E;
+        } else if (_sport == SPORT_TENNIS) {
+            return 0xA8502E;    // clay
+        } else if (_sport == SPORT_SQUASH) {
+            return 0xC8A06A;    // maple
+        } else if (_sport == SPORT_VOLLEY) {
+            return 0x6E5630;
         }
-        return _sport == SPORT_VOLLEY ? 0x6E5630 : 0x1D3E78;
+        return 0x1D3E78;        // padel
     }
 
     // ---- camera: court px to screen px ----
@@ -97,13 +118,27 @@ class CourtPage {
         var x0 = SX - _w / 2;
         var x1 = SX + _w / 2;
         var s = svc();
+        if (_sport == SPORT_SQUASH) {
+            squashLines(dc, g, x0, x1, TOP + s);
+            return;
+        }
+        // Tennis: the service lines end at the singles side lines.
+        var in0 = _sport == SPORT_TENNIS ? x0 + ALLEY : x0;
+        var in1 = _sport == SPORT_TENNIS ? x1 - ALLEY : x1;
         dc.setColor(fade(C_WHITE, 0.15 + 0.85 * g), Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(2);
         rect(dc, x0, TOP, x1, BOT, false);
-        line(dc, x0, NET - s, x1, NET - s);
-        line(dc, x0, NET + s, x1, NET + s);
+        line(dc, in0, NET - s, in1, NET - s);
+        line(dc, in0, NET + s, in1, NET + s);
         if (_sport == SPORT_PADEL) {
             line(dc, SX, NET - s, SX, NET + s);
+        } else if (_sport == SPORT_TENNIS) {
+            // Center service line, singles side lines, center marks on the base lines.
+            line(dc, SX, NET - s, SX, NET + s);
+            line(dc, in0, TOP, in0, BOT);
+            line(dc, in1, TOP, in1, BOT);
+            line(dc, SX, TOP, SX, TOP + 6);
+            line(dc, SX, BOT - 6, SX, BOT);
         } else if (_sport == SPORT_BADMINTON) {
             // Center lines from the short service lines to the back, doubles long service lines, singles side lines.
             line(dc, SX, TOP, SX, NET - s);
@@ -114,11 +149,41 @@ class CourtPage {
             line(dc, x0 + 10, TOP, x0 + 10, BOT);
             line(dc, x1 - 10, TOP, x1 - 10, BOT);
         }
+        // Volleyball: only the attack lines.
+        dc.setPenWidth(1);
+    }
+
+    // Squash from above, the front wall at the top: red short line at sy, the half-court line from it
+    // to the back wall, and a service box in each back corner of the short line.
+    hidden function squashLines(dc as Graphics.Dc, g as Float, x0 as Number, x1 as Number, sy as Number) as Void {
+        dc.setColor(fade(SQ_RED, 0.15 + 0.85 * g), Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(2);
+        line(dc, x0, sy, x1, sy);
+        line(dc, SX, sy, SX, BOT);
+        rect(dc, x0, sy, x0 + SQ_BOX_W, sy + SQ_BOX_H, false);
+        rect(dc, x1 - SQ_BOX_W, sy, x1, sy + SQ_BOX_H, false);
         dc.setPenWidth(1);
     }
 
     // Padel: back glass and side glass, wire mesh in the middle of the sides.
+    // Squash: the four walls, the front wall thick with the red tin along it.
+    // Tennis, badminton, volleyball: no walls.
     hidden function walls(dc as Graphics.Dc, g as Float) as Void {
+        if (_sport == SPORT_SQUASH) {
+            var sx0 = SX - _w / 2;
+            var sx1 = SX + _w / 2;
+            dc.setColor(fade(SQ_WALL, 0.2 + 0.8 * g), Graphics.COLOR_TRANSPARENT);
+            rect(dc, sx0 - 4, TOP - 10, sx1 + 4, TOP, true);
+            dc.setPenWidth(4);
+            line(dc, sx0 - 2, TOP, sx0 - 2, BOT + 2);
+            line(dc, sx1 + 2, TOP, sx1 + 2, BOT + 2);
+            line(dc, sx0 - 2, BOT + 2, sx1 + 2, BOT + 2);
+            dc.setColor(fade(SQ_RED, 0.2 + 0.8 * g), Graphics.COLOR_TRANSPARENT);
+            dc.setPenWidth(2);
+            line(dc, sx0 - 4, TOP - 2, sx1 + 4, TOP - 2);
+            dc.setPenWidth(1);
+            return;
+        }
         if (_sport != SPORT_PADEL) {
             return;
         }
@@ -140,8 +205,11 @@ class CourtPage {
         }
     }
 
-    // Net with a shadow and square posts.
+    // Net with a shadow and square posts. Squash has no net.
     hidden function net(dc as Graphics.Dc, g as Float) as Void {
+        if (_sport == SPORT_SQUASH) {
+            return;
+        }
         var x0 = SX - _w / 2 - 12;
         var x1 = SX + _w / 2 + 12;
         dc.setColor(fade(0x000000, 0.5 + 0.5 * g), Graphics.COLOR_TRANSPARENT);
@@ -168,7 +236,9 @@ class CourtPage {
         var px = cx(x);
         var py = cy(y);
         if (_sport != SPORT_VOLLEY) {
-            var phi = Math.atan2(side == US ? -0.81 : 0.81, sgn * 0.58);
+            // Racket toward the net; squash: toward the front wall (top) for both sides.
+            var up = side == US || _sport == SPORT_SQUASH;
+            var phi = Math.atan2(up ? -0.81 : 0.81, sgn * 0.58);
             drawRacket(dc, _sport, px + 21 * s * _z * Math.cos(phi), py + 21 * s * _z * Math.sin(phi),
                 (0.42 * s * _z).toFloat(), (phi + PI_F / 2).toFloat(), C_SOFT);
         }
@@ -254,7 +324,7 @@ class CourtPage {
         var by = hand[1];
         var hgt = 0.0;
         if (p < 0.14) {
-            // Padel: the ball bounces once before the serve. Others: a short toss.
+            // Padel: the ball bounces once before the serve. Tennis, squash, badminton, volleyball: a short toss.
             var k = p / 0.14;
             hgt = _sport == SPORT_PADEL ? (1.0 - absF(2.0 * k - 1.0)) * 0.5 : 0.6 * Math.sin(PI_F * k);
         } else if (p < 0.5) {
@@ -309,11 +379,15 @@ class CourtPage {
         var server = m.serve;
         var receiver = 1 - server;
         var srvBottom = server == US;
+        var squash = _sport == SPORT_SQUASH;
         var cs = m.serveSide();
+        var picks = cs.equals("P");         // squash: the server picks the box; we draw the right one
         var right = !cs.equals("L");
         // Screen x side of the server: our right is the screen right, their right is the screen left.
-        var sgn = (right ? 1 : -1) * (srvBottom ? 1 : -1);
-        var toward = srvBottom ? -1 : 1;    // from the server toward the net and the other half
+        // Squash: both sides face the front wall at the top, so the right box is always the screen right.
+        var sgn = (right ? 1 : -1) * (srvBottom || squash ? 1 : -1);
+        // From the server toward the net and the other half (squash: toward the front wall).
+        var toward = srvBottom || squash ? -1 : 1;
         var sc = server == US ? C_US : C_THEM;
         var floor = floorColor();
 
@@ -342,32 +416,71 @@ class CourtPage {
             // Padel: the own service box; the server stands just behind its back line.
             oy0 = srvBottom ? NET : NET - s;
             oy1 = srvBottom ? NET + s : NET;
+        } else if (_sport == SPORT_TENNIS) {
+            // Tennis: the diagonal service box between the singles side lines. The own box is the back
+            // part of the server's half on the same side; the server stands behind its base line.
+            by0 = srvBottom ? NET - s : NET;
+            by1 = srvBottom ? NET : NET + s;
+            oy0 = srvBottom ? NET + s : TOP;
+            oy1 = srvBottom ? BOT : NET - s;
+            if (sgn > 0) {
+                bx0 = x0 + ALLEY;
+                ox1 = x1 - ALLEY;
+            } else {
+                bx1 = x1 - ALLEY;
+                ox0 = x0 + ALLEY;
+            }
+        } else if (_sport == SPORT_SQUASH) {
+            // Squash: the own box is the service box in the back corner; the serve hits the front wall
+            // and lands in the back quarter on the other side.
+            by0 = TOP + s;
+            by1 = BOT;
+            oy0 = TOP + s;
+            oy1 = TOP + s + SQ_BOX_H;
+            ox0 = sgn > 0 ? x1 - SQ_BOX_W : x0;
+            ox1 = sgn > 0 ? x1 : x0 + SQ_BOX_W;
         } else if (_sport == SPORT_BADMINTON) {
             by0 = srvBottom ? TOP + 16 : NET + s;
             by1 = srvBottom ? NET - s : BOT - 16;
             oy0 = srvBottom ? NET + s : TOP + 16;
             oy1 = srvBottom ? BOT - 16 : NET - s;
         } else {
+            // Volleyball: the whole other half.
             by0 = srvBottom ? TOP : NET;
             by1 = srvBottom ? NET : BOT;
         }
         var lx = (bx0 + bx1) / 2;
         var ly = (by0 + by1) / 2;
+        // Where the serve path ends before it goes on to the receiver. Squash: a point on the front wall,
+        // then the ball comes back to the target box.
+        var wx = lx;
+        var wy = ly;
+        if (squash) {
+            wx = SX - sgn * _w / 8;
+            wy = TOP + 4;
+        }
 
-        // People. Padel and badminton: the server behind the service line in the own box; volleyball: behind the end line.
+        // People. Padel and badminton: the server behind the service line in the own box; tennis: behind the
+        // base line near the center mark; squash: in the service box; volleyball: behind the end line.
         var srvX = SX + sgn * _w / 4;
         var srvY = NET - toward * (s + 16);
-        if (_sport == SPORT_BADMINTON) {
-            srvY = NET - toward * (s + 20);
-        } else if (_sport == SPORT_VOLLEY) {
-            srvX = SX + sgn * (_w / 2 - 14);
-            srvY = srvBottom ? BOT + 12 : TOP - 12;
-        }
         var rcvX = SX - sgn * _w / 4;
         var rcvY = NET + toward * (s + 30);
         if (_sport == SPORT_BADMINTON) {
+            srvY = NET - toward * (s + 20);
             rcvY = NET + toward * (s + 40);
+        } else if (_sport == SPORT_TENNIS) {
+            srvX = SX + sgn * 22;
+            srvY = srvBottom ? BOT + 12 : TOP - 12;
+            rcvX = SX - sgn * (_w / 2 - ALLEY - 8);
+            rcvY = NET + toward * (s + 52);
+        } else if (_sport == SPORT_SQUASH) {
+            srvX = SX + sgn * (_w / 2 - SQ_BOX_W / 2);
+            srvY = TOP + s + SQ_BOX_H / 2;
+            rcvY = BOT - 34;
         } else if (_sport == SPORT_VOLLEY) {
+            srvX = SX + sgn * (_w / 2 - 14);
+            srvY = srvBottom ? BOT + 12 : TOP - 12;
             rcvY = NET + toward * 90;
         }
 
@@ -381,14 +494,15 @@ class CourtPage {
             p = ((since - PAGE_IN_MS) % SERVE_LOOP_MS) / SERVE_LOOP_MS.toFloat();
             var zk = p < 0.6 ? easeInOut(seg(p, 0.1, 0.5)) : 1.0 - easeInOut(seg(p, 0.62, 1.0));
             _z = 1.0 + (_sport == SPORT_VOLLEY ? 0.03 : 0.06) * zk;
-            var land = seg(p, 0.48, 0.9);
+            // The ball lands at the end of the arrow; squash: after the front wall, at the end of the bounce back.
+            var land = squash ? seg(p, 0.76, 1.0) : seg(p, 0.48, 0.9);
             glow = land > 0.0 ? 1.0 - easeOut(land) : 0.0;
         }
 
-        // Floor: the server's half a little brighter.
+        // Floor: the server's half a little brighter (squash: one shared court, no halves).
         dc.setColor(fade(floor, 0.3 + 0.7 * gIn), Graphics.COLOR_TRANSPARENT);
         rect(dc, x0, TOP, x1, BOT, true);
-        if (live) {
+        if (live && !squash) {
             dc.setColor(fade(mix(floor, C_WHITE, 0.07), 0.3 + 0.7 * gIn), Graphics.COLOR_TRANSPARENT);
             rect(dc, x0, srvBottom ? NET : TOP, x1, srvBottom ? BOT : NET, true);
         }
@@ -451,18 +565,29 @@ class CourtPage {
             }
             mark(dc, rcvX, rcvY, receiver, 8, 0.2, pop(since, 1, on), floor);
             // Arrow from the server to the target box: draws in once, stays.
-            var dx = lx - srvX;
-            var dy = ly - srvY;
+            // Squash: two arrows, to the front wall and from there to the target box.
+            var dx = wx - srvX;
+            var dy = wy - srvY;
             var u0 = (16.0 / Math.sqrt(dx * dx + dy * dy)).toFloat();
             var aIn = on ? easeInOut(seg(since, 700, 1400)) : 1.0;
-            arrow(dc, srvX, srvY, lx, ly, u0, (u0 + (1.0 - u0) * aIn).toFloat(), sc, floor);
+            if (squash) {
+                var a1 = aIn < 0.5 ? aIn * 2.0 : 1.0;
+                arrow(dc, srvX, srvY, wx, wy, u0, (u0 + (1.0 - u0) * a1).toFloat(), sc, floor);
+                if (aIn > 0.5) {
+                    arrow(dc, wx, wy, lx, ly, 0.0, ((aIn - 0.5) * 2.0).toFloat(), sc, floor);
+                }
+            } else {
+                arrow(dc, srvX, srvY, lx, ly, u0, (u0 + (1.0 - u0) * aIn).toFloat(), sc, floor);
+            }
             player(dc, srvX, srvY, server, pop(since, 0, on), sgn);
             if (p >= 0.0) {
-                serveBall(dc, p, u0, srvX, srvY, toward, lx, ly, rcvX, rcvY);
+                // Squash: the ball ends in the target box; others: it goes on to the receiver.
+                serveBall(dc, p, u0, srvX, srvY, toward, wx, wy, squash ? lx : rcvX, squash ? ly : rcvY);
             }
-            // "S" badge: inner side and a bit back (volleyball: outer side, the court end is near the text).
+            // "S" badge: inner side and a bit back (volleyball: outer side, the court end is near the text;
+            // tennis: inner side only, the server is already behind the base line).
             var bdx = _sport == SPORT_VOLLEY ? sgn * 30 : -sgn * 24;
-            var bdy = _sport == SPORT_VOLLEY ? 0 : -toward * 8;
+            var bdy = _sport == SPORT_VOLLEY || _sport == SPORT_TENNIS ? 0 : -toward * 8;
             badge(dc, srvX + bdx, srvY + bdy, sc, on ? (seg(since, 900, 1300) <= 0.0 ? 0.0 : easeBack(seg(since, 900, 1300))) : 1.0, breath.toFloat());
         }
         _z = 1.0;
@@ -484,7 +609,11 @@ class CourtPage {
         if (live) {
             tc = sc;
             text = str(Rez.Strings.ServeNext) + " " + str(server == US ? Rez.Strings.Us : Rez.Strings.Them);
-            if (cs.length() > 0) {
+            if (picks) {
+                // Squash: first serve of a hand, the server chooses the box.
+                text = str(Rez.Strings.ServerPicks);
+                tc = C_GOLD;
+            } else if (cs.length() > 0) {
                 text += " · " + str(right ? Rez.Strings.SideRight : Rez.Strings.SideLeft);
             }
             if (m.usesGames() && m.isDecidingPoint()) {
@@ -501,7 +630,7 @@ class CourtPage {
 // ---- momentum page ----
 
 // Lead after every point (us minus them) as a line, the area in the leading side's color.
-// Thin marks where a game (padel) or a set ended. The line draws from left to right when the page opens.
+// Thin marks where a game (padel, tennis) or a set ended (badminton and squash call a set a "game"). The line draws from left to right when the page opens.
 function drawMomentum(dc as Graphics.Dc, g as Game, tl as Array<Array<Number> >, now as Number, enterAt as Number) as Void {
     var m = g.match;
     var on = animEnabled();
@@ -560,7 +689,7 @@ function drawMomentum(dc as Graphics.Dc, g as Game, tl as Array<Array<Number> >,
             var top = y < mid ? y : mid;
             var hh = (y - mid).abs();
             dc.fillRectangle(toN(px + 1), toN(top), toN(x - px + 0.5) > 1 ? toN(x - px + 0.5) : 1, hh > 0 ? hh : 1);
-            // End of a game (padel) or a set.
+            // End of a game (padel, tennis) or a set.
             if ((g.match.usesGames() && ev >= EV_GAME) || ev >= EV_SET) {
                 dc.setColor(ev >= EV_SET ? C_SOFT : C_CHROME, Graphics.COLOR_TRANSPARENT);
                 dc.drawLine(toN(x), mid - amp, toN(x), mid - amp + (ev >= EV_SET ? 10 : 5));
@@ -619,7 +748,7 @@ function longestRuns(tl as Array<Array<Number> >) as Array<Number> {
     return best;
 }
 
-// Padel breaks: games won by the side that did not serve. [us, them].
+// Padel and tennis breaks: games won by the side that did not serve. [us, them].
 function breaks(tl as Array<Array<Number> >) as Array<Number> {
     var out = [0, 0];
     for (var i = 0; i < tl.size(); i++) {
