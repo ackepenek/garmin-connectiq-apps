@@ -1,6 +1,8 @@
 # Rally changelog
 
 ## Unreleased
+
+## 0.12.0
 - New look: the store name is now "Rally – Score Keeper", with a new icon and new store pictures.
 - New art in the win scenes: a real volleyball with panels and light, padel and badminton rackets with more detail.
 - Fix: the Momentum page writes the percent the right way for each language (54% in English).
