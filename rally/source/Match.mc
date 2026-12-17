@@ -20,15 +20,15 @@ const THEM = 1;
 // Log entry: the server changes (coin toss, mistake). Not a point.
 const LOG_SWAP = 2;
 
-// Padel deuce modes (rules[0]).
+// Padel and tennis deuce modes (rules[0]).
 const DEUCE_ADV = 0;      // advantage, as long as needed
 const DEUCE_GOLDEN = 1;   // at 40-40 the next point wins the game
 const DEUCE_STAR = 2;     // advantage, but the 3rd deuce of a game is a deciding point
 
 // Set kinds (third value of each finished set).
 const SET_NORMAL = 0;
-const SET_TIEBREAK = 1;   // padel set decided by a tiebreak (7-6)
-const SET_SUPER = 2;      // padel super tiebreak to 10 (stored as points)
+const SET_TIEBREAK = 1;   // set decided by a tiebreak (7-6)
+const SET_SUPER = 2;      // super tiebreak to 10 (stored as points)
 
 // Rules of a match: 4 numbers, the meaning depends on the sport.
 //   padel:      [deuce mode, sets (1 or 3), deciding set (0 full, 1 super tiebreak), labels (0 = 0-5-3-4, 1 = 0-15-30-40)]
@@ -101,7 +101,10 @@ function cleanRules(sport as Number, v as Object?) as Array<Number> {
 // Padel: deuce + advantage (or golden point / star point), sets to 6 games (2 clear), tiebreak to 7 (2 clear)
 //        at 6-6, best of 3 or 1 set, optional super tiebreak to 10 as the deciding set. Serve changes every game;
 //        in a tiebreak after the first point, then every 2 points. Change ends after odd games, every 6 tiebreak points.
+// Tennis: the same engine as padel, labels 0-15-30-40. Golden point = no-ad. No star point.
 // Badminton: rally point to 21 (2 clear, cap 30) or 15 / 11, best of 3 or 1. Winner of a rally serves.
+// Squash (PAR-11): rally point to 11, 2 clear, no cap, best of 5 or 3. Winner of a rally serves,
+//        also first in the next game. No interval, no change of ends.
 // Volleyball: rally point to 25 (15 in the deciding set, 2 clear), best of 5 or 3. Teams take turns serving first in a set.
 //
 // Every log entry (a point, or a server change) is kept. The score is rebuilt from the log on undo or a
@@ -112,9 +115,9 @@ class Match {
     var rules as Array<Number>;
     var first as Number;        // first server of the match
 
-    var a as Number = 0;        // current points (padel: 0..3, 4 = advantage; or tiebreak points)
+    var a as Number = 0;        // current points (padel, tennis: 0..3, 4 = advantage; or tiebreak points)
     var b as Number = 0;
-    var ga as Number = 0;       // games in the current set (padel only)
+    var ga as Number = 0;       // games in the current set (padel and tennis only)
     var gb as Number = 0;
     var sa as Number = 0;       // sets won
     var sb as Number = 0;
@@ -131,13 +134,14 @@ class Match {
 
     // Finished sets: [us, them, kind].
     var sets as Array<Array<Number> > = [] as Array<Array<Number> >;
-    // Padel: winner of each game. Other sports: winner of each point.
+    // Padel and tennis: winner of each game. Other sports: winner of each point.
     var winners as Array<Number> = [] as Array<Number>;
 
     hidden var _gp as Number = 0;        // padel: points played in the current game
     hidden var _deuces as Number = 0;    // padel: deuces in the current game
     hidden var _tbFirst as Number = US;  // first server of the current tiebreak
     hidden var _setFirst as Number = US; // first server of the current set
+    hidden var _run as Number = 0;       // squash: points the server won in a row since the serve came over
     hidden var _log as Array<Number> = [] as Array<Number>;
     hidden var _gameStart as Number = 0; // log index where the current game (padel) or set (others) started
     hidden const MAX_LOG = 1500;
@@ -309,6 +313,7 @@ class Match {
         _deuces = 0;
         _tbFirst = first;
         _setFirst = first;
+        _run = 0;
         _gameStart = 0;
     }
 
@@ -402,8 +407,11 @@ class Match {
         return p.toString();
     }
 
-    // 40-40 with advantage play still to come.
+    // 40-40 with advantage play still to come. Squash: 10-10 or more, play on until 2 clear.
     function isDeuce() as Boolean {
+        if (sport == SPORT_SQUASH) {
+            return over == 0 && a == b && a >= 10;
+        }
         return usesGames() && !isTiebreak() && a == 3 && b == 3 && !decidingAtDeuce();
     }
 
@@ -424,6 +432,8 @@ class Match {
     }
 
     // Court side of the server: "R" (right / deuce court), "L" (left), or "" when the sport has no rule for it.
+    // Squash: "P" when the server may pick the box (new game, or the serve just came over). Then the box
+    // changes on every point the server wins; we assume the first pick was "R".
     function serveSide() as String {
         if (over != 0) {
             return "";
@@ -435,6 +445,12 @@ class Match {
         if (sport == SPORT_BADMINTON) {
             var own = serve == US ? a : b;
             return own % 2 == 0 ? "R" : "L";
+        }
+        if (sport == SPORT_SQUASH) {
+            if (_run == 0) {
+                return "P";
+            }
+            return _run % 2 == 1 ? "L" : "R";
         }
         return "";
     }
@@ -476,6 +492,7 @@ class Match {
         interval = false;
         if (entry == LOG_SWAP) {
             serve = 1 - serve;
+            _run = 0;
             if (isTiebreak() && a + b == 0) {
                 _tbFirst = serve;
             }
@@ -585,6 +602,7 @@ class Match {
     }
 
     hidden function applyRally(side as Number) as Number {
+        _run = side == serve ? _run + 1 : 0;
         if (side == US) {
             a++;
         } else {
@@ -605,6 +623,8 @@ class Match {
                 interval = true;
                 changeEnds = isDecidingSet();
             }
+        } else if (sport == SPORT_SQUASH) {
+            target = rules[0];
         } else if (isDecidingSet()) {
             target = 15;
             // Deciding set: change ends when the leader reaches 8.
@@ -617,8 +637,9 @@ class Match {
             a = 0;
             b = 0;
             interval = false;
+            _run = 0;
             var ev = winSet(side, res);
-            changeEnds = ev != EV_MATCH;
+            changeEnds = ev != EV_MATCH && sport != SPORT_SQUASH;
             return ev;
         }
         return EV_POINT;
@@ -654,7 +675,7 @@ class Match {
 
     hidden function snapshot() as Array {
         return [a, b, ga, gb, sa, sb, serve, wa, wb, over, sets.size(), winners.size(),
-            _gp, _deuces, _tbFirst, _setFirst, changeEnds, interval];
+            _gp, _deuces, _tbFirst, _setFirst, changeEnds, interval, _run];
     }
 
     hidden function restore(s as Array) as Void {
@@ -682,5 +703,6 @@ class Match {
         _setFirst = s[15] as Number;
         changeEnds = s[16] as Boolean;
         interval = s[17] as Boolean;
+        _run = s[18] as Number;
     }
 }
