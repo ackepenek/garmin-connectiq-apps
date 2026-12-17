@@ -132,6 +132,7 @@
     <string id="SideLeft">LEFT</string>
     <string id="ReceiverPicks">Receiver picks the side</string>
     <string id="ServerPicks">Server picks the side</string>
+    <string id="SwitchBox">Switch box</string>
     <string id="WinBy2">10-10 · win by 2</string>
     <string id="WhatsNew">What's new</string>
     <string id="WhatsNew1">New sport: tennis</string>

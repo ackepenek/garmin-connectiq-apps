@@ -427,6 +427,9 @@ class ScoreView extends WatchUi.View {
             if (courtSide.equals("P")) {
                 // Squash: the server picks the box. Short neutral marker, it must fit next to the dot.
                 courtSide = "R/L";
+            } else if (_game.sport == SPORT_SQUASH) {
+                // Squash: the picked box is unknown, so no right/left here (the court page says "switch").
+                courtSide = "";
             }
             var dx = courtSide.length() > 0 ? -12 : 0;
             dc.fillCircle(lx + dx, y + 18, 8);

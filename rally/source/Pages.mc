@@ -613,6 +613,9 @@ class CourtPage {
                 // Squash: first serve of a hand, the server chooses the box.
                 text = str(Rez.Strings.ServerPicks);
                 tc = C_GOLD;
+            } else if (squash && cs.length() > 0) {
+                // Squash: the engine does not know which box the server picked, so say "switch", not right/left.
+                text += " · " + str(Rez.Strings.SwitchBox);
             } else if (cs.length() > 0) {
                 text += " · " + str(right ? Rez.Strings.SideRight : Rez.Strings.SideLeft);
             }
