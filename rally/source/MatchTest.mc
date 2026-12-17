@@ -437,3 +437,290 @@ function timelineKeepsStateAndFindsBreaks(logger as Logger) as Boolean {
     Test.assertEqual(runs[1], 1);
     return true;
 }
+
+function tennis(rules as Array<Number>?) as Match {
+    return new Match(SPORT_TENNIS, rules, US);
+}
+
+function squash(rules as Array<Number>?) as Match {
+    return new Match(SPORT_SQUASH, rules, US);
+}
+
+(:test)
+function tennisDeuceAndAdvantage(logger as Logger) as Boolean {
+    var m = tennis(null);
+    m.point(US);
+    Test.assertEqual(m.pointLabel(US), "15");
+    m.point(US);
+    Test.assertEqual(m.pointLabel(US), "30");
+    m.point(US);
+    Test.assertEqual(m.pointLabel(US), "40");
+    m.point(THEM);
+    m.point(THEM);
+    m.point(THEM);
+    Test.assert(m.isDeuce());
+    Test.assert(!m.isDecidingPoint());
+    Test.assertEqual(m.point(THEM), EV_POINT);
+    Test.assertEqual(m.pointLabel(THEM), "AD");
+    Test.assertEqual(m.pointLabel(US), "40");
+    Test.assertEqual(m.advantage(), THEM);
+    m.point(US);
+    Test.assert(m.isDeuce());
+    m.point(US);
+    Test.assertEqual(m.advantage(), US);
+    Test.assertEqual(m.point(US), EV_GAME);
+    Test.assertEqual(m.ga, 1);
+    Test.assertEqual(m.serve, THEM);
+    Test.assertEqual(m.liveText(), "1-0 · 0-0");
+    return true;
+}
+
+// Tennis labels are always 0-15-30-40, even when the saved rules ask for padel labels.
+(:test)
+function tennisLabelsAlways15(logger as Logger) as Boolean {
+    var m = tennis([DEUCE_ADV, 3, 1, 0]);
+    Test.assertEqual(m.rules[3], 1);
+    m.point(US);
+    Test.assertEqual(m.pointLabel(US), "15");
+    m.point(US);
+    m.point(US);
+    m.point(THEM);
+    Test.assertEqual(m.liveText(), "0-0 · 40-15");
+    return true;
+}
+
+// No-ad: at 40-40 the next point wins the game.
+(:test)
+function tennisNoAd(logger as Logger) as Boolean {
+    var m = tennis([DEUCE_GOLDEN, 3, 1, 1]);
+    for (var i = 0; i < 3; i++) {
+        m.point(US);
+        m.point(THEM);
+    }
+    Test.assert(m.isDecidingPoint());
+    Test.assert(!m.isDeuce());
+    Test.assertEqual(m.advantage(), -1);
+    Test.assertEqual(m.peek(US), EV_GAME);
+    Test.assertEqual(m.point(US), EV_GAME);
+    Test.assertEqual(m.ga, 1);
+    return true;
+}
+
+(:test)
+function tennisTiebreak76(logger as Logger) as Boolean {
+    var m = tennis(null);
+    for (var g = 0; g < 6; g++) {
+        winGame(m, US);
+        winGame(m, THEM);
+    }
+    Test.assert(m.isTiebreak());
+    Test.assert(!m.isSuperTiebreak());
+    Test.assertEqual(m.tiebreakTarget(), 7);
+    for (var i = 0; i < 5; i++) {
+        m.point(US);
+        m.point(THEM);
+    }
+    m.point(THEM);
+    Test.assertEqual(m.pointLabel(THEM), "6");
+    Test.assertEqual(m.liveText(), "6-6 · 5-6");
+    m.point(US);
+    m.point(US);
+    Test.assertEqual(m.point(US), EV_SET);
+    Test.assertEqual(m.scoreText(), "7-6");
+    Test.assertEqual(m.sets[0][2], SET_TIEBREAK);
+    Test.assert(m.changeEnds);
+    return true;
+}
+
+(:test)
+function tennisSuperTiebreakEndsMatch(logger as Logger) as Boolean {
+    var m = tennis(null);
+    for (var g = 0; g < 6; g++) {
+        winGame(m, US);
+    }
+    for (var g = 0; g < 6; g++) {
+        winGame(m, THEM);
+    }
+    Test.assert(m.isDecidingSet());
+    Test.assert(m.isSuperTiebreak());
+    Test.assertEqual(m.tiebreakTarget(), 10);
+    for (var i = 0; i < 9; i++) {
+        m.point(US);
+        m.point(THEM);
+    }
+    Test.assertEqual(m.liveText(), "6-0 0-6 · 9-9");
+    Test.assertEqual(m.point(THEM), EV_POINT);
+    m.point(US);
+    m.point(US);
+    Test.assertEqual(m.peek(US), EV_MATCH);
+    Test.assertEqual(m.point(US), EV_MATCH);
+    Test.assertEqual(m.scoreText(), "6-0 0-6 [12-10]");
+    Test.assertEqual(m.over, 1);
+    Test.assertEqual(m.serveSide(), "");
+    return true;
+}
+
+(:test)
+function tennisBestOfOne(logger as Logger) as Boolean {
+    var m = tennis([DEUCE_ADV, 1, 1, 1]);
+    for (var g = 0; g < 5; g++) {
+        winGame(m, THEM);
+    }
+    Test.assert(!m.isSuperTiebreak());
+    Test.assert(m.isDecidingSet());
+    m.point(THEM);
+    m.point(THEM);
+    m.point(THEM);
+    Test.assertEqual(m.peek(THEM), EV_MATCH);
+    winGame(m, THEM);
+    Test.assertEqual(m.over, 2);
+    Test.assertEqual(m.scoreText(), "0-6");
+    return true;
+}
+
+(:test)
+function squashGameTo11(logger as Logger) as Boolean {
+    var m = squash(null);
+    Test.assertEqual(m.setsToWin(), 3);
+    winRallySet(m, THEM, 5);
+    winRallySet(m, US, 10);
+    Test.assert(!m.interval);
+    Test.assert(!m.changeEnds);
+    Test.assertEqual(m.liveText(), "10-5");
+    Test.assertEqual(m.peek(US), EV_SET);
+    Test.assertEqual(m.point(US), EV_SET);
+    Test.assertEqual(m.scoreText(), "11-5");
+    Test.assert(!m.changeEnds);
+    Test.assert(!m.interval);
+    Test.assertEqual(m.liveText(), "11-5 · 0-0");
+    return true;
+}
+
+// 10-10: play on until 2 clear, with no cap.
+(:test)
+function squashWinByTwoNoCap(logger as Logger) as Boolean {
+    var m = squash(null);
+    for (var i = 0; i < 10; i++) {
+        m.point(US);
+        m.point(THEM);
+    }
+    Test.assert(m.isDeuce());
+    Test.assertEqual(m.point(US), EV_POINT);   // 11-10
+    Test.assert(!m.isDeuce());
+    m.point(THEM);                              // 11-11
+    Test.assert(m.isDeuce());
+    m.undo();
+    Test.assertEqual(m.point(US), EV_SET);     // 12-10
+    Test.assertEqual(m.scoreText(), "12-10");
+    // Long deuce in game 2.
+    for (var i = 0; i < 13; i++) {
+        m.point(THEM);
+        m.point(US);
+    }
+    Test.assert(m.isDeuce());
+    Test.assertEqual(m.point(THEM), EV_POINT); // 13-14
+    Test.assertEqual(m.point(THEM), EV_SET);   // 13-15
+    Test.assertEqual(m.scoreText(), "12-10 13-15");
+    // Other sports keep their meaning of deuce.
+    Test.assert(!new Match(SPORT_BADMINTON, null, US).isDeuce());
+    return true;
+}
+
+// The rally winner serves; the box is "P" when the serve comes over, then it changes on each point won.
+(:test)
+function squashServerAndSide(logger as Logger) as Boolean {
+    var m = squash(null);
+    Test.assertEqual(m.serve, US);
+    Test.assertEqual(m.serveSide(), "P");
+    m.point(US);
+    Test.assertEqual(m.serve, US);
+    Test.assertEqual(m.serveSide(), "L");
+    m.point(US);
+    Test.assertEqual(m.serveSide(), "R");
+    m.point(US);
+    Test.assertEqual(m.serveSide(), "L");
+    m.point(THEM);
+    Test.assertEqual(m.serve, THEM);
+    Test.assertEqual(m.serveSide(), "P");
+    m.point(THEM);
+    Test.assertEqual(m.serveSide(), "L");
+    // Undo and replay give the same side.
+    Test.assert(m.undo());
+    Test.assertEqual(m.serveSide(), "P");
+    Test.assert(m.undo());
+    Test.assertEqual(m.serve, US);
+    Test.assertEqual(m.serveSide(), "L");
+    var copy = squash(null);
+    copy.loadLog(m.log());
+    Test.assertEqual(copy.serveSide(), "L");
+    // A server change by hand: the new server picks the box.
+    Test.assert(m.swapServe());
+    Test.assertEqual(m.serve, THEM);
+    Test.assertEqual(m.serveSide(), "P");
+    // peek does not change the side.
+    m.peek(US);
+    Test.assertEqual(m.serveSide(), "P");
+    return true;
+}
+
+// The winner of a game serves first in the next game and picks the box.
+(:test)
+function squashNextGameServer(logger as Logger) as Boolean {
+    var m = squash(null);
+    winRallySet(m, THEM, 11);
+    Test.assertEqual(m.serve, THEM);
+    Test.assertEqual(m.serveSide(), "P");
+    winRallySet(m, THEM, 4);
+    winRallySet(m, US, 11);
+    Test.assertEqual(m.scoreText(), "0-11 11-4");
+    Test.assertEqual(m.serve, US);
+    Test.assertEqual(m.serveSide(), "P");
+    return true;
+}
+
+(:test)
+function squashMatchLength(logger as Logger) as Boolean {
+    var m = squash([11, 3, 0, 0]);
+    Test.assertEqual(m.setsToWin(), 2);
+    winRallySet(m, US, 11);
+    winRallySet(m, THEM, 11);
+    Test.assert(m.isDecidingSet());
+    winRallySet(m, US, 10);
+    Test.assertEqual(m.peek(US), EV_MATCH);
+    Test.assertEqual(m.point(US), EV_MATCH);
+    Test.assertEqual(m.over, 1);
+    Test.assert(!m.changeEnds);
+    var five = squash(null);
+    winRallySet(five, THEM, 11);
+    winRallySet(five, US, 11);
+    winRallySet(five, THEM, 11);
+    winRallySet(five, US, 11);
+    Test.assertEqual(five.over, 0);
+    Test.assertEqual(five.setNumber(), 5);
+    winRallySet(five, THEM, 11);
+    Test.assertEqual(five.over, 2);
+    Test.assertEqual(five.scoreText(), "0-11 11-0 0-11 11-0 0-11");
+    Test.assertEqual(five.liveText(), "0-11 11-0 0-11 11-0 0-11");
+    return true;
+}
+
+(:test)
+function tennisAndSquashRulesAreCleaned(logger as Logger) as Boolean {
+    var t = cleanRules(SPORT_TENNIS, [DEUCE_STAR, 3, 1, 1]);
+    Test.assertEqual(t[0], DEUCE_ADV);
+    t = cleanRules(SPORT_TENNIS, [DEUCE_GOLDEN, 1, 0, 0]);
+    Test.assertEqual(t[0], DEUCE_GOLDEN);
+    Test.assertEqual(t[1], 1);
+    Test.assertEqual(t[2], 0);
+    Test.assertEqual(t[3], 1);
+    Test.assertEqual(cleanRules(SPORT_TENNIS, [0, 5, 1, 1])[1], 3);
+    Test.assertEqual(cleanRules(SPORT_TENNIS, [0, 3, 2, 1])[2], 1);
+    Test.assertEqual(cleanRules(SPORT_TENNIS, null)[0], DEUCE_ADV);
+    var s = cleanRules(SPORT_SQUASH, [21, 3, 7, 7]);
+    Test.assertEqual(s[0], 11);
+    Test.assertEqual(s[1], 3);
+    Test.assertEqual(s[2], 0);
+    Test.assertEqual(cleanRules(SPORT_SQUASH, [11, 4, 0, 0])[1], 5);
+    Test.assertEqual(cleanRules(SPORT_SQUASH, "x")[1], 5);
+    return true;
+}
