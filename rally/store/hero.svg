@@ -11,9 +11,23 @@
     <radialGradient id="glow" cx="50%" cy="50%" r="50%">
       <stop offset="0" stop-color="#C8F560" stop-opacity="0.18"/><stop offset="1" stop-color="#C8F560" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="ball" cx="36%" cy="30%" r="78%">
-      <stop offset="0" stop-color="#F2FFC4"/><stop offset="0.45" stop-color="#C8F560"/><stop offset="1" stop-color="#7FAE1C"/>
+    <!-- premium padel ball, same look as store/launcher.svg -->
+    <radialGradient id="ball" cx="36%" cy="30%" r="80%">
+      <stop offset="0" stop-color="#F7FFD9"/><stop offset="0.28" stop-color="#DDF77E"/>
+      <stop offset="0.62" stop-color="#B4DE3E"/><stop offset="1" stop-color="#4F7A0C"/>
     </radialGradient>
+    <radialGradient id="rim" cx="50%" cy="50%" r="50%">
+      <stop offset="0.78" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.45"/>
+    </radialGradient>
+    <radialGradient id="halo" cx="50%" cy="50%" r="50%">
+      <stop offset="0.55" stop-color="#C8F560" stop-opacity="0.22"/><stop offset="1" stop-color="#C8F560" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="felt" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7"/>
+      <feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.09 0"/>
+      <feComposite in2="SourceGraphic" operator="in"/>
+    </filter>
+    <filter id="soft"><feGaussianBlur stdDeviation="3"/></filter>
     <clipPath id="screen"><circle cx="1060" cy="360" r="227"/></clipPath>
     <clipPath id="b"><circle cx="1290" cy="140" r="34"/></clipPath>
   </defs>
@@ -32,10 +46,22 @@
   <image x="833" y="133" width="454" height="454" xlink:href="screens/02-court.png" href="screens/02-court.png" clip-path="url(#screen)"/>
 
   <!-- small ball accent -->
+  <circle cx="1290" cy="140" r="54" fill="url(#halo)"/>
   <circle cx="1290" cy="140" r="34" fill="url(#ball)"/>
-  <g clip-path="url(#b)" fill="none" stroke="#0B0D10" stroke-width="6" stroke-linecap="round">
-    <path d="M1265 114 Q1291 140 1265 166"/>
-    <path d="M1315 114 Q1289 140 1315 166"/>
+  <g clip-path="url(#b)">
+    <rect x="1256" y="106" width="68" height="68" filter="url(#felt)"/>
+    <g fill="none" stroke-linecap="round" transform="rotate(-28 1290 140)">
+      <g stroke="#3F6408" stroke-opacity="0.55" stroke-width="5.5">
+        <path d="M1265.6 110.8 Q1290.5 140 1265.6 169.2"/>
+        <path d="M1314.4 110.8 Q1289.5 140 1314.4 169.2"/>
+      </g>
+      <g stroke="#F4F8E6" stroke-width="2.5">
+        <path d="M1265.6 110.8 Q1290.5 140 1265.6 169.2"/>
+        <path d="M1314.4 110.8 Q1289.5 140 1314.4 169.2"/>
+      </g>
+    </g>
+    <circle cx="1290" cy="140" r="34" fill="url(#rim)"/>
+    <ellipse cx="1279" cy="126" rx="10" ry="6.5" fill="#FFFFFF" opacity="0.55" filter="url(#soft)" transform="rotate(-30 1279 126)"/>
   </g>
 
   <!-- text -->
