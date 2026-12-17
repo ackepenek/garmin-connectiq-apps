@@ -1,6 +1,8 @@
 # Rally changelog
 
 ## Unreleased
+
+## 0.11.0
 - Faster: menus open and scroll with less lag, and the score screen does less work per frame.
 - Fix: the Momentum page now updates after an undo.
 
