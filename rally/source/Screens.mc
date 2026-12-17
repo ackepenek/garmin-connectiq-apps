@@ -16,15 +16,43 @@ function screensStart() as [WatchUi.Views, WatchUi.InputDelegates]? {
     return null;
 }
 
+// Activity values for the store pictures: [heart rate, timer ms, kcal].
+// The simulator has no activity data, so the pictures would show "--" and 0:02.
+// null = use the real activity info (normal and anims builds).
+(:normal)
+function screensFakeActivity() as Array<Number>? {
+    return null;
+}
+
+(:anims)
+function screensFakeActivity() as Array<Number>? {
+    return null;
+}
+
+(:screens)
+function screensFakeActivity() as Array<Number>? {
+    return [142, 3160000, 486];   // 142 bpm, 52:40, 486 kcal: fits one and a half sets of padel
+}
+
 (:screens)
 function screensStart() as [WatchUi.Views, WatchUi.InputDelegates]? {
     var rules = savedRules(SPORT_PADEL);
     rules[3] = 1;   // point names 15, 30, 40 (clearer in the store than 5, 3, 4)
     var game = new Game(SPORT_PADEL, rules, US, screensLog(), null);
+    screensFakeTimes(game);
     getApp().game = game;
     var view = new ScoreView(game);
     new ScreensDriver(view).start();
     return [view, new ScoreDelegate(game, view)];
+}
+
+// The match started with the fake activity timer, and points took 34 s on average
+// (93 padel points in 52:40). Without this the stats page shows "0:18" and "--".
+(:screens)
+function screensFakeTimes(game as Game) as Void {
+    var now = System.getTimer();
+    game.matchStartAt = now - (screensFakeActivity() as Array<Number>)[1];
+    game.pointTimes = [now - 34000, now] as Array<Number>;
 }
 
 // Set 1 won 6-4 by us, set 2 at 3-2, game at 30-15.
@@ -59,18 +87,58 @@ class ScreensDriver {
     function onStep() as Void {
         _tick += 1;
         var page = _tick / SHOT_TICKS;
-        if (page >= NAMES.size()) {
+        var extra = page - NAMES.size();
+        if (extra >= EXTRA_SPORTS.size()) {
             System.println("SHOT done");
             _timer.stop();
             return;
         }
         var t = _tick % SHOT_TICKS;
+        if (extra < 0) {
+            if (t == 0) {
+                _view.movePage(1);
+            } else if (t == SHOT_TICKS - 1) {
+                System.println("SHOT " + (page + 1) + " " + NAMES[page]);
+            }
+            return;
+        }
+        // After the padel pages: the score screen of the other sports, numbered from 08.
         if (t == 0) {
-            _view.movePage(1);
+            var sport = EXTRA_SPORTS[extra] as Number;
+            // Only one activity session can record at a time.
+            var old = getApp().game;
+            if (old != null) {
+                (old as Game).discard();
+            }
+            var game = new Game(sport, defaultRules(sport), US, screensSportLog(sport), null);
+            game.toastText = null;
+            screensFakeTimes(game);
+            getApp().game = game;
+            _view = new ScoreView(game);
+            WatchUi.switchToView(_view, new ScoreDelegate(game, _view), WatchUi.SLIDE_IMMEDIATE);
         } else if (t == SHOT_TICKS - 1) {
-            System.println("SHOT " + (page + 1) + " " + NAMES[page]);
+            System.println("SHOT " + (8 + extra) + " " + EXTRA_NAMES[extra]);
         }
     }
+
+    hidden const EXTRA_SPORTS = [SPORT_BADMINTON, SPORT_VOLLEY];
+    hidden const EXTRA_NAMES = ["badminton", "volleyball"];
+}
+
+// Badminton: game 1 won 21-17, game 2 at 18-15. Volleyball: set 1 won 25-22, set 2 at 19-17.
+(:screens)
+function screensSportLog(sport as Number) as Array {
+    var plan = sport == SPORT_BADMINTON ? [17, 4, 15, 3] : [22, 3, 17, 2];
+    var log = [] as Array;
+    for (var g = 0; g < 4; g += 2) {
+        for (var i = 0; i < plan[g]; i++) {
+            log.addAll([US, THEM]);
+        }
+        for (var i = 0; i < plan[g + 1]; i++) {
+            log.add(US);
+        }
+    }
+    return log;
 }
 
 // Animation mode for the README GIFs. Only in the build made with anims.jungle.

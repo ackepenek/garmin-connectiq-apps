@@ -834,6 +834,11 @@ class ScoreView extends WatchUi.View {
                 kcal = (info.calories as Number).toString();
             }
         }
+        var fake = screensFakeActivity();
+        if (fake != null) {
+            hrN = fake[0];
+            kcal = fake[2].toString();
+        }
         var tl = timeline();
         if (_statsKey != _tlKey) {
             _runs = longestRuns(tl);
@@ -938,6 +943,10 @@ class ScoreView extends WatchUi.View {
         if (info != null && info.currentHeartRate != null) {
             hr = (info.currentHeartRate as Number).toString();
         }
+        var fake = screensFakeActivity();
+        if (fake != null) {
+            hr = fake[0].toString();
+        }
         var text = hr;
         if (withClock) {
             text += "   " + clockText();
@@ -986,6 +995,10 @@ class ScoreView extends WatchUi.View {
         var ms = 0;
         if (info != null && info.timerTime != null) {
             ms = info.timerTime as Number;
+        }
+        var fake = screensFakeActivity();
+        if (fake != null) {
+            ms = fake[1];
         }
         var s = ms / 1000;
         var h = s / 3600;
