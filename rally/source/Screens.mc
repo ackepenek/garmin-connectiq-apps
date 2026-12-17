@@ -5,7 +5,8 @@ import Toybox.WatchUi;
 
 // Screenshot mode for the store pictures. Only in the build made with screens.jungle
 // (monkey.jungle excludes the "screens" annotation, screens.jungle excludes "normal").
-// It opens a padel match in the middle of the second set and shows each page in turn.
+// It opens a padel match in the middle of the second set and shows each page in turn,
+// then the score screen of badminton, volleyball, tennis and squash.
 // Before each page is ready it prints "SHOT <n> <name>" so tools/screens.sh knows when to capture.
 
 const SHOT_STEP_MS = 1000;
@@ -121,21 +122,33 @@ class ScreensDriver {
         }
     }
 
-    hidden const EXTRA_SPORTS = [SPORT_BADMINTON, SPORT_VOLLEY];
-    hidden const EXTRA_NAMES = ["badminton", "volleyball"];
+    hidden const EXTRA_SPORTS = [SPORT_BADMINTON, SPORT_VOLLEY, SPORT_TENNIS, SPORT_SQUASH];
+    hidden const EXTRA_NAMES = ["badminton", "volleyball", "tennis", "squash"];
 }
 
+// Tennis: the same match as padel (set 1 won 6-4, set 2 at 3-2, game at 30-15).
 // Badminton: game 1 won 21-17, game 2 at 18-15. Volleyball: set 1 won 25-22, set 2 at 19-17.
+// Squash: games 11-6, 8-11, 11-9, game 4 at 9-7.
+// Plan: per set [winner, points each, then points in a row for the winner].
 (:screens)
 function screensSportLog(sport as Number) as Array {
-    var plan = sport == SPORT_BADMINTON ? [17, 4, 15, 3] : [22, 3, 17, 2];
+    if (sport == SPORT_TENNIS) {
+        return screensLog();
+    }
+    var plan = [[US, 22, 3], [US, 17, 2]];
+    if (sport == SPORT_BADMINTON) {
+        plan = [[US, 17, 4], [US, 15, 3]];
+    } else if (sport == SPORT_SQUASH) {
+        plan = [[US, 6, 5], [THEM, 8, 3], [US, 9, 2], [US, 7, 2]];
+    }
     var log = [] as Array;
-    for (var g = 0; g < 4; g += 2) {
-        for (var i = 0; i < plan[g]; i++) {
+    for (var g = 0; g < plan.size(); g++) {
+        var set = plan[g] as Array<Number>;
+        for (var i = 0; i < set[1]; i++) {
             log.addAll([US, THEM]);
         }
-        for (var i = 0; i < plan[g + 1]; i++) {
-            log.add(US);
+        for (var i = 0; i < set[2]; i++) {
+            log.add(set[0]);
         }
     }
     return log;
@@ -150,13 +163,15 @@ function screensSportLog(sport as Number) as Array {
 const ANIM_PLAN = [
     [SPORT_PADEL, SC_SIGNATURE, SC_SLOWMO, SC_ARENA, SC_TROPHY],
     [SPORT_BADMINTON, SC_SIGNATURE, SC_SLOWMO, SC_SMASH],
-    [SPORT_VOLLEY, SC_SIGNATURE, SC_SPIN, SC_FIREWORKS]
+    [SPORT_VOLLEY, SC_SIGNATURE, SC_SPIN, SC_FIREWORKS],
+    [SPORT_TENNIS, SC_SMASH, SC_NETCORD, SC_LOB],
+    [SPORT_SQUASH, SC_ZOOM, SC_COMET, SC_FIREWORKS]
 ];
 (:anims)
 const ANIM_SCENES = ["smash", "signature", "netcord", "rally", "lob", "bounce", "zoom", "comet", "spin",
     "fireworks", "duel", "slowmo", "arena", "trophy", "final"];
 (:anims)
-const ANIM_SPORTS = ["padel", "badminton", "volleyball"];
+const ANIM_SPORTS = ["padel", "badminton", "volleyball", "tennis", "squash"];
 
 (:anims)
 function screensStart() as [WatchUi.Views, WatchUi.InputDelegates]? {
@@ -166,12 +181,12 @@ function screensStart() as [WatchUi.Views, WatchUi.InputDelegates]? {
     return pair;
 }
 
-// Padel: set 1 won 6-4, set 2 at 3-2, game at 40-15. Badminton: 20-15. Volleyball: 24-20.
-// The next point of US wins a game (padel) or a set, which plays a scene.
+// Padel and tennis: set 1 won 6-4, set 2 at 3-2, game at 40-15. Badminton: 20-15. Volleyball: 24-20.
+// Squash: 10-6. The next point of US wins a game (padel, tennis) or a set, which plays a scene.
 (:anims)
 function animLog(sport as Number) as Array {
     var log = [] as Array;
-    if (sport == SPORT_PADEL) {
+    if (sport == SPORT_PADEL || sport == SPORT_TENNIS) {
         var games = [US, THEM, US, THEM, US, THEM, US, THEM, US, US, US, THEM, THEM, US, US];
         for (var i = 0; i < games.size(); i++) {
             var w = games[i];
@@ -181,8 +196,15 @@ function animLog(sport as Number) as Array {
         log.addAll([US, THEM, US, US]);
         return log;
     }
-    var both = sport == SPORT_BADMINTON ? 15 : 20;
-    var lead = sport == SPORT_BADMINTON ? 5 : 4;
+    var both = 20;      // volleyball
+    var lead = 4;
+    if (sport == SPORT_BADMINTON) {
+        both = 15;
+        lead = 5;
+    } else if (sport == SPORT_SQUASH) {
+        both = 6;
+        lead = 4;
+    }
     for (var i = 0; i < both; i++) {
         log.addAll([US, THEM]);
     }
