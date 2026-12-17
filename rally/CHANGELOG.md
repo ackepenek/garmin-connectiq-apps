@@ -1,6 +1,8 @@
 # Rally changelog
 
 ## Unreleased
+
+## 0.9.0
 - The start menu ends with the Rally name and the app version, so you can see which version is on your watch.
 
 ## 0.8.0
