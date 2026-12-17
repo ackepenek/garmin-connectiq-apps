@@ -1,6 +1,8 @@
 # Rally changelog
 
 ## Unreleased
+
+## 0.8.0
 - Padel: a BREAK POINT banner when the receiver can win the game. No more GAME POINT banner on almost every point.
 - Banners are shorter: the color shows whose point it is, so they are not cut in long languages.
 - The big score is in the exact center of the screen.
