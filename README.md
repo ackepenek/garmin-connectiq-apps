@@ -4,7 +4,7 @@ Connect IQ apps for Garmin watches (SDK 9.3.1). Each app lives in its own folder
 
 | App | Type | Status |
 |---|---|---|
-| [`rally/`](rally/README.md) | Device app: score keeper for padel, badminton, volleyball. Records its own activity. 49 watches. | v0.9.0 in the [store](https://apps.garmin.com/apps/1584f0df-8dd7-4cbe-99c4-7f12a4d83dba) |
+| [`rally/`](rally/README.md) | Device app: score keeper for padel, badminton, volleyball. Records its own activity. 49 watches. | In the [store](https://apps.garmin.com/apps/1584f0df-8dd7-4cbe-99c4-7f12a4d83dba) |
 | `hayalet/` | Data field: ghost runner inside the native Run. | planned |
 
 ---

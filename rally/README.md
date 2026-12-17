@@ -1,4 +1,4 @@
-# Rally – score keeper
+# Rally – Score Keeper
 
 ![Rally](store/hero.png)
 
