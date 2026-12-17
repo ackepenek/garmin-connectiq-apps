@@ -25,6 +25,7 @@
     <string id="MatchPoint">BALLE DE MATCH</string>
     <string id="SetPoint">BALLE DE SET</string>
     <string id="GamePoint">BALLE DE JEU</string>
+    <string id="BreakPoint">BALLE DE BREAK</string>
     <string id="GoldenPoint">POINT D'OR · décisif</string>
     <string id="StarPoint">STAR POINT · décisif</string>
     <string id="Advantage">AVANTAGE</string>

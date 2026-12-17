@@ -25,6 +25,7 @@
     <string id="MatchPoint">PUNTO DE PARTIDO</string>
     <string id="SetPoint">PUNTO DE SET</string>
     <string id="GamePoint">PUNTO DE JUEGO</string>
+    <string id="BreakPoint">BOLA DE BREAK</string>
     <string id="GoldenPoint">PUNTO DE ORO · decide</string>
     <string id="StarPoint">STAR POINT · decide</string>
     <string id="Advantage">VENTAJA</string>

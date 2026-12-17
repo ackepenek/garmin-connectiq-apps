@@ -1,6 +1,10 @@
 # Rally changelog
 
 ## Unreleased
+- Padel: a BREAK POINT banner when the receiver can win the game. No more GAME POINT banner on almost every point.
+- Banners are shorter: the color shows whose point it is, so they are not cut in long languages.
+- The big score is in the exact center of the screen.
+- The "games" label sits above its number and no longer touches the line.
 
 ## 0.7.0
 - New languages: Français, Deutsch, Italiano, Nederlands, Español, Русский (with English and Türkçe).

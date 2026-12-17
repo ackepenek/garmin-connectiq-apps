@@ -280,18 +280,19 @@ class Game {
         if (m.isDeuce()) {
             return [str(Rez.Strings.DeuceHint), C_WHITE, false];
         }
-        if (m.isPadel() && (up == EV_GAME || down == EV_GAME)) {
-            return ownerBanner(Rez.Strings.GamePoint, up == EV_GAME, down == EV_GAME, false);
+        // Padel: a game point of the server is normal and shows in the numbers. Only the receiver's one (break point) gets a banner.
+        if (m.isPadel()) {
+            var rcv = 1 - m.serve;
+            if ((rcv == US ? up : down) == EV_GAME) {
+                return ownerBanner(Rez.Strings.BreakPoint, rcv == US, rcv == THEM, false);
+            }
         }
         return null;
     }
 
+    // The color says whose state it is, so no " · US" suffix (it made long languages cut the text).
     hidden function ownerBanner(id as ResourceId, us as Boolean, them as Boolean, filled as Boolean) as Array {
-        var text = str(id);
-        if (us && them) {
-            return [text, C_WHITE, filled];
-        }
-        return [text + " · " + str(us ? Rez.Strings.Us : Rez.Strings.Them), us ? C_US : C_THEM, filled];
+        return [str(id), us && them ? C_WHITE : (us ? C_US : C_THEM), filled];
     }
 
     hidden function showToast(text as String, color as Number, ms as Number) as Void {

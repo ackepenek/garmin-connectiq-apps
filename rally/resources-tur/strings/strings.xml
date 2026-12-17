@@ -25,6 +25,7 @@
     <string id="MatchPoint">MAÇ SAYISI</string>
     <string id="SetPoint">SET SAYISI</string>
     <string id="GamePoint">OYUN SAYISI</string>
+    <string id="BreakPoint">BREAK SAYISI</string>
     <string id="GoldenPoint">ALTIN SAYI · kazanan alır</string>
     <string id="StarPoint">YILDIZ SAYI · kazanan alır</string>
     <string id="Advantage">AVANTAJ</string>

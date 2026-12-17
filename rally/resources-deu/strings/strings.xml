@@ -25,6 +25,7 @@
     <string id="MatchPoint">MATCHBALL</string>
     <string id="SetPoint">SATZBALL</string>
     <string id="GamePoint">SPIELBALL</string>
+    <string id="BreakPoint">BREAKBALL</string>
     <string id="GoldenPoint">GOLDEN POINT · entscheidet</string>
     <string id="StarPoint">STAR POINT · entscheidet</string>
     <string id="Advantage">VORTEIL</string>

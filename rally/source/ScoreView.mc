@@ -298,12 +298,15 @@ class ScoreView extends WatchUi.View {
         }
 
         // Toast, else the banner (match point, set point, deuce ...).
+        var pillOn = true;
         if (_game.toastText != null && now < _game.toastUntil) {
             pill(dc, cx, 130, _game.toastText as String, _game.toastColor, false);
         } else {
             var bn = _game.banner();
             if (bn != null) {
                 pill(dc, cx, 130, bn[0] as String, bn[1] as Number, bn[2] as Boolean);
+            } else {
+                pillOn = false;
             }
         }
 
@@ -329,15 +332,15 @@ class ScoreView extends WatchUi.View {
                     var a = i * 0.628;
                     var r0 = 50 + 40 * e;
                     var r1 = r0 + 16 * (1.0 - lk);
-                    dc.drawLine(toN(cx + 8 + r0 * 1.5 * Math.cos(a)), toN(ly + r0 * Math.sin(a)),
-                        toN(cx + 8 + r1 * 1.5 * Math.cos(a)), toN(ly + r1 * Math.sin(a)));
+                    dc.drawLine(toN(cx + r0 * 1.5 * Math.cos(a)), toN(ly + r0 * Math.sin(a)),
+                        toN(cx + r1 * 1.5 * Math.cos(a)), toN(ly + r1 * Math.sin(a)));
                 }
             } else {
-                dc.drawEllipse(cx + 8, ly, toN(60 + 70 * e), toN(36 + 30 * e));
+                dc.drawEllipse(cx, ly, toN(60 + 70 * e), toN(36 + 30 * e));
                 if (kind == 2 && lk > 0.25) {
                     // Second, later ring: a ripple.
                     var e2 = easeOut((lk - 0.25) / 0.75);
-                    dc.drawEllipse(cx + 8, ly, toN(50 + 60 * e2), toN(30 + 26 * e2));
+                    dc.drawEllipse(cx, ly, toN(50 + 60 * e2), toN(30 + 26 * e2));
                 }
             }
             dc.setPenWidth(1);
@@ -358,12 +361,14 @@ class ScoreView extends WatchUi.View {
         drawRow(dc, cx, rowY(THEM), THEM, sizeB, colB);
         drawFly(dc, cx, now);
 
-        // Divider with the name of the small column.
+        // Divider, and the name of the small column above its upper number (hidden while a banner could touch it).
         dc.setColor(C_LINE, Graphics.COLOR_TRANSPARENT);
         dc.fillRoundedRectangle(cx - 150, 260, 236, 3, 1);
         var colName = m.isPadel() ? Rez.Strings.GamesSmall : (_game.sport == SPORT_BADMINTON ? Rez.Strings.GamesSmall : Rez.Strings.SetsSmall);
         dc.setColor(C_GRAY, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx + 128, 261, Graphics.FONT_XTINY, str(colName), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        if (!pillOn) {
+            dc.drawText(cx + 128, rowY(THEM) - 40, Graphics.FONT_XTINY, str(colName), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        }
 
         // Heart rate and activity time.
         drawFooter(dc, cx, 404, m.isTiebreak() || m.scoreText().length() > 0);
@@ -388,7 +393,7 @@ class ScoreView extends WatchUi.View {
             }
         }
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx + 8, y, numFont(size), m.pointLabel(side), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(cx, y, numFont(size), m.pointLabel(side), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         var small = m.isPadel() ? (side == US ? m.ga : m.gb) : (side == US ? m.sa : m.sb);
         dc.setColor(C_SOFT, Graphics.COLOR_TRANSPARENT);
         dc.drawText(cx + 128, y, numFont(50), small.toString(), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
@@ -489,7 +494,7 @@ class ScoreView extends WatchUi.View {
         var a = (side == US ? ANG_DOWN : ANG_UP) * PI_F / 180.0;
         var x0 = cx + 196 * Math.cos(a);
         var y0 = cx - 196 * Math.sin(a);
-        var x1 = cx + 8;
+        var x1 = cx;
         var y1 = rowY(side);
         var col = side == US ? C_US : C_THEM;
         for (var g = 4; g >= 0; g--) {

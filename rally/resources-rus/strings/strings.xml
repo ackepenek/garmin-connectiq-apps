@@ -25,6 +25,7 @@
     <string id="MatchPoint">МАТЧБОЛ</string>
     <string id="SetPoint">СЕТБОЛ</string>
     <string id="GamePoint">ГЕЙМБОЛ</string>
+    <string id="BreakPoint">БРЕЙК-ПОЙНТ</string>
     <string id="GoldenPoint">ЗОЛОТОЕ ОЧКО · решающее</string>
     <string id="StarPoint">STAR POINT · решающее</string>
     <string id="Advantage">БОЛЬШЕ</string>
