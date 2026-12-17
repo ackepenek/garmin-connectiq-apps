@@ -1,6 +1,7 @@
 # Rally changelog
 
 ## Unreleased
+- Rally now runs on 49 watches: new round AMOLED models from Forerunner, Venu, vivoactive, fenix, epix, Instinct AMOLED, MARQ, Approach, D2 and Descent.
 
 ## 0.9.0
 - The start menu ends with the Rally name and the app version, so you can see which version is on your watch.
