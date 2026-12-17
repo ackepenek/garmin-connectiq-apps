@@ -52,6 +52,16 @@ function defaultRules(sport as Number) as Array<Number> {
     return [5, 0, 0, 0];
 }
 
+// Badminton and squash call a set a "game" (best of 3 / 5 games).
+function setsAreGames(sport as Number) as Boolean {
+    return sport == SPORT_BADMINTON || sport == SPORT_SQUASH;
+}
+
+// Rally scoring: every rally is a point (badminton, squash, volleyball).
+function isRallySport(sport as Number) as Boolean {
+    return sport == SPORT_BADMINTON || sport == SPORT_SQUASH || sport == SPORT_VOLLEY;
+}
+
 // Saved rules can be old or broken: returns valid rules, never null.
 function cleanRules(sport as Number, v as Object?) as Array<Number> {
     var r = defaultRules(sport);
