@@ -6,6 +6,10 @@
     <string id="PadelUp">PADEL</string>
     <string id="BadmintonUp">BADMİNTON</string>
     <string id="VolleyballUp">VOLEYBOL</string>
+    <string id="Tennis">Tenis</string>
+    <string id="Squash">Squash</string>
+    <string id="TennisUp">TENİS</string>
+    <string id="SquashUp">SQUASH</string>
     <string id="Us">BİZ</string>
     <string id="Them">ONLAR</string>
 
@@ -69,6 +73,7 @@
     <string id="Advantage2">Avantaj</string>
     <string id="Golden2">Altın sayı</string>
     <string id="Star2">Yıldız sayı</string>
+    <string id="NoAd">No-ad (kazanan alır)</string>
     <string id="RuleSets">Setler</string>
     <string id="BestOf3">3 setin 2'si</string>
     <string id="BestOf5">5 setin 3'ü</string>
@@ -126,6 +131,12 @@
     <string id="SideRight">SAĞ</string>
     <string id="SideLeft">SOL</string>
     <string id="ReceiverPicks">Alıcı tarafı seçer</string>
+    <string id="ServerPicks">Servisçi tarafı seçer</string>
+    <string id="WinBy2">10-10 · 2 sayı fark</string>
+    <string id="WhatsNew">Yenilikler</string>
+    <string id="WhatsNew1">Yeni spor: tenis</string>
+    <string id="WhatsNew2">Yeni spor: squash</string>
+    <string id="WhatsNew3">Daha hızlı menü ve skor</string>
     <string id="MomentumUp">MOMENTUM</string>
     <string id="LongestRun">en uzun seri</string>
     <string id="Breaks">kırma</string>

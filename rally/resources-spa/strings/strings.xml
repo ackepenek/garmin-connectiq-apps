@@ -6,6 +6,10 @@
     <string id="PadelUp">PÁDEL</string>
     <string id="BadmintonUp">BÁDMINTON</string>
     <string id="VolleyballUp">VOLEIBOL</string>
+    <string id="Tennis">Tenis</string>
+    <string id="Squash">Squash</string>
+    <string id="TennisUp">TENIS</string>
+    <string id="SquashUp">SQUASH</string>
     <string id="Us">NOS</string>
     <string id="Them">ELLOS</string>
 
@@ -69,6 +73,7 @@
     <string id="Advantage2">Ventaja</string>
     <string id="Golden2">Punto de oro</string>
     <string id="Star2">Star point</string>
+    <string id="NoAd">Punto decisivo</string>
     <string id="RuleSets">Sets</string>
     <string id="BestOf3">Al mejor de 3</string>
     <string id="BestOf5">Al mejor de 5</string>
@@ -126,6 +131,12 @@
     <string id="SideRight">DERECHA</string>
     <string id="SideLeft">IZQUIERDA</string>
     <string id="ReceiverPicks">El restador elige lado</string>
+    <string id="ServerPicks">El sacador elige lado</string>
+    <string id="WinBy2">10-10 · 2 de ventaja</string>
+    <string id="WhatsNew">Novedades</string>
+    <string id="WhatsNew1">Nuevo deporte: tenis</string>
+    <string id="WhatsNew2">Nuevo deporte: squash</string>
+    <string id="WhatsNew3">Menús y marcador más rápidos</string>
     <string id="MomentumUp">RACHA</string>
     <string id="LongestRun">racha más larga</string>
     <string id="Breaks">breaks</string>

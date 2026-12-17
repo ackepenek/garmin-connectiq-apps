@@ -6,6 +6,10 @@
     <string id="PadelUp">PADEL</string>
     <string id="BadmintonUp">BADMINTON</string>
     <string id="VolleyballUp">VOLLEYBAL</string>
+    <string id="Tennis">Tennis</string>
+    <string id="Squash">Squash</string>
+    <string id="TennisUp">TENNIS</string>
+    <string id="SquashUp">SQUASH</string>
     <string id="Us">WIJ</string>
     <string id="Them">ZIJ</string>
 
@@ -69,6 +73,7 @@
     <string id="Advantage2">Voordeel</string>
     <string id="Golden2">Golden point</string>
     <string id="Star2">Star point</string>
+    <string id="NoAd">No-ad (beslist)</string>
     <string id="RuleSets">Sets</string>
     <string id="BestOf3">Best of 3</string>
     <string id="BestOf5">Best of 5</string>
@@ -126,6 +131,12 @@
     <string id="SideRight">RECHTS</string>
     <string id="SideLeft">LINKS</string>
     <string id="ReceiverPicks">Ontvanger kiest de kant</string>
+    <string id="ServerPicks">Serveerder kiest de kant</string>
+    <string id="WinBy2">10-10 · met 2 winnen</string>
+    <string id="WhatsNew">Wat is er nieuw</string>
+    <string id="WhatsNew1">Nieuwe sport: tennis</string>
+    <string id="WhatsNew2">Nieuwe sport: squash</string>
+    <string id="WhatsNew3">Snellere menu's en scorescherm</string>
     <string id="MomentumUp">MOMENTUM</string>
     <string id="LongestRun">langste reeks</string>
     <string id="Breaks">breaks</string>

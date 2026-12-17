@@ -6,6 +6,10 @@
     <string id="PadelUp">ПАДЕЛ</string>
     <string id="BadmintonUp">БАДМИНТОН</string>
     <string id="VolleyballUp">ВОЛЕЙБОЛ</string>
+    <string id="Tennis">Теннис</string>
+    <string id="Squash">Сквош</string>
+    <string id="TennisUp">ТЕННИС</string>
+    <string id="SquashUp">СКВОШ</string>
     <string id="Us">МЫ</string>
     <string id="Them">ОНИ</string>
 
@@ -69,6 +73,7 @@
     <string id="Advantage2">Больше-меньше</string>
     <string id="Golden2">Золотое очко</string>
     <string id="Star2">Star point</string>
+    <string id="NoAd">Решающее очко</string>
     <string id="RuleSets">Сеты</string>
     <string id="BestOf3">До 2 побед</string>
     <string id="BestOf5">До 3 побед</string>
@@ -126,6 +131,12 @@
     <string id="SideRight">СПРАВА</string>
     <string id="SideLeft">СЛЕВА</string>
     <string id="ReceiverPicks">Принимающий выбирает</string>
+    <string id="ServerPicks">Подающий выбирает</string>
+    <string id="WinBy2">10-10 · разница 2</string>
+    <string id="WhatsNew">Что нового</string>
+    <string id="WhatsNew1">Новый спорт: теннис</string>
+    <string id="WhatsNew2">Новый спорт: сквош</string>
+    <string id="WhatsNew3">Быстрее меню и экран счёта</string>
     <string id="MomentumUp">ИМПУЛЬС</string>
     <string id="LongestRun">лучшая серия</string>
     <string id="Breaks">брейки</string>
