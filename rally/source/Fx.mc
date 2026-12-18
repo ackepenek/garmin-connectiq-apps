@@ -1828,21 +1828,26 @@ class Fx {
         }
     }
 
-    // ---- won match: trophy with turning light rays ----
+    // ---- won match: trophy in a soft gold glow, light rings go out when it lands ----
 
     hidden function trophy(dc as Graphics.Dc, t as Float) as Void {
         var cy = 222;
         var grow = easeOut(seg(t, 0.0, 0.3));
-        // Light rays behind.
-        var dim = mix(C_GOLD, C_BG, 0.72);
-        dc.setColor(dim, Graphics.COLOR_TRANSPARENT);
-        for (var i = 0; i < 12; i++) {
-            var a = 2.0 * PI_F * i / 12 + t * 1.2;
-            var r = 200 * grow;
-            var w = 0.11;
-            dc.fillPolygon(SP([[SX, cy],
-                [toN(SX + r * Math.cos(a - w)), toN(cy + r * Math.sin(a - w))],
-                [toN(SX + r * Math.cos(a + w)), toN(cy + r * Math.sin(a + w))]]));
+        // Soft glow behind: discs from wide and dark to small and bright, it breathes a little.
+        var br = 1.0 + 0.04 * Math.sin(t * 2.0 * PI_F * 2.0);
+        for (var i = 0; i < 5; i++) {
+            var r = (150 - i * 26) * grow * br;
+            if (r >= 1) {
+                dc.setColor(mix(C_GOLD, C_BG, (0.9 - i * 0.07).toFloat()), Graphics.COLOR_TRANSPARENT);
+                dc.fillCircle(S(SX), S(cy), S(r));
+            }
+        }
+        // Two thin rings go out when the cup lands.
+        for (var i = 0; i < 2; i++) {
+            var rk = seg(t, 0.45 + i * 0.12, 0.85 + i * 0.12);
+            if (rk > 0.0) {
+                ring(dc, SX, cy, 60 + 120 * easeOut(rk), rk, C_GOLD, 2);
+            }
         }
         var s = 1.7 * easeBack(seg(t, 0.1, 0.5));
         var y = cy + 90 * (1.0 - easeOut(seg(t, 0.1, 0.5)));
