@@ -114,7 +114,7 @@ Real screenshots from the Connect IQ simulator (Forerunner 965). Made with `make
 | ![Pause menu](store/screens/03-pause-menu.png) | |
 | The live score on top. Resume, fix score, server, new match, save, effects, discard. | |
 
-| Padel | Games 0-15-30-40, deuce and advantage. Sets to 6 games (2 clear), tiebreak to 7 at 6-6. Serve changes every game; in a tiebreak after the first point, then every 2 points. Change ends after odd games and every 6 tiebreak points. | At 40-40: advantage / golden point / star point (3rd deuce = next point wins). Best of 3 or 1 set. Deciding set: full set or super tiebreak to 10. Score style: 0-5-3-4 or 0-15-30-40. |
+| Padel | Games 0-15-30-40, deuce and advantage. Sets to 6 games (2 clear), tiebreak to 7 at 6-6. Serve changes every game; in a tiebreak after the first point, then every 2 points. Change ends after odd games and every 6 tiebreak points. | At 40-40: advantage / golden point / star point (3rd deuce = next point wins). Best of 3 or 1 set. Deciding set: full set or super tiebreak to 10. Score style: 0-15-30-40 (default) or 0-5-3-4. |
 | Tennis | The padel engine with 15-30-40 labels: deuce and advantage, sets to 6 games, tiebreak to 7 at 6-6. | At 40-40: advantage / no-ad (next point wins). Best of 3 or 1 set. Deciding set: full set or super tiebreak to 10 (default). |
 | Badminton | Volleyball |
 | Squash | PAR-11: rally point to 11, win by 2, no cap. The rally winner serves; the server picks the box at a new hand, then switches box after each point won. | Best of 5 (default) or best of 3. |
@@ -129,7 +129,7 @@ Each event has its own pattern, so you can feel it without looking:
 
 | Event | Pattern |
 |---|---|
-| Point | one short tick |
+| Point | US: one short pulse · THEM: two short pulses |
 | Undo, fix score | one long buzz |
 | Change server | two short ticks |
 | Game | two pulses |

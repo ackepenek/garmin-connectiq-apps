@@ -12,6 +12,7 @@
 - Better layouts for watches with 390 and 416 pixel screens.
 - Squash: the court page tells the server to pick the box, then to switch box.
 - "What's new" at the end of the sport menu shows the changes of this version.
+- Padel: point names 0-15-30-40 are now the default. 0-5-3-4 is still in the options.
 - Fix: who serves after a tiebreak.
 - Fix: a new match no longer shows the timeline and stats of the last one.
 - Fix: at 10-10 and later in squash the banner says "Win by 2" (no wrong score).
