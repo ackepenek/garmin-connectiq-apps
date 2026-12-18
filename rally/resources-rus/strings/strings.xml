@@ -42,10 +42,15 @@
     <string id="UndoneThem">Отмена: очко ОНИ</string>
     <string id="UndoneServe">Отмена: смена подачи</string>
     <string id="ServerChanged">Подача сменена</string>
-    <string id="PointsDropped">далее очки удалены</string>
+    <string id="PointsDropped">Удалено далее очков: $1$</string>
     <string id="MatchOverHint">Матч окончен · START</string>
-    <string id="LogFull">Матч слишком долгий</string>
+    <string id="LogFull">Слишком долго · новый матч</string>
     <string id="NoRecording">Запись выкл.</string>
+    <string id="SaveFailed">Ошибка сохранения</string>
+    <string id="StorageFailed">Сбой резервной копии</string>
+    <string id="Saved">Сохранено</string>
+    <string id="AvgHr">ср. пульс</string>
+    <string id="SummaryHint">Любая кнопка: выход</string>
 
     <!-- match over -->
     <string id="YouWon">ПОБЕДА</string>

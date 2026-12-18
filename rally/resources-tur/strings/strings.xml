@@ -42,10 +42,15 @@
     <string id="UndoneThem">Geri alındı: ONLAR sayı</string>
     <string id="UndoneServe">Geri alındı: servis</string>
     <string id="ServerChanged">Servis değişti</string>
-    <string id="PointsDropped">sonraki sayı silindi</string>
+    <string id="PointsDropped">$1$ sonraki sayı silindi</string>
     <string id="MatchOverHint">Maç bitti · START</string>
-    <string id="LogFull">Maç çok uzun</string>
+    <string id="LogFull">Çok uzun · yeni maç</string>
     <string id="NoRecording">Kayıt yapılamıyor</string>
+    <string id="SaveFailed">Kaydedilemedi</string>
+    <string id="StorageFailed">Yedekleme başarısız</string>
+    <string id="Saved">Kaydedildi</string>
+    <string id="AvgHr">ort. nabız</string>
+    <string id="SummaryHint">Kapatmak için tuş</string>
 
     <!-- match over -->
     <string id="YouWon">KAZANDIN</string>

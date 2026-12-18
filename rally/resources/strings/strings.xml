@@ -42,10 +42,15 @@
     <string id="UndoneThem">Undone: THEM point</string>
     <string id="UndoneServe">Undone: server change</string>
     <string id="ServerChanged">Server changed</string>
-    <string id="PointsDropped">later points removed</string>
+    <string id="PointsDropped">$1$ later points removed</string>
     <string id="MatchOverHint">Match over · START</string>
-    <string id="LogFull">Match too long</string>
+    <string id="LogFull">Too long · new match</string>
     <string id="NoRecording">Recording off</string>
+    <string id="SaveFailed">Save failed</string>
+    <string id="StorageFailed">Backup failed</string>
+    <string id="Saved">Saved</string>
+    <string id="AvgHr">avg HR</string>
+    <string id="SummaryHint">Any key to close</string>
 
     <!-- match over -->
     <string id="YouWon">YOU WON</string>

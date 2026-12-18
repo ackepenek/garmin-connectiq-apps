@@ -33,7 +33,16 @@ class RTitle extends WatchUi.Drawable {
         self.color = color;
     }
 
+    // A draw error must not crash the app (and lose the FIT recording).
     function draw(dc as Graphics.Dc) as Void {
+        try {
+            paint(dc);
+        } catch (e) {
+            dbg("title draw failed");
+        }
+    }
+
+    hidden function paint(dc as Graphics.Dc) as Void {
         dc.setColor(C_WHITE, C_BG);
         dc.clear();
         var w = dc.getWidth();
@@ -102,7 +111,16 @@ class RItem extends WatchUi.CustomMenuItem {
         self.color = color;
     }
 
+    // A draw error must not crash the app (and lose the FIT recording).
     function draw(dc as Graphics.Dc) as Void {
+        try {
+            paint(dc);
+        } catch (e) {
+            dbg("item draw failed");
+        }
+    }
+
+    hidden function paint(dc as Graphics.Dc) as Void {
         var h = dc.getHeight();
         var sw = screenW();
         // The row starts right of the menu's left gutter: find the screen center in it.
@@ -205,7 +223,16 @@ class RFooter extends WatchUi.Drawable {
         Drawable.initialize({});
     }
 
+    // A draw error must not crash the app (and lose the FIT recording).
     function draw(dc as Graphics.Dc) as Void {
+        try {
+            paint(dc);
+        } catch (e) {
+            dbg("footer draw failed");
+        }
+    }
+
+    hidden function paint(dc as Graphics.Dc) as Void {
         dc.setColor(C_WHITE, C_BG);
         dc.clear();
         var cx = dc.getWidth() / 2;

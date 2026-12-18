@@ -42,10 +42,15 @@
     <string id="UndoneThem">Rückg.: Punkt SIE</string>
     <string id="UndoneServe">Rückg.: Aufschlag</string>
     <string id="ServerChanged">Aufschlagwechsel</string>
-    <string id="PointsDropped">spätere Punkte entfernt</string>
+    <string id="PointsDropped">$1$ spätere Punkte entfernt</string>
     <string id="MatchOverHint">Match vorbei · START</string>
-    <string id="LogFull">Match zu lang</string>
+    <string id="LogFull">Zu lang · neues Match</string>
     <string id="NoRecording">Aufzeichnung aus</string>
+    <string id="SaveFailed">Speichern fehlgeschlagen</string>
+    <string id="StorageFailed">Sicherung fehlgeschlagen</string>
+    <string id="Saved">Gespeichert</string>
+    <string id="AvgHr">Ø Puls</string>
+    <string id="SummaryHint">Taste zum Schließen</string>
 
     <!-- match over -->
     <string id="YouWon">GEWONNEN</string>

@@ -15,6 +15,7 @@ class IntroView extends WatchUi.View {
     hidden var _start as Number = 0;
     hidden var _timer as Timer.Timer?;
     hidden var _done as Boolean = false;
+    hidden var _fails as Number = 0;
     hidden var _font as Graphics.VectorFont or Graphics.FontDefinition = Graphics.FONT_LARGE;
 
     function initialize(sport as Number) {
@@ -72,7 +73,17 @@ class IntroView extends WatchUi.View {
         _done = true;
         stopTimer();
         // The intro fades to black itself, so the menu comes in without a slide.
-        WatchUi.switchToView(buildSportMenu(), new SportMenuDelegate(), WatchUi.SLIDE_IMMEDIATE);
+        try {
+            WatchUi.switchToView(buildSportMenu(), new SportMenuDelegate(), WatchUi.SLIDE_IMMEDIATE);
+        } catch (e) {
+            // Any key tries again; a second failure closes the app (storage keeps the session).
+            dbg("intro menu failed");
+            _fails++;
+            if (_fails >= 2) {
+                System.exit();
+            }
+            _done = false;
+        }
     }
 
     function onUpdate(dc as Graphics.Dc) as Void {
