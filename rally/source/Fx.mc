@@ -138,6 +138,9 @@ class Fx {
     hidden var _bag as Array<Number> = [] as Array<Number>;
     hidden var _last as Number = -1;
     hidden var _col as Number = C_US;
+    // Confetti: faded colors of this frame and the corners of one piece, reused each frame.
+    hidden var _confCols as Array<Number> = [0, 0, 0, 0, 0] as Array<Number>;
+    hidden var _confPts as Array<[Numeric, Numeric]> = [[0, 0], [0, 0], [0, 0], [0, 0]] as Array<[Numeric, Numeric]>;
 
     function initialize(s as Number) {
         sport = s;
@@ -272,8 +275,15 @@ class Fx {
     // Falling confetti over the result screen.
     function drawConfetti(dc as Graphics.Dc, now as Number) as Void {
         var k = clamp01((now - confettiAt) / CONFETTI_MS.toFloat());
-        var colors = [C_US, C_THEM, C_GOLD, C_WHITE, sportColor(sport)];
         var out = seg(k, 0.75, 1.0);
+        // 40 pieces per frame: colors faded once, one point array reused (no arrays per piece).
+        var cols = _confCols;
+        cols[0] = fade(C_US, out);
+        cols[1] = fade(C_THEM, out);
+        cols[2] = fade(C_GOLD, out);
+        cols[3] = fade(C_WHITE, out);
+        cols[4] = fade(sportColor(sport), out);
+        var pts = _confPts;
         for (var i = 0; i < 40; i++) {
             var fall = 520 + 380 * rnd(seed, i + 100);
             var y = -20 - 240 * rnd(seed, i + 50) + fall * k;
@@ -284,9 +294,23 @@ class Fx {
             var ang = k * 9.0 * (rnd(seed, i + 150) - 0.5) * 2.0 + i;
             // The piece turns over while it falls: its width goes through zero.
             var flip = 0.15 + absF(Math.cos(k * 14.0 + i * 1.7)) * 0.85;
-            var piece = [[-7 * flip, -3.5], [7 * flip, -3.5], [7 * flip, 3.5], [-7 * flip, 3.5]] as Array<Array<Numeric>>;
-            dc.setColor(fade(colors[i % 5] as Number, out), Graphics.COLOR_TRANSPARENT);
-            dc.fillPolygon(SP(xform(piece, x, y, 1.0, ang.toFloat())));
+            // A 14 x 7 piece turned by ang around (x, y), like xform() and SP() of its corners.
+            var c = Math.cos(ang);
+            var sn = Math.sin(ang);
+            var hw = 7 * flip;
+            for (var j = 0; j < 4; j++) {
+                var px = j == 0 || j == 3 ? -hw : hw;
+                var py = j < 2 ? -3.5 : 3.5;
+                var p = pts[j] as Array<Numeric>;
+                p[0] = toN(x + px * c - py * sn);
+                p[1] = toN(y + px * sn + py * c);
+                if (gK != 1.0) {
+                    p[0] = p[0] * gK;
+                    p[1] = p[1] * gK;
+                }
+            }
+            dc.setColor(cols[i % 5], Graphics.COLOR_TRANSPARENT);
+            dc.fillPolygon(pts);
         }
     }
 
@@ -677,7 +701,7 @@ class Fx {
             // Racket: upright, it gives a little on the hit and shakes in slow motion.
             var give = Math.sin(PI_F * sk) * 10 * (1.0 - sk);
             var wob = Math.sin(sk * 18.0) * 0.06 * (1.0 - sk);
-            drawRacket(dc, sport, ix - 26 - give, iy + 6, 1.7, wob.toFloat(), fade(C_WHITE, o));
+            drawRacketFaded(dc, sport, ix - 26 - give, iy + 6, 1.7, wob.toFloat(), C_WHITE, o);
             // String waves go out from the hit point.
             for (var w = 0; w < 3; w++) {
                 var wk = seg(sk, w * 0.18, 0.5 + w * 0.18);
@@ -1021,7 +1045,7 @@ class Fx {
                 var ang = -1.3 + 2.0 * sw;
                 var rx = hp[0] + 40 + 30 * Math.cos(ang - PI_F / 2) + 140 * easeIn(away);
                 var ry = hp[1] + 30 + 30 * Math.sin(ang - PI_F / 2) + 60 * easeIn(away);
-                drawRacket(dc, sport, rx, ry, 1.4, ang.toFloat(), fade(_col, g > away ? g : away));
+                drawRacketFaded(dc, sport, rx, ry, 1.4, ang.toFloat(), _col, (g > away ? g : away).toFloat());
             }
         }
         // Hit flash.
@@ -1093,7 +1117,7 @@ class Fx {
                 }
                 dc.setPenWidth(S(1));
             } else {
-                drawRacket(dc, sport, 118 + 70 * k1, 150 + 34 * k1, 1.6, -1.3 + 2.0 * k1, fade(C_WHITE, gone));
+                drawRacketFaded(dc, sport, 118 + 70 * k1, 150 + 34 * k1, 1.6, -1.3 + 2.0 * k1, C_WHITE, gone);
             }
         }
         if (t >= 0.22 && t < 0.64) {
@@ -1365,7 +1389,7 @@ class Fx {
         var gone = seg(t, 0.3, 0.45);
         if (gone < 1.0) {
             var sw = easeInOut(seg(t, 0.1, 0.24));
-            drawRacket(dc, sport, 96, 136, 1.3, (-1.8 + 2.4 * sw).toFloat(), fade(C_WHITE, gone));
+            drawRacketFaded(dc, sport, 96, 136, 1.3, (-1.8 + 2.4 * sw).toFloat(), C_WHITE, gone);
         }
         var hk = seg(t, 0.22, 0.34);
         if (hk > 0.0 && hk < 1.0) {
@@ -1743,7 +1767,7 @@ class Fx {
         if (sport == SPORT_VOLLEY) {
             ball(dc, SX, SY, 70 * grow * (1.0 - 0.3 * o), turn, 0.0);
         } else {
-            drawRacket(dc, sport, SX, SY - 20, 1.9 * grow * (1.0 - 0.3 * o), turn.toFloat(), fade(C_WHITE, o * 0.8));
+            drawRacketFaded(dc, sport, SX, SY - 20, 1.9 * grow * (1.0 - 0.3 * o), turn.toFloat(), C_WHITE, o * 0.8);
             // The ball orbits the racket head.
             var ba = turn * 1.5;
             ball(dc, SX + 90 * Math.cos(ba), SY - 20 + 90 * Math.sin(ba), 11, turn, (ba + PI_F / 2).toFloat());

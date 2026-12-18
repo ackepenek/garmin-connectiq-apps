@@ -30,6 +30,7 @@ const LAND_MS = 780;     // ring around the score after the ball lands
 const CARD_IN_MS = 850;  // the score card slides in after a scene
 const PAGES = 5;   // Score, Court, Momentum, Match, Stats
 const PAGE_BACK_MS = 10000;   // other pages go back to the Score page after this time
+const MP_PULSE_MS = 7778;     // match point pulse: 7 breaths at 0.9 Hz, then it rests (battery)
 
 // Button angles on the fr965 bezel (0 = 3 o'clock, counter-clockwise).
 const ANG_UP = 180;
@@ -77,6 +78,27 @@ class ScoreView extends WatchUi.View {
     hidden var _frame as Number = 0;
     hidden var _infoFrame as Number = -1;
     hidden var _info as Activity.Info? = null;
+    // When the running one-shot anim timer fires (valid while _animOn).
+    hidden var _animDue as Number = 0;
+    // Match point pulse: it starts again after every point and rests after MP_PULSE_MS.
+    hidden var _mpMatch as Match? = null;
+    hidden var _mpRev as Number = -1;
+    hidden var _mpSince as Number = 0;
+    // eventTitle() result for [match, rev, overlay event, overlay side].
+    hidden var _evKey as Array? = null;
+    hidden var _ev as Array = [] as Array;
+    // Fitted text that moves (scene title, overlay title): [text, font, width, fitted font, fitted text] by slot.
+    hidden var _moveFits as Dictionary<Number, Array> = {} as Dictionary<Number, Array>;
+    // Result screen header and set scores, made again only when the match or its log changes.
+    hidden var _resMatch as Match? = null;
+    hidden var _resRev as Number = -1;
+    hidden var _resN as Number = -1;
+    hidden var _resHead as String = "";
+    hidden var _resSets as String = "";
+    // Average point time and the point time list it was made from.
+    hidden var _avgSrc as Array<Number>? = null;
+    hidden var _avgN as Number = -1;
+    hidden var _avg as Number = -1;
 
     function initialize(game as Game) {
         View.initialize();
@@ -92,6 +114,7 @@ class ScoreView extends WatchUi.View {
 
     function onShow() as Void {
         dbg("ScoreView.onShow");
+        prebuildSprites(_game.sport);
         try {
             if (_tick == null) {
                 _tick = new Timer.Timer();
@@ -122,11 +145,15 @@ class ScoreView extends WatchUi.View {
 
     function onTick() as Void {
         _ticks += 1;
-        _game.flush();
+        var now = System.getTimer();
+        // Save only when no animation runs: a flash write can drop frames.
+        if (!animBusy(now) && now - _game.popAt > 2000) {
+            _game.flush();
+        }
         if (_ticks % 30 == 0) {
             dbg("alive tick " + _ticks);
         }
-        if (_page != 0 && System.getTimer() - _pageAt > PAGE_BACK_MS) {
+        if (_page != 0 && now - _pageAt > PAGE_BACK_MS) {
             _page = 0;
         }
         WatchUi.requestUpdate();
@@ -134,6 +161,7 @@ class ScoreView extends WatchUi.View {
 
     function onAnim() as Void {
         _animOn = false;
+        _animDue = 0;
         WatchUi.requestUpdate();
     }
 
@@ -215,14 +243,19 @@ class ScoreView extends WatchUi.View {
         scheduleAnim(now);
     }
 
-    hidden function scheduleAnim(now as Number) as Void {
-        var busy = (_game.popSide >= 0 && now - _game.popAt < popDelay() + POP_MS + LAND_MS)
+    // A point pop, a scene, confetti or the card slide is running.
+    hidden function animBusy(now as Number) as Boolean {
+        return (_game.popSide >= 0 && now - _game.popAt < popDelay() + POP_MS + LAND_MS)
             || _game.fx.busy(now)
             || (_game.overlayEv != 0 && now < cardStart() + CARD_IN_MS);
+    }
+
+    hidden function scheduleAnim(now as Number) as Void {
+        var busy = animBusy(now);
         // Toast and overlay end on time, not only at the next 1 s tick.
         var wait = FRAME_MS;
-        if (!busy && _page == 0 && matchPointSide() != -2) {
-            // The match point pulse is slow: fewer frames save battery.
+        if (!busy && _page == 0 && matchPointSide() != -2 && !pulseResting(now)) {
+            // The match point pulse is slow: fewer frames save battery. It rests after a few breaths.
             busy = true;
             wait = 200;
         }
@@ -253,15 +286,20 @@ class ScoreView extends WatchUi.View {
                 return;
             }
         }
-        if (_animOn) {
+        // A running timer that fires later (e.g. 200 ms pulse) must not hold back a sooner frame.
+        var due = now + wait;
+        if (_animOn && due >= _animDue) {
             return;
         }
         try {
             if (_anim == null) {
                 _anim = new Timer.Timer();
+            } else if (_animOn) {
+                (_anim as Timer.Timer).stop();
             }
             (_anim as Timer.Timer).start(method(:onAnim), wait, false);
             _animOn = true;
+            _animDue = due;
         } catch (e) {
             dbg("anim start failed");
         }
@@ -604,6 +642,23 @@ class ScoreView extends WatchUi.View {
         dc.drawText(S(x), S(y), e[3] as Graphics.FontType, e[4] as String, justify);
     }
 
+    // drawFit for text that moves: the fit is kept by slot and made again only when the text,
+    // font or free width changes (the width changes only while the text slides).
+    hidden function drawFitMoving(dc as Graphics.Dc, slot as Number, x as Number, y as Number, font as Graphics.FontType,
+            text as String, justify as Number, maxW as Number) as Void {
+        var w = rowWidth(y, 44);
+        if (maxW > 0 && maxW < w) {
+            w = maxW;
+        }
+        var e = _moveFits.get(slot);
+        if (e == null || !(e[0] as String).equals(text) || e[1] != font || e[2] != w) {
+            var ft = fitText(dc, text, font, S(w), 16);
+            e = [text, font, w, ft[0], ft[1]];
+            _moveFits.put(slot, e);
+        }
+        dc.drawText(S(x), S(y), e[3] as Graphics.FontType, e[4] as String, justify);
+    }
+
     // Activity info, read once per frame.
     hidden function actInfo() as Activity.Info? {
         if (_infoFrame != _frame) {
@@ -617,6 +672,17 @@ class ScoreView extends WatchUi.View {
 
     // [title, us number, them number] of the game / set / match just won.
     hidden function eventTitle() as Array {
+        var g = _game;
+        var m = g.match;
+        var key = _evKey;
+        if (key == null || key[0] != m || key[1] != m.rev || key[2] != g.overlayEv || key[3] != g.overlaySide) {
+            _ev = makeEventTitle();
+            _evKey = [m, m.rev, g.overlayEv, g.overlaySide];
+        }
+        return _ev;
+    }
+
+    hidden function makeEventTitle() as Array {
         var g = _game;
         var m = g.match;
         var side = m.over != 0 ? (m.over == 1 ? US : THEM) : g.overlaySide;
@@ -646,7 +712,7 @@ class ScoreView extends WatchUi.View {
         var color = fx.side == US ? C_US : C_THEM;
         var k = easeOut(seg(now - fx.at, 0, 300));
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        drawFit(dc, cx, toN(84 - 20 * (1.0 - k)), numFont(36), info[0] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER, 0);
+        drawFitMoving(dc, 1, cx, toN(84 - 20 * (1.0 - k)), numFont(36), info[0] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER, 0);
         if (_game.match.over == 0 && _game.overlayEnds) {
             // Change ends must be seen at once, not only after the scene.
             pill(dc, cx, 132, rs(Rez.Strings.ChangeEnds), C_WHITE, true);
@@ -722,13 +788,27 @@ class ScoreView extends WatchUi.View {
             return;
         }
         var col = side == US ? C_US : (side == THEM ? C_THEM : C_WHITE);
-        var k = 0.5 + 0.5 * Math.sin(now / 1000.0 * 2.0 * PI_F * 0.9);
+        var m = _game.match;
+        if (m != _mpMatch || m.rev != _mpRev) {
+            _mpMatch = m;
+            _mpRev = m.rev;
+            _mpSince = now;
+        }
+        // Whole breaths from the first frame, then it rests at k = 0.5 (no frames needed).
+        var t = now - _mpSince;
+        var k = t >= MP_PULSE_MS ? 0.5 : 0.5 + 0.5 * Math.sin(t / 1000.0 * 2.0 * PI_F * 0.9);
         var cx = SX;
         dc.setColor(fade(col, (0.82 - 0.5 * k).toFloat()), Graphics.COLOR_TRANSPARENT);
         // At the very edge, under the button arcs and away from the hint words.
         dc.setPenWidth(S(3 + 3 * k));
         dc.drawCircle(S(cx), S(cx), S(cx - 3));
         dc.setPenWidth(S(1));
+    }
+
+    // True when the match point pulse of this point has done its breaths (it starts at its first frame).
+    hidden function pulseResting(now as Number) as Boolean {
+        var m = _game.match;
+        return m == _mpMatch && m.rev == _mpRev && now - _mpSince >= MP_PULSE_MS;
     }
 
     hidden function drawOverlay(dc as Graphics.Dc, now as Number) as Void {
@@ -749,7 +829,7 @@ class ScoreView extends WatchUi.View {
         // Inside the circle and away from the button arcs.
         dc.drawRoundedRectangle(S(cx - 165), S(122 + dy), S(330), S(228), S(36));
         dc.setPenWidth(S(1));
-        drawFit(dc, cx, 160 + dy, numFont(40), info[0] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER, 300);
+        drawFitMoving(dc, 2, cx, 160 + dy, numFont(40), info[0] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER, 300);
 
         dc.setColor(fade(C_US, fk), Graphics.COLOR_TRANSPARENT);
         dc.drawText(S(cx - 26), S(238 + dy), numFont(96), (info[1] as Number).toString(), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
@@ -782,21 +862,27 @@ class ScoreView extends WatchUi.View {
         }
         drawHints(dc, false);
 
+        if (_resMatch != m || _resRev != m.rev || _resN != g.results.size()) {
+            _resHead = _upper[g.sport] + " · " + rs(Rez.Strings.MatchShort) + g.matchNumber();
+            var text = "";
+            for (var i = 0; i < m.sets.size(); i++) {
+                var s = m.sets[i];
+                var one = s[0] + "-" + s[1];
+                text += (i > 0 ? "  " : "") + (s[2] == SET_SUPER ? "[" + one + "]" : one);
+            }
+            _resSets = text;
+            _resMatch = m;
+            _resRev = m.rev;
+            _resN = g.results.size();
+        }
         dc.setColor(accent, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(cx), S(52), Graphics.FONT_XTINY, _upper[g.sport] + " · " + rs(Rez.Strings.MatchShort) + g.matchNumber(),
-            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(S(cx), S(52), Graphics.FONT_XTINY, _resHead, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(won ? C_US : C_THEM, Graphics.COLOR_TRANSPARENT);
         fitDraw(dc, cx, 104, numFont(50), rs(won ? Rez.Strings.YouWon : Rez.Strings.YouLost),
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
-        var text = "";
-        for (var i = 0; i < m.sets.size(); i++) {
-            var s = m.sets[i];
-            var one = s[0] + "-" + s[1];
-            text += (i > 0 ? "  " : "") + (s[2] == SET_SUPER ? "[" + one + "]" : one);
-        }
         dc.setColor(C_WHITE, Graphics.COLOR_TRANSPARENT);
-        fitDraw(dc, cx, 168, numFont(m.sets.size() > 3 ? 40 : 52), text, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        fitDraw(dc, cx, 168, numFont(m.sets.size() > 3 ? 40 : 52), _resSets, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
         drawBars(dc, cx, 246);
 
@@ -931,7 +1017,12 @@ class ScoreView extends WatchUi.View {
             _statsKey = _tlGen;
         }
         var runs = _runs as Array;
-        var avg = g.avgPointSec();
+        if (g.pointTimes != _avgSrc || g.pointTimes.size() != _avgN) {
+            _avg = g.avgPointSec();
+            _avgSrc = g.pointTimes;
+            _avgN = g.pointTimes.size();
+        }
+        var avg = _avg;
         var last = m.usesGames()
             ? [_breaks, rs(Rez.Strings.Breaks)]
             : [[m.wa, m.wb], rs(Rez.Strings.Points)];

@@ -669,60 +669,48 @@ function drawMomentum(dc as Graphics.Dc, g as Game, tl as Array<Array<Number> >,
         dc.setColor(C_GRAY, Graphics.COLOR_TRANSPARENT);
         dc.drawText(S(SX), S(mid - 24), Graphics.FONT_XTINY, str(Rez.Strings.NoPointsYet), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     } else {
-        // The last 80 points at most.
-        var from = n > 80 ? n - 80 : 0;
-        var lead = 0;
-        for (var i = 0; i < from; i++) {
-            lead += tl[i][0] == US ? 1 : -1;
+        // The page redraws up to 20 times a second: the columns and lines are made only when the timeline changes.
+        if (tl != gMomTl || m.usesGames() != gMomGames) {
+            gMomPix = momentumPix(tl, m.usesGames(), left, right, mid, amp);
+            gMomTl = tl;
+            gMomGames = m.usesGames();
         }
-        var leads = [] as Array<Number>;
-        var peak = 3;
-        var l = lead;
-        for (var i = from; i < n; i++) {
-            l += tl[i][0] == US ? 1 : -1;
-            leads.add(l);
-            var al = l < 0 ? -l : l;
-            if (al > peak) {
-                peak = al;
-            }
-        }
-        var cnt = leads.size();
-        var step = (right - left).toFloat() / cnt;
+        var pix = gMomPix;
+        var cnt = pix.size();
         var shown = on ? toN(cnt * easeOut(seg(since, 150, 1300))) : cnt;
-        var py = mid - lead * amp / peak;
-        var px = left.toFloat();
+        var pen1 = S(1);
+        var pen3 = S(3);
+        var markTop = S(mid - amp);
+        var markBot = S(mid + amp);
+        var last = 0;
         for (var i = 0; i < shown; i++) {
-            var x = left + step * (i + 1);
-            var y = mid - leads[i] * amp / peak;
-            var ev = tl[from + i][1];
-            var col = leads[i] > 0 ? C_US : (leads[i] < 0 ? C_THEM : C_CHROME);
+            var e = pix[i];
             // Area: a column down to the zero line.
-            dc.setColor(mix(col, C_BG, 0.72), Graphics.COLOR_TRANSPARENT);
-            var top = y < mid ? y : mid;
-            var hh = (y - mid).abs();
-            dc.fillRectangle(S(px + 1), S(top), S(toN(x - px + 0.5) > 1 ? toN(x - px + 0.5) : 1), S(hh > 0 ? hh : 1));
+            dc.setColor(e[8], Graphics.COLOR_TRANSPARENT);
+            dc.fillRectangle(e[0], e[1], e[2], e[3]);
             // End of a game (padel, tennis) or a set.
-            if ((g.match.usesGames() && ev >= EV_GAME) || ev >= EV_SET) {
-                dc.setColor(ev >= EV_SET ? C_SOFT : C_CHROME, Graphics.COLOR_TRANSPARENT);
-                dc.drawLine(S(x), S(mid - amp), S(x), S(mid - amp + (ev >= EV_SET ? 10 : 5)));
-                dc.drawLine(S(x), S(mid + amp), S(x), S(mid + amp - (ev >= EV_SET ? 10 : 5)));
+            var mk = e[9];
+            if (mk > 0) {
+                dc.setColor(mk == 2 ? C_SOFT : C_CHROME, Graphics.COLOR_TRANSPARENT);
+                dc.drawLine(e[6], markTop, e[6], S(mid - amp + (mk == 2 ? 10 : 5)));
+                dc.drawLine(e[6], markBot, e[6], S(mid + amp - (mk == 2 ? 10 : 5)));
             }
             dc.setColor(C_WHITE, Graphics.COLOR_TRANSPARENT);
-            dc.setPenWidth(S(3));
-            dc.drawLine(S(px), S(py), S(x), S(y));
-            dc.setPenWidth(S(1));
-            px = x;
-            py = y;
+            dc.setPenWidth(pen3);
+            dc.drawLine(e[4], e[5], e[6], e[7]);
+            dc.setPenWidth(pen1);
+            last = e[10];
         }
         if (shown > 0) {
             // The latest point breathes.
-            var last = leads[shown - 1];
+            var spx = pix[shown - 1][6];
+            var spy = pix[shown - 1][7];
             var lc = last > 0 ? C_US : (last < 0 ? C_THEM : C_WHITE);
             var k = on ? 0.5 + 0.5 * Math.sin(now / 1000.0 * 2.0 * PI_F * 0.7) : 0.5;
             dc.setColor(mix(lc, C_BG, (0.5 + 0.3 * k).toFloat()), Graphics.COLOR_TRANSPARENT);
-            dc.fillCircle(S(px), S(py), S(9 + 4 * k));
+            dc.fillCircle(spx, spy, S(9 + 4 * k));
             dc.setColor(lc, Graphics.COLOR_TRANSPARENT);
-            dc.fillCircle(S(px), S(py), S(6));
+            dc.fillCircle(spx, spy, S(6));
         }
     }
 
@@ -742,6 +730,53 @@ function drawMomentum(dc as Graphics.Dc, g as Game, tl as Array<Array<Number> >,
     dc.setColor(C_GRAY, Graphics.COLOR_TRANSPARENT);
     dc.drawText(S(SX), S(356), Graphics.FONT_XTINY, Lang.format(str(Rez.Strings.Percent), [pct]) + " " + str(Rez.Strings.PointsWon) + " · " + m.wa + "–" + m.wb,
         Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+}
+
+// Momentum page cache: the timeline it was made from, and per point (real pixels)
+// [column x, y, w, h, line x0, y0, x1, y1, column color, mark (0 none, 1 game, 2 set), lead].
+var gMomTl as Array? = null;
+var gMomGames as Boolean = false;
+var gMomPix as Array<Array<Number> > = [] as Array<Array<Number> >;
+
+// The last 80 points at most, as drawn by drawMomentum.
+function momentumPix(tl as Array<Array<Number> >, games as Boolean, left as Number, right as Number,
+        mid as Number, amp as Number) as Array<Array<Number> > {
+    var n = tl.size();
+    var from = n > 80 ? n - 80 : 0;
+    var lead = 0;
+    for (var i = 0; i < from; i++) {
+        lead += tl[i][0] == US ? 1 : -1;
+    }
+    var leads = [] as Array<Number>;
+    var peak = 3;
+    var l = lead;
+    for (var i = from; i < n; i++) {
+        l += tl[i][0] == US ? 1 : -1;
+        leads.add(l);
+        var al = l < 0 ? -l : l;
+        if (al > peak) {
+            peak = al;
+        }
+    }
+    var cnt = leads.size();
+    var out = [] as Array<Array<Number> >;
+    var step = (right - left).toFloat() / cnt;
+    var py = mid - lead * amp / peak;
+    var px = left.toFloat();
+    for (var i = 0; i < cnt; i++) {
+        var x = left + step * (i + 1);
+        var y = mid - leads[i] * amp / peak;
+        var ev = tl[from + i][1];
+        var col = leads[i] > 0 ? C_US : (leads[i] < 0 ? C_THEM : C_CHROME);
+        var top = y < mid ? y : mid;
+        var hh = (y - mid).abs();
+        var mk = (games && ev >= EV_GAME) || ev >= EV_SET ? (ev >= EV_SET ? 2 : 1) : 0;
+        out.add([S(px + 1), S(top), S(toN(x - px + 0.5) > 1 ? toN(x - px + 0.5) : 1), S(hh > 0 ? hh : 1),
+            S(px), S(py), S(x), S(y), mix(col, C_BG, 0.72), mk, leads[i]]);
+        px = x;
+        py = y;
+    }
+    return out;
 }
 
 // Longest run of points in a row: [us, them].
