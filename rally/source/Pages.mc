@@ -655,10 +655,11 @@ function drawMomentum(dc as Graphics.Dc, g as Game, tl as Array<Array<Number> >,
     var right = 384;
     var mid = 206;
     var amp = 74;
-    dc.setColor(C_US, Graphics.COLOR_TRANSPARENT);
-    dc.drawText(S(left), S(mid - amp - 14), Graphics.FONT_XTINY, str(Rez.Strings.Us), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+    // THEM at the top and US at the bottom, like on the match screen.
     dc.setColor(C_THEM, Graphics.COLOR_TRANSPARENT);
-    dc.drawText(S(left), S(mid + amp + 14), Graphics.FONT_XTINY, str(Rez.Strings.Them), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+    dc.drawText(S(left), S(mid - amp - 14), Graphics.FONT_XTINY, str(Rez.Strings.Them), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+    dc.setColor(C_US, Graphics.COLOR_TRANSPARENT);
+    dc.drawText(S(left), S(mid + amp + 14), Graphics.FONT_XTINY, str(Rez.Strings.Us), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
     dc.setColor(C_TRACK, Graphics.COLOR_TRANSPARENT);
     dc.setPenWidth(S(2));
     dc.drawLine(S(left), S(mid), S(right), S(mid));
@@ -761,17 +762,21 @@ function momentumPix(tl as Array<Array<Number> >, games as Boolean, left as Numb
     var cnt = leads.size();
     var out = [] as Array<Array<Number> >;
     var step = (right - left).toFloat() / cnt;
-    var py = mid - lead * amp / peak;
+    // A lead for US goes down (US is at the bottom), a lead for THEM goes up.
+    var py = mid + lead * amp / peak;
     var px = left.toFloat();
     for (var i = 0; i < cnt; i++) {
         var x = left + step * (i + 1);
-        var y = mid - leads[i] * amp / peak;
+        var y = mid + leads[i] * amp / peak;
         var ev = tl[from + i][1];
         var col = leads[i] > 0 ? C_US : (leads[i] < 0 ? C_THEM : C_CHROME);
         var top = y < mid ? y : mid;
         var hh = (y - mid).abs();
         var mk = (games && ev >= EV_GAME) || ev >= EV_SET ? (ev >= EV_SET ? 2 : 1) : 0;
-        out.add([S(px + 1), S(top), S(toN(x - px + 0.5) > 1 ? toN(x - px + 0.5) : 1), S(hh > 0 ? hh : 1),
+        // Column edges are scaled one by one, so the columns touch on 390 and 416 px screens (no stripes).
+        var c0 = S(px);
+        var cw = S(x) - c0;
+        out.add([c0, S(top), cw > 1 ? cw : 1, S(hh > 0 ? hh : 1),
             S(px), S(py), S(x), S(y), mix(col, C_BG, 0.72), mk, leads[i]]);
         px = x;
         py = y;
