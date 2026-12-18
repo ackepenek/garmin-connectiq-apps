@@ -9,6 +9,7 @@
 - At match end, START starts a rematch.
 - Discard asks first, so one wrong press does not delete the session.
 - A press too fast after a point is ignored, and the screen says "Too fast".
+- On watches with a BACK button, a swipe right no longer undoes a point.
 - Better layouts for watches with 390 and 416 pixel screens.
 - Squash: the court page tells the server to pick the box, then to switch box.
 - "What's new" at the end of the sport menu shows the changes of this version.
