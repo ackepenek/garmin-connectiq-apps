@@ -32,6 +32,11 @@ class RallyApp extends Application.AppBase {
         }
     }
 
+    // AMOLED: the display mode changed (on, low power, off). Views read System.getDisplayMode() in onUpdate.
+    function onDisplayModeChanged() as Void {
+        WatchUi.requestUpdate();
+    }
+
     function getInitialView() as [WatchUi.Views] or [WatchUi.Views, WatchUi.InputDelegates] {
         dbg("app.getInitialView");
         var shots = screensStart();
