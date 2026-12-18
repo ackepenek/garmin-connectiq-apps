@@ -81,12 +81,13 @@ function cutText(dc as Graphics.Dc, text as String, font as Graphics.FontType, m
 }
 
 // drawText that never runs past the round edge (or past maxW when it is smaller).
+// x, y, maxW are 454 px design values (see Layout.mc).
 function drawFit(dc as Graphics.Dc, x as Number, y as Number, font as Graphics.FontType, text as String,
         justify as Number, maxW as Number) as Void {
     var w = rowWidth(y, 44);
     if (maxW > 0 && maxW < w) {
         w = maxW;
     }
-    var ft = fitText(dc, text, font, w, 16);
-    dc.drawText(x, y, ft[0] as Graphics.FontType, ft[1] as String, justify);
+    var ft = fitText(dc, text, font, S(w), 16);
+    dc.drawText(S(x), S(y), ft[0] as Graphics.FontType, ft[1] as String, justify);
 }

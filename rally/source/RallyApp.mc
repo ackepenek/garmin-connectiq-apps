@@ -15,6 +15,7 @@ class RallyApp extends Application.AppBase {
     function initialize() {
         dbg("app.init");
         AppBase.initialize();
+        initLayout();
     }
 
     function onStop(state as Dictionary?) as Void {
@@ -491,14 +492,14 @@ class ServeView extends WatchUi.View {
             dbg("ServeView draw failed");
             dc.setColor(C_WHITE, C_BG);
             dc.clear();
-            dc.drawText(dc.getWidth() / 2, dc.getHeight() / 2, Graphics.FONT_SMALL, "UP / DOWN",
+            dc.drawText(S(SX), S(SY), Graphics.FONT_SMALL, "UP / DOWN",
                 Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         }
     }
 
     hidden function draw(dc as Graphics.Dc) as Void {
-        var cx = dc.getWidth() / 2;
-        var cy = dc.getHeight() / 2;
+        var cx = SX;
+        var cy = SY;
         dc.setColor(C_WHITE, C_BG);
         dc.clear();
         if (dc has :setAntiAlias) {
@@ -510,19 +511,19 @@ class ServeView extends WatchUi.View {
             head += " · " + str(Rez.Strings.MatchShort) + (_game as Game).matchNumber();
         }
         dc.setColor(sportColor(_sport), Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, 60, Graphics.FONT_XTINY, head, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(S(cx), S(60), Graphics.FONT_XTINY, head, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(C_WHITE, Graphics.COLOR_TRANSPARENT);
         drawFit(dc, cx, 112, Graphics.FONT_SMALL, str(Rez.Strings.WhoServes), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER, 0);
 
         // Arcs next to the UP and DOWN buttons, rows at the same height.
         if (dc has :drawArc) {
-            dc.setPenWidth(8);
+            dc.setPenWidth(S(8));
             // Same order as the score screen: UP = them (top), DOWN = us (bottom).
             dc.setColor(C_THEM, Graphics.COLOR_TRANSPARENT);
-            dc.drawArc(cx, cy, cx - 5, Graphics.ARC_COUNTER_CLOCKWISE, ANG_UP - 11, ANG_UP + 11);
+            dc.drawArc(S(cx), S(cy), S(cx - 5), Graphics.ARC_COUNTER_CLOCKWISE, ANG_UP - 11, ANG_UP + 11);
             dc.setColor(C_US, Graphics.COLOR_TRANSPARENT);
-            dc.drawArc(cx, cy, cx - 5, Graphics.ARC_COUNTER_CLOCKWISE, ANG_DOWN - 11, ANG_DOWN + 11);
-            dc.setPenWidth(1);
+            dc.drawArc(S(cx), S(cy), S(cx - 5), Graphics.ARC_COUNTER_CLOCKWISE, ANG_DOWN - 11, ANG_DOWN + 11);
+            dc.setPenWidth(S(1));
         }
         // Ball position: 0 = at the US box, 1 = at the THEM box.
         var ph = ((System.getTimer() - _start) % 1400) / 1400.0;
@@ -536,7 +537,7 @@ class ServeView extends WatchUi.View {
             for (var g = 3; g >= 1; g--) {
                 var vg = clamp01(v + (ph < 0.5 ? -g : g) * 0.05);
                 dc.setColor(fade(C_SOFT, 0.45 + g * 0.15), Graphics.COLOR_TRANSPARENT);
-                dc.fillCircle(toN(cx + 104 + 18 * Math.sin(vg * PI_F)), toN(206 + 110 * vg), 7 - g);
+                dc.fillCircle(S(cx + 104 + 18 * Math.sin(vg * PI_F)), S(206 + 110 * vg), S(7 - g));
             }
             drawBall(dc, _sport, bx, by, 11, ph * 12.0, ph < 0.5 ? -PI_F / 2 : PI_F / 2);
         }
@@ -546,10 +547,10 @@ class ServeView extends WatchUi.View {
 
     hidden function drawChoice(dc as Graphics.Dc, cx as Number, y as Number, color as Number, text as String) as Void {
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.setPenWidth(3);
-        dc.drawRoundedRectangle(cx - 150, y - 38, 300, 76, 38);
-        dc.setPenWidth(1);
-        dc.drawText(cx, y, Graphics.FONT_MEDIUM, text, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.setPenWidth(S(3));
+        dc.drawRoundedRectangle(S(cx - 150), S(y - 38), S(300), S(76), S(38));
+        dc.setPenWidth(S(1));
+        dc.drawText(S(cx), S(y), Graphics.FONT_MEDIUM, text, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 }
 

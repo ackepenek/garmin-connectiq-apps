@@ -83,16 +83,16 @@ class CourtPage {
     }
 
     hidden function line(dc as Graphics.Dc, ax as Numeric, ay as Numeric, bx as Numeric, by as Numeric) as Void {
-        dc.drawLine(cx(ax), cy(ay), cx(bx), cy(by));
+        dc.drawLine(S(cx(ax)), S(cy(ay)), S(cx(bx)), S(cy(by)));
     }
 
     hidden function rect(dc as Graphics.Dc, x0 as Numeric, y0 as Numeric, x1 as Numeric, y1 as Numeric, fill as Boolean) as Void {
         var a = cx(x0);
         var b = cy(y0);
         if (fill) {
-            dc.fillRectangle(a, b, cx(x1) - a, cy(y1) - b);
+            dc.fillRectangle(S(a), S(b), S(cx(x1) - a), S(cy(y1) - b));
         } else {
-            dc.drawRectangle(a, b, cx(x1) - a, cy(y1) - b);
+            dc.drawRectangle(S(a), S(b), S(cx(x1) - a), S(cy(y1) - b));
         }
     }
 
@@ -128,7 +128,7 @@ class CourtPage {
         var in0 = _sport == SPORT_TENNIS ? x0 + ALLEY : x0;
         var in1 = _sport == SPORT_TENNIS ? x1 - ALLEY : x1;
         dc.setColor(fade(C_WHITE, 0.15 + 0.85 * g), Graphics.COLOR_TRANSPARENT);
-        dc.setPenWidth(2);
+        dc.setPenWidth(S(2));
         rect(dc, x0, TOP, x1, BOT, false);
         line(dc, in0, NET - s, in1, NET - s);
         line(dc, in0, NET + s, in1, NET + s);
@@ -147,24 +147,24 @@ class CourtPage {
             line(dc, SX, NET + s, SX, BOT);
             line(dc, x0, TOP + 16, x1, TOP + 16);
             line(dc, x0, BOT - 16, x1, BOT - 16);
-            dc.setPenWidth(1);
+            dc.setPenWidth(S(1));
             line(dc, x0 + 10, TOP, x0 + 10, BOT);
             line(dc, x1 - 10, TOP, x1 - 10, BOT);
         }
         // Volleyball: only the attack lines.
-        dc.setPenWidth(1);
+        dc.setPenWidth(S(1));
     }
 
     // Squash from above, the front wall at the top: red short line at sy, the half-court line from it
     // to the back wall, and a service box in each back corner of the short line.
     hidden function squashLines(dc as Graphics.Dc, g as Float, x0 as Number, x1 as Number, sy as Number) as Void {
         dc.setColor(fade(SQ_RED, 0.15 + 0.85 * g), Graphics.COLOR_TRANSPARENT);
-        dc.setPenWidth(2);
+        dc.setPenWidth(S(2));
         line(dc, x0, sy, x1, sy);
         line(dc, SX, sy, SX, BOT);
         rect(dc, x0, sy, x0 + SQ_BOX_W, sy + SQ_BOX_H, false);
         rect(dc, x1 - SQ_BOX_W, sy, x1, sy + SQ_BOX_H, false);
-        dc.setPenWidth(1);
+        dc.setPenWidth(S(1));
     }
 
     // Padel: back glass and side glass, wire mesh in the middle of the sides.
@@ -176,14 +176,14 @@ class CourtPage {
             var sx1 = SX + _w / 2;
             dc.setColor(fade(SQ_WALL, 0.2 + 0.8 * g), Graphics.COLOR_TRANSPARENT);
             rect(dc, sx0 - 4, TOP - 10, sx1 + 4, TOP, true);
-            dc.setPenWidth(4);
+            dc.setPenWidth(S(4));
             line(dc, sx0 - 2, TOP, sx0 - 2, BOT + 2);
             line(dc, sx1 + 2, TOP, sx1 + 2, BOT + 2);
             line(dc, sx0 - 2, BOT + 2, sx1 + 2, BOT + 2);
             dc.setColor(fade(SQ_RED, 0.2 + 0.8 * g), Graphics.COLOR_TRANSPARENT);
-            dc.setPenWidth(2);
+            dc.setPenWidth(S(2));
             line(dc, sx0 - 4, TOP - 2, sx1 + 4, TOP - 2);
-            dc.setPenWidth(1);
+            dc.setPenWidth(S(1));
             return;
         }
         if (_sport != SPORT_PADEL) {
@@ -192,14 +192,14 @@ class CourtPage {
         var x0 = SX - _w / 2 - 6;
         var x1 = SX + _w / 2 + 6;
         dc.setColor(fade(0x8FB8D8, 0.2 + 0.8 * g), Graphics.COLOR_TRANSPARENT);
-        dc.setPenWidth(4);
+        dc.setPenWidth(S(4));
         line(dc, x0, TOP - 6, x1, TOP - 6);
         line(dc, x0, BOT + 6, x1, BOT + 6);
         line(dc, x0, TOP - 6, x0, TOP + 58);
         line(dc, x1, TOP - 6, x1, TOP + 58);
         line(dc, x0, BOT + 6, x0, BOT - 58);
         line(dc, x1, BOT + 6, x1, BOT - 58);
-        dc.setPenWidth(1);
+        dc.setPenWidth(S(1));
         dc.setColor(fade(C_CHROME, 0.2 + 0.8 * g), Graphics.COLOR_TRANSPARENT);
         for (var y = TOP + 66; y < BOT - 62; y += 8) {
             line(dc, x0, y, x0, y + 3);
@@ -217,12 +217,12 @@ class CourtPage {
         dc.setColor(fade(0x000000, 0.5 + 0.5 * g), Graphics.COLOR_TRANSPARENT);
         rect(dc, x0, NET + 2, x1, NET + 6, true);
         dc.setColor(fade(C_WHITE, g), Graphics.COLOR_TRANSPARENT);
-        dc.setPenWidth(4);
+        dc.setPenWidth(S(4));
         line(dc, x0, NET, x1, NET);
-        dc.setPenWidth(1);
+        dc.setPenWidth(S(1));
         dc.setColor(fade(C_SOFT, g), Graphics.COLOR_TRANSPARENT);
-        dc.fillRectangle(cx(x0) - 3, cy(NET) - 5, 6, 10);
-        dc.fillRectangle(cx(x1) - 3, cy(NET) - 5, 6, 10);
+        dc.fillRectangle(S(cx(x0) - 3), S(cy(NET) - 5), S(6), S(10));
+        dc.fillRectangle(S(cx(x1) - 3), S(cy(NET) - 5), S(6), S(10));
     }
 
     // ---- people ----
@@ -245,13 +245,13 @@ class CourtPage {
                 (0.42 * s * _z).toFloat(), (phi + PI_F / 2).toFloat(), C_SOFT);
         }
         dc.setColor(0x000000, Graphics.COLOR_TRANSPARENT);
-        dc.fillEllipse(px, toN(py + r * 0.9), toN(r), toN(r * 0.4));
+        dc.fillEllipse(S(px), S(py + r * 0.9), S(r), S(r * 0.4));
         dc.setColor(col, Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(px, py, toN(r));
+        dc.fillCircle(S(px), S(py), S(r));
         dc.setColor(C_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.setPenWidth(2);
-        dc.drawCircle(px, py, toN(r));
-        dc.setPenWidth(1);
+        dc.setPenWidth(S(2));
+        dc.drawCircle(S(px), S(py), S(r));
+        dc.setPenWidth(S(1));
     }
 
     // Everyone else: a flat mark in the side color, k = how much of the floor shows through.
@@ -260,7 +260,7 @@ class CourtPage {
             return;
         }
         dc.setColor(mix(side == US ? C_US : C_THEM, floor, k), Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(cx(x), cy(y), toN(r * s * _z));
+        dc.fillCircle(S(cx(x)), S(cy(y)), S(r * s * _z));
     }
 
     // "S" badge beside the server, in the server's color. It pops in and its edge breathes.
@@ -272,12 +272,12 @@ class CourtPage {
         var px = cx(x);
         var py = cy(y);
         dc.setColor(mix(col, C_BG, 0.35 + 0.35 * breath), Graphics.COLOR_TRANSPARENT);
-        dc.fillRoundedRectangle(px - h / 2 - 3, py - h / 2 - 3, h + 6, h + 6, 6);
+        dc.fillRoundedRectangle(S(px - h / 2 - 3), S(py - h / 2 - 3), S(h + 6), S(h + 6), S(6));
         dc.setColor(col, Graphics.COLOR_TRANSPARENT);
-        dc.fillRoundedRectangle(px - h / 2, py - h / 2, h, h, 4);
+        dc.fillRoundedRectangle(S(px - h / 2), S(py - h / 2), S(h), S(h), S(4));
         if (s > 0.7) {
             dc.setColor(C_BG, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(px, py, Graphics.FONT_XTINY, "S", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            dc.drawText(S(px), S(py), Graphics.FONT_XTINY, "S", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         }
     }
 
@@ -298,11 +298,11 @@ class CourtPage {
             var q = arc(ax, ay, bx, by, u, BEND);
             var t = (u - u0) / (1.0 - u0);
             dc.setColor(mix(floor, col, (0.3 + 0.7 * t).toFloat()), Graphics.COLOR_TRANSPARENT);
-            dc.setPenWidth(toN(2 + 4 * t * _z));
+            dc.setPenWidth(S(2 + 4 * t * _z));
             line(dc, prev[0], prev[1], q[0], q[1]);
             prev = q;
         }
-        dc.setPenWidth(1);
+        dc.setPenWidth(S(1));
         // Head: a triangle from the line end to the tip.
         var tip = arc(ax, ay, bx, by, k, BEND);
         var dx = tip[0] - prev[0];
@@ -314,7 +314,7 @@ class CourtPage {
         var nx = -dy / d * 8.0;
         var ny = dx / d * 8.0;
         dc.setColor(col, Graphics.COLOR_TRANSPARENT);
-        dc.fillPolygon([[cx(tip[0]), cy(tip[1])], [cx(prev[0] + nx), cy(prev[1] + ny)], [cx(prev[0] - nx), cy(prev[1] - ny)]]);
+        dc.fillPolygon(SP([[cx(tip[0]), cy(tip[1])], [cx(prev[0] + nx), cy(prev[1] + ny)], [cx(prev[0] - nx), cy(prev[1] - ny)]]));
     }
 
     // The ball for loop phase p: bounce or toss, a ride along the arrow, on to the receiver.
@@ -344,7 +344,7 @@ class CourtPage {
             return;
         }
         dc.setColor(0x000000, Graphics.COLOR_TRANSPARENT);
-        dc.fillEllipse(cx(bx), cy(by + 3), cl(6), cl(3));
+        dc.fillEllipse(S(cx(bx)), S(cy(by + 3)), S(cl(6)), S(cl(3)));
         drawBall(dc, _sport, cx(bx), cy(by - 14 * hgt), (6 + 2 * hgt) * _z, (p * 20.0).toFloat(), (toward < 0 ? -PI_F / 2 : PI_F / 2).toFloat());
     }
 
@@ -532,11 +532,11 @@ class CourtPage {
             var ph = on ? (now / 90) : 0;
             if (bIn > 0.0) {
                 dc.setColor(mix(floor, sc, 0.85 * bIn), Graphics.COLOR_TRANSPARENT);
-                dc.setPenWidth(2);
+                dc.setPenWidth(S(2));
                 if (_sport == SPORT_VOLLEY) {
                     // Serve zone: behind the end line on the server's side.
                     var ey = srvBottom ? BOT : TOP;
-                    dc.setPenWidth(4);
+                    dc.setPenWidth(S(4));
                     line(dc, SX + sgn * 8, ey, SX + sgn * _w / 2, ey);
                 } else {
                     dash(dc, ox0 + 2, oy0 + 2, ox1 - 2, oy0 + 2, ph);
@@ -546,15 +546,15 @@ class CourtPage {
                 }
                 // Target edge, and a square ripple out of it on the landing.
                 dc.setColor(mix(floor, sc, bIn), Graphics.COLOR_TRANSPARENT);
-                dc.setPenWidth(3);
+                dc.setPenWidth(S(3));
                 rect(dc, bx0 + 1, by0 + 1, bx1, by1, false);
                 if (glow > 0.0) {
                     var e = toN(2 + 10 * (1.0 - glow));
                     dc.setColor(mix(C_BG, sc, glow), Graphics.COLOR_TRANSPARENT);
-                    dc.setPenWidth(2);
+                    dc.setPenWidth(S(2));
                     rect(dc, bx0 - e, by0 - e, bx1 + e, by1 + e, false);
                 }
-                dc.setPenWidth(1);
+                dc.setPenWidth(S(1));
             }
         }
         net(dc, gIn);
@@ -597,15 +597,15 @@ class CourtPage {
         // Names at the left of each half, the points at the right.
         var fk = gIn;
         dc.setColor(fade(C_THEM, fk), Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x0 - 20, NET - 62, Graphics.FONT_XTINY, str(Rez.Strings.Them), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
-        dc.drawText(x1 + 22, NET - 62, scoreFont, m.pointLabel(THEM), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(S(x0 - 20), S(NET - 62), Graphics.FONT_XTINY, str(Rez.Strings.Them), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(S(x1 + 22), S(NET - 62), scoreFont, m.pointLabel(THEM), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(fade(C_US, fk), Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x0 - 20, NET + 62, Graphics.FONT_XTINY, str(Rez.Strings.Us), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
-        dc.drawText(x1 + 22, NET + 62, scoreFont, m.pointLabel(US), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(S(x0 - 20), S(NET + 62), Graphics.FONT_XTINY, str(Rez.Strings.Us), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(S(x1 + 22), S(NET + 62), scoreFont, m.pointLabel(US), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
 
         // Title and the serve in words.
         dc.setColor(fade(sportColor(_sport), fk), Graphics.COLOR_TRANSPARENT);
-        dc.drawText(SX, 50, Graphics.FONT_XTINY, str(Rez.Strings.CourtUp), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(S(SX), S(50), Graphics.FONT_XTINY, str(Rez.Strings.CourtUp), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         var text = str(Rez.Strings.MatchOver);
         var tc = C_SOFT;
         if (live) {
@@ -631,11 +631,11 @@ class CourtPage {
         var sf = _serveFit;
         if (sf == null || !(sf[0] as String).equals(text)) {
             var w = rowWidth(408, 44);
-            var ft = fitText(dc, text, Graphics.FONT_XTINY, w < 250 ? w : 250, 16);
+            var ft = fitText(dc, text, Graphics.FONT_XTINY, S(w < 250 ? w : 250), 16);
             sf = [text, ft[0], ft[1]];
             _serveFit = sf;
         }
-        dc.drawText(SX, 408, sf[1] as Graphics.FontType, sf[2] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(S(SX), S(408), sf[1] as Graphics.FontType, sf[2] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 }
 
@@ -649,25 +649,25 @@ function drawMomentum(dc as Graphics.Dc, g as Game, tl as Array<Array<Number> >,
     var since = now - enterAt;
     var accent = sportColor(g.sport);
     dc.setColor(accent, Graphics.COLOR_TRANSPARENT);
-    dc.drawText(SX, 64, Graphics.FONT_XTINY, str(Rez.Strings.MomentumUp), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+    dc.drawText(S(SX), S(64), Graphics.FONT_XTINY, str(Rez.Strings.MomentumUp), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
     var left = 70;
     var right = 384;
     var mid = 206;
     var amp = 74;
     dc.setColor(C_US, Graphics.COLOR_TRANSPARENT);
-    dc.drawText(left, mid - amp - 14, Graphics.FONT_XTINY, str(Rez.Strings.Us), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+    dc.drawText(S(left), S(mid - amp - 14), Graphics.FONT_XTINY, str(Rez.Strings.Us), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
     dc.setColor(C_THEM, Graphics.COLOR_TRANSPARENT);
-    dc.drawText(left, mid + amp + 14, Graphics.FONT_XTINY, str(Rez.Strings.Them), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+    dc.drawText(S(left), S(mid + amp + 14), Graphics.FONT_XTINY, str(Rez.Strings.Them), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
     dc.setColor(C_TRACK, Graphics.COLOR_TRANSPARENT);
-    dc.setPenWidth(2);
-    dc.drawLine(left, mid, right, mid);
-    dc.setPenWidth(1);
+    dc.setPenWidth(S(2));
+    dc.drawLine(S(left), S(mid), S(right), S(mid));
+    dc.setPenWidth(S(1));
 
     var n = tl.size();
     if (n == 0) {
         dc.setColor(C_GRAY, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(SX, mid - 24, Graphics.FONT_XTINY, str(Rez.Strings.NoPointsYet), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(S(SX), S(mid - 24), Graphics.FONT_XTINY, str(Rez.Strings.NoPointsYet), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     } else {
         // The last 80 points at most.
         var from = n > 80 ? n - 80 : 0;
@@ -700,17 +700,17 @@ function drawMomentum(dc as Graphics.Dc, g as Game, tl as Array<Array<Number> >,
             dc.setColor(mix(col, C_BG, 0.72), Graphics.COLOR_TRANSPARENT);
             var top = y < mid ? y : mid;
             var hh = (y - mid).abs();
-            dc.fillRectangle(toN(px + 1), toN(top), toN(x - px + 0.5) > 1 ? toN(x - px + 0.5) : 1, hh > 0 ? hh : 1);
+            dc.fillRectangle(S(px + 1), S(top), S(toN(x - px + 0.5) > 1 ? toN(x - px + 0.5) : 1), S(hh > 0 ? hh : 1));
             // End of a game (padel, tennis) or a set.
             if ((g.match.usesGames() && ev >= EV_GAME) || ev >= EV_SET) {
                 dc.setColor(ev >= EV_SET ? C_SOFT : C_CHROME, Graphics.COLOR_TRANSPARENT);
-                dc.drawLine(toN(x), mid - amp, toN(x), mid - amp + (ev >= EV_SET ? 10 : 5));
-                dc.drawLine(toN(x), mid + amp, toN(x), mid + amp - (ev >= EV_SET ? 10 : 5));
+                dc.drawLine(S(x), S(mid - amp), S(x), S(mid - amp + (ev >= EV_SET ? 10 : 5)));
+                dc.drawLine(S(x), S(mid + amp), S(x), S(mid + amp - (ev >= EV_SET ? 10 : 5)));
             }
             dc.setColor(C_WHITE, Graphics.COLOR_TRANSPARENT);
-            dc.setPenWidth(3);
-            dc.drawLine(toN(px), toN(py), toN(x), toN(y));
-            dc.setPenWidth(1);
+            dc.setPenWidth(S(3));
+            dc.drawLine(S(px), S(py), S(x), S(y));
+            dc.setPenWidth(S(1));
             px = x;
             py = y;
         }
@@ -720,9 +720,9 @@ function drawMomentum(dc as Graphics.Dc, g as Game, tl as Array<Array<Number> >,
             var lc = last > 0 ? C_US : (last < 0 ? C_THEM : C_WHITE);
             var k = on ? 0.5 + 0.5 * Math.sin(now / 1000.0 * 2.0 * PI_F * 0.7) : 0.5;
             dc.setColor(mix(lc, C_BG, (0.5 + 0.3 * k).toFloat()), Graphics.COLOR_TRANSPARENT);
-            dc.fillCircle(toN(px), toN(py), toN(9 + 4 * k));
+            dc.fillCircle(S(px), S(py), S(9 + 4 * k));
             dc.setColor(lc, Graphics.COLOR_TRANSPARENT);
-            dc.fillCircle(toN(px), toN(py), 6);
+            dc.fillCircle(S(px), S(py), S(6));
         }
     }
 
@@ -733,14 +733,14 @@ function drawMomentum(dc as Graphics.Dc, g as Game, tl as Array<Array<Number> >,
     var bw = 240;
     var bx = SX - bw / 2;
     dc.setColor(total > 0 ? C_THEM : C_TRACK, Graphics.COLOR_TRANSPARENT);
-    dc.fillRoundedRectangle(bx, 322, bw, 10, 5);
+    dc.fillRoundedRectangle(S(bx), S(322), S(bw), S(10), S(5));
     if (total > 0 && pct > 0) {
         var uw = toN(bw * pct / 100.0 * grow + bw / 2.0 * (1.0 - grow));
         dc.setColor(C_US, Graphics.COLOR_TRANSPARENT);
-        dc.fillRoundedRectangle(bx, 322, uw > 10 ? uw : 10, 10, 5);
+        dc.fillRoundedRectangle(S(bx), S(322), S(uw > 10 ? uw : 10), S(10), S(5));
     }
     dc.setColor(C_GRAY, Graphics.COLOR_TRANSPARENT);
-    dc.drawText(SX, 356, Graphics.FONT_XTINY, Lang.format(str(Rez.Strings.Percent), [pct]) + " " + str(Rez.Strings.PointsWon) + " · " + m.wa + "–" + m.wb,
+    dc.drawText(S(SX), S(356), Graphics.FONT_XTINY, Lang.format(str(Rez.Strings.Percent), [pct]) + " " + str(Rez.Strings.PointsWon) + " · " + m.wa + "–" + m.wb,
         Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 }
 

@@ -99,10 +99,10 @@ function ellipsePts(cx as Numeric, cy as Numeric, rx as Numeric, ry as Numeric, 
 function polyline(dc as Graphics.Dc, p as Array<[Numeric, Numeric]>, closed as Boolean) as Void {
     var n = p.size();
     for (var i = 0; i < n - 1; i++) {
-        dc.drawLine(p[i][0], p[i][1], p[i + 1][0], p[i + 1][1]);
+        dc.drawLine(S(p[i][0]), S(p[i][1]), S(p[i + 1][0]), S(p[i + 1][1]));
     }
     if (closed && n > 2) {
-        dc.drawLine(p[n - 1][0], p[n - 1][1], p[0][0], p[0][1]);
+        dc.drawLine(S(p[n - 1][0]), S(p[n - 1][1]), S(p[0][0]), S(p[0][1]));
     }
 }
 
@@ -143,12 +143,12 @@ function ballColor(sport as Number) as Number {
 function drawPadelBall(dc as Graphics.Dc, x as Numeric, y as Numeric, r as Numeric, spin as Float) as Void {
     // Light from the top left: dark base, lit body shifted up-left, then a highlight.
     dc.setColor(C_PADEL_DARK, Graphics.COLOR_TRANSPARENT);
-    dc.fillCircle(toN(x), toN(y), toN(r));
+    dc.fillCircle(S(x), S(y), S(r));
     dc.setColor(C_PADEL_BALL, Graphics.COLOR_TRANSPARENT);
-    dc.fillCircle(toN(x - r * 0.1), toN(y - r * 0.1), toN(r * 0.88));
+    dc.fillCircle(S(x - r * 0.1), S(y - r * 0.1), S(r * 0.88));
     if (r >= 6) {
         dc.setColor(C_PADEL_HI, Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(toN(x - r * 0.35), toN(y - r * 0.35), toN(r * 0.28));
+        dc.fillCircle(S(x - r * 0.35), S(y - r * 0.35), S(r * 0.28));
     }
     if (r >= 5) {
         // Seam: an S curve across the ball.
@@ -159,9 +159,9 @@ function drawPadelBall(dc as Graphics.Dc, x as Numeric, y as Numeric, r as Numer
             pts.add([u * 0.8, Math.sin(u * PI_F) * 0.34]);
         }
         dc.setColor(C_SEAM, Graphics.COLOR_TRANSPARENT);
-        dc.setPenWidth(r >= 12 ? toN(r / 9.0 + 1) : 2);
+        dc.setPenWidth(S(r >= 12 ? toN(r / 9.0 + 1) : 2));
         polyline(dc, xform(pts, x, y, r.toFloat(), spin), false);
-        dc.setPenWidth(1);
+        dc.setPenWidth(S(1));
     }
 }
 
@@ -169,12 +169,12 @@ function drawPadelBall(dc as Graphics.Dc, x as Numeric, y as Numeric, r as Numer
 // that bend in from the left and the right side. Cheap like the padel ball: no sprite needed.
 function drawTennisBall(dc as Graphics.Dc, x as Numeric, y as Numeric, r as Numeric, spin as Float) as Void {
     dc.setColor(C_TENNIS_DARK, Graphics.COLOR_TRANSPARENT);
-    dc.fillCircle(toN(x), toN(y), toN(r));
+    dc.fillCircle(S(x), S(y), S(r));
     dc.setColor(C_TENNIS_BALL, Graphics.COLOR_TRANSPARENT);
-    dc.fillCircle(toN(x - r * 0.1), toN(y - r * 0.1), toN(r * 0.88));
+    dc.fillCircle(S(x - r * 0.1), S(y - r * 0.1), S(r * 0.88));
     if (r >= 6) {
         dc.setColor(C_TENNIS_HI, Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(toN(x - r * 0.35), toN(y - r * 0.35), toN(r * 0.24));
+        dc.fillCircle(S(x - r * 0.35), S(y - r * 0.35), S(r * 0.24));
     }
     if (r >= 5) {
         var steps = r >= 24 ? 10 : 6;
@@ -188,10 +188,10 @@ function drawTennisBall(dc as Graphics.Dc, x as Numeric, y as Numeric, r as Nume
             right.add([-px, py]);
         }
         dc.setColor(C_SEAM, Graphics.COLOR_TRANSPARENT);
-        dc.setPenWidth(r >= 12 ? toN(r / 10.0 + 1) : 1);
+        dc.setPenWidth(S(r >= 12 ? toN(r / 10.0 + 1) : 1));
         polyline(dc, xform(left, x, y, r.toFloat(), spin), false);
         polyline(dc, xform(right, x, y, r.toFloat(), spin), false);
-        dc.setPenWidth(1);
+        dc.setPenWidth(S(1));
     }
 }
 
@@ -199,21 +199,21 @@ function drawTennisBall(dc as Graphics.Dc, x as Numeric, y as Numeric, r as Nume
 // black screen. spin turns the dots.
 function drawSquashBall(dc as Graphics.Dc, x as Numeric, y as Numeric, r as Numeric, spin as Float) as Void {
     dc.setColor(C_SQUASH_RIM, Graphics.COLOR_TRANSPARENT);
-    dc.fillCircle(toN(x), toN(y), toN(r));
+    dc.fillCircle(S(x), S(y), S(r));
     var ri = r >= 8 ? r - 1.5 : r - 1;
     dc.setColor(C_SQUASH_BALL, Graphics.COLOR_TRANSPARENT);
-    dc.fillCircle(toN(x + r * 0.04), toN(y + r * 0.04), toN(ri));
+    dc.fillCircle(S(x + r * 0.04), S(y + r * 0.04), S(ri));
     if (r >= 6) {
         dc.setColor(C_SQUASH_HI, Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(toN(x - r * 0.34), toN(y - r * 0.34), toN(r * 0.26));
+        dc.fillCircle(S(x - r * 0.34), S(y - r * 0.34), S(r * 0.26));
     }
     if (r >= 4) {
         dc.setColor(C_SQUASH_DOT, Graphics.COLOR_TRANSPARENT);
         var dr = toN(r * 0.13 + 0.6);
         var a = xp(-0.28, 0.06, x, y, r.toFloat(), spin);
         var b = xp(0.28, 0.06, x, y, r.toFloat(), spin);
-        dc.fillCircle(a[0], a[1], dr);
-        dc.fillCircle(b[0], b[1], dr);
+        dc.fillCircle(S(a[0]), S(a[1]), S(dr));
+        dc.fillCircle(S(b[0]), S(b[1]), S(dr));
     }
 }
 
@@ -227,9 +227,9 @@ function drawVolleyball(dc as Graphics.Dc, x as Numeric, y as Numeric, r as Nume
     var rf = r.toFloat();
     if (rf < 7) {
         dc.setColor(C_VB_BLUE, Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(toN(x), toN(y), toN(r));
+        dc.fillCircle(S(x), S(y), S(r));
         dc.setColor(C_VB_YELLOW, Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(toN(x - r * 0.3), toN(y - r * 0.3), toN(r * 0.75));
+        dc.fillCircle(S(x - r * 0.3), S(y - r * 0.3), S(r * 0.75));
         return;
     }
     var ref = rf <= 12 ? 12 : (rf <= 24 ? 24 : (rf <= 44 ? 44 : 76));
@@ -249,7 +249,7 @@ function drawVolleyball(dc as Graphics.Dc, x as Numeric, y as Numeric, r as Nume
     if (shade == null || shine == null) {
         if (rf >= 14) {
             dc.setColor(0xFFFFFF, Graphics.COLOR_TRANSPARENT);
-            dc.fillCircle(toN(x - rf * 0.36), toN(y - rf * 0.44), toN(rf * 0.09 + 0.5));
+            dc.fillCircle(S(x - rf * 0.36), S(y - rf * 0.44), S(rf * 0.09 + 0.5));
         }
         return;
     }
@@ -306,7 +306,7 @@ function drawVolleyballVec(dc as Graphics.Dc, x as Numeric, y as Numeric, r as N
         zs[i] = z2.toFloat();
     }
     dc.setColor(C_VB_RIM, Graphics.COLOR_TRANSPARENT);
-    dc.fillCircle(toN(x), toN(y), toN(r));
+    dc.fillCircle(S(x), S(y), S(r));
     var k = 0;
     for (var f = 0; f < 6; f++) {
         var strips = VB_STRIPS[f / 2] as Array<Number>;
@@ -340,14 +340,14 @@ function drawVolleyballVec(dc as Graphics.Dc, x as Numeric, y as Numeric, r as N
                     col = mix(col, 0xFFFFFF, ((lam - 0.88) * 3.0).toFloat());
                 }
                 dc.setColor(col, Graphics.COLOR_TRANSPARENT);
-                dc.fillPolygon(poly);
+                dc.fillPolygon(SP(poly));
             }
         }
     }
     if (rf >= 9) {
         // Seams: the 4 lines of each panel along its strips. Together they cover every edge once.
         dc.setColor(C_VB_SEAM, Graphics.COLOR_TRANSPARENT);
-        dc.setPenWidth(rf >= 44 ? 2 : 1);
+        dc.setPenWidth(S(rf >= 44 ? 2 : 1));
         for (var f = 0; f < 6; f++) {
             for (var e = 0; e < 4; e++) {
                 var b = f * 4 * cols + e * cols;
@@ -355,16 +355,16 @@ function drawVolleyballVec(dc as Graphics.Dc, x as Numeric, y as Numeric, r as N
                     if (zs[b + i] > -0.05 || zs[b + i + 1] > -0.05) {
                         var p = pts[b + i];
                         var q = pts[b + i + 1];
-                        dc.drawLine(toN(p[0]), toN(p[1]), toN(q[0]), toN(q[1]));
+                        dc.drawLine(S(p[0]), S(p[1]), S(q[0]), S(q[1]));
                     }
                 }
             }
         }
-        dc.setPenWidth(1);
+        dc.setPenWidth(S(1));
     }
     if (rf >= 14 && !flat) {
         dc.setColor(0xFFFFFF, Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(toN(x - rf * 0.36), toN(y - rf * 0.44), toN(rf * 0.09 + 0.5));
+        dc.fillCircle(S(x - rf * 0.36), S(y - rf * 0.44), S(rf * 0.09 + 0.5));
     }
 }
 
@@ -426,34 +426,34 @@ function vbSphere(a as Number, sg as Float, dv as Float, ev as Float) as Array<F
 function drawShuttle(dc as Graphics.Dc, x as Numeric, y as Numeric, s as Float, ang as Float) as Void {
     var skirt = [[-3, -5], [-3, 5], [-26, 13], [-26, -13]] as Array<Array<Numeric>>;
     dc.setColor(C_WHITE, Graphics.COLOR_TRANSPARENT);
-    dc.fillPolygon(xform(skirt, x, y, s, ang));
+    dc.fillPolygon(SP(xform(skirt, x, y, s, ang)));
     if (s >= 0.5) {
         dc.setColor(C_STRING, Graphics.COLOR_TRANSPARENT);
         var lines = [[[-3, 0], [-26, 0]], [[-3, -3], [-26, -8]], [[-3, 3], [-26, 8]]];
         for (var i = 0; i < lines.size(); i++) {
             var a = xp(lines[i][0][0], lines[i][0][1], x, y, s, ang);
             var b = xp(lines[i][1][0], lines[i][1][1], x, y, s, ang);
-            dc.drawLine(a[0], a[1], b[0], b[1]);
+            dc.drawLine(S(a[0]), S(a[1]), S(b[0]), S(b[1]));
         }
         // Band around the skirt.
         var b1 = xp(-12, -8, x, y, s, ang);
         var b2 = xp(-12, 8, x, y, s, ang);
-        dc.drawLine(b1[0], b1[1], b2[0], b2[1]);
+        dc.drawLine(S(b1[0]), S(b1[1]), S(b2[0]), S(b2[1]));
     }
     var cork = xp(1, 0, x, y, s, ang);
     dc.setColor(C_CORK, Graphics.COLOR_TRANSPARENT);
-    dc.fillCircle(cork[0], cork[1], toN(6 * s + 1));
+    dc.fillCircle(S(cork[0]), S(cork[1]), S(6 * s + 1));
 }
 
 // One feather, pointing along ang.
 function drawFeather(dc as Graphics.Dc, x as Numeric, y as Numeric, s as Float, ang as Float, color as Number) as Void {
     var shape = [[0, 0], [6, -4], [18, -4], [25, 0], [18, 4], [6, 4]] as Array<Array<Numeric>>;
     dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-    dc.fillPolygon(xform(shape, x, y, s, ang));
+    dc.fillPolygon(SP(xform(shape, x, y, s, ang)));
     var a = xp(-6, 0, x, y, s, ang);
     var b = xp(25, 0, x, y, s, ang);
     dc.setColor(C_STRING, Graphics.COLOR_TRANSPARENT);
-    dc.drawLine(a[0], a[1], b[0], b[1]);
+    dc.drawLine(S(a[0]), S(a[1]), S(b[0]), S(b[1]));
 }
 
 // ---- rackets ----
@@ -561,7 +561,7 @@ function sprite(key as String, w as Number, h as Number, kind as Number, a as Nu
         if (gSprites.size() >= 16) {
             gSprites = {} as Dictionary<String, Graphics.BufferedBitmapReference>;
         }
-        var nr = Graphics.createBufferedBitmap({ :width => w, :height => h,
+        var nr = Graphics.createBufferedBitmap({ :width => S(w) + 1, :height => S(h) + 1,
             :alphaBlending => Graphics.ALPHA_BLENDING_FULL });
         var bmp = nr.get();
         if (!(bmp instanceof Graphics.BufferedBitmap)) {
@@ -593,12 +593,12 @@ function sprite(key as String, w as Number, h as Number, kind as Number, a as Nu
 function drawSprite(dc as Graphics.Dc, bmp as Graphics.BufferedBitmap, px as Float, py as Float,
         x as Numeric, y as Numeric, k as Float, ang as Float, tint as Number?) as Void {
     var t = new Graphics.AffineTransform();
-    t.translate(x.toFloat(), y.toFloat());
+    t.translate(x * gK, y * gK);   // design pixels, like the art drawn into the sprite
     if (ang != 0.0) {
         t.rotate(ang);
     }
     t.scale(k, k);
-    t.translate(-px, -py);
+    t.translate(-px * gK, -py * gK);
     var opts = { :transform => t, :filterMode => Graphics.FILTER_MODE_BILINEAR };
     if (tint != null) {
         opts[:tintColor] = tint;
@@ -617,7 +617,7 @@ function drawBallShade(dc as Graphics.Dc, x as Numeric, y as Numeric, r as Numer
         var k = i / (n - 1.0);
         var g = toN(255 * (0.4 + 0.6 * Math.pow(k, 0.6)));
         dc.setColor((g << 16) | (g << 8) | g, Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(toN(x - rf * 0.26 * k), toN(y - rf * 0.32 * k), toN(rf * (1.0 - 0.6 * k)));
+        dc.fillCircle(S(x - rf * 0.26 * k), S(y - rf * 0.32 * k), S(rf * (1.0 - 0.6 * k)));
     }
 }
 
@@ -631,7 +631,7 @@ function drawBallShine(dc as Graphics.Dc, x as Numeric, y as Numeric, r as Numer
         var k = i / (n - 1.0);
         var g = toN(255 * (0.06 + 0.64 * Math.pow(k, 1.6)));
         dc.setColor((g << 16) | (g << 8) | g, Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(toN(x - rf * 0.36), toN(y - rf * 0.42), toN(rf * (0.36 - 0.3 * k) + 0.5));
+        dc.fillCircle(S(x - rf * 0.36), S(y - rf * 0.42), S(rf * (0.36 - 0.3 * k) + 0.5));
     }
 }
 
@@ -664,17 +664,17 @@ function shiftPts(p as Array<[Numeric, Numeric]>, dx as Numeric, dy as Numeric) 
 function drawGrip(dc as Graphics.Dc, x as Numeric, y as Numeric, s as Float, ang as Float,
         y0 as Numeric, y1 as Numeric, w as Numeric, color as Number, dim as Float) as Void {
     dc.setColor(dimC(C_GRIP, dim), Graphics.COLOR_TRANSPARENT);
-    dc.fillPolygon(xform([[-w, y0], [w, y0], [w + 0.6, y1], [-w - 0.6, y1]], x, y, s, ang));
+    dc.fillPolygon(SP(xform([[-w, y0], [w, y0], [w + 0.6, y1], [-w - 0.6, y1]], x, y, s, ang)));
     if (s >= 0.5) {
         dc.setColor(dimC(C_GRIP_LINE, dim), Graphics.COLOR_TRANSPARENT);
         for (var gy = y0 + 3; gy + 4 < y1; gy += 5) {
             var a = xp(-w, gy, x, y, s, ang);
             var b = xp(w, gy + 4, x, y, s, ang);
-            dc.drawLine(a[0], a[1], b[0], b[1]);
+            dc.drawLine(S(a[0]), S(a[1]), S(b[0]), S(b[1]));
         }
     }
     dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-    dc.fillPolygon(xform([[-w - 1.5, y1], [w + 1.5, y1], [w + 1, y1 + 4], [-w - 1, y1 + 4]], x, y, s, ang));
+    dc.fillPolygon(SP(xform([[-w - 1.5, y1], [w + 1.5, y1], [w + 1, y1 + 4], [-w - 1, y1 + 4]], x, y, s, ang)));
 }
 
 // Padel head outline: a teardrop around (0, -2), k = size (1 = outer edge of the frame).
@@ -701,19 +701,19 @@ function drawPadelRacketVec(dc as Graphics.Dc, x as Numeric, y as Numeric, s as 
     var throat = xform([[-15, 16], [15, 16], [6, 44], [-6, 44]], x, y, s, ang);
     var outer = xform(padelHead(1.0, n), x, y, s, ang);
     dc.setColor(mix(color, 0x000000, 0.55), Graphics.COLOR_TRANSPARENT);
-    dc.fillPolygon(shiftPts(throat, sh, sh));
-    dc.fillPolygon(shiftPts(outer, sh, sh));
+    dc.fillPolygon(SP(shiftPts(throat, sh, sh)));
+    dc.fillPolygon(SP(shiftPts(outer, sh, sh)));
     dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-    dc.fillPolygon(throat);
-    dc.fillPolygon(outer);
+    dc.fillPolygon(SP(throat));
+    dc.fillPolygon(SP(outer));
     // Open throat.
     dc.setColor(C_BG, Graphics.COLOR_TRANSPARENT);
-    dc.fillPolygon(xform([[-6, 28], [6, 28], [1.5, 38], [-1.5, 38]], x, y, s, ang));
+    dc.fillPolygon(SP(xform([[-6, 28], [6, 28], [1.5, 38], [-1.5, 38]], x, y, s, ang)));
     // Carbon face: a lighter edge at the top left, the dark face on it.
     dc.setColor(dimC(C_CARBON_HI, dim), Graphics.COLOR_TRANSPARENT);
-    dc.fillPolygon(xform(padelHead(0.84, n), x, y, s, ang));
+    dc.fillPolygon(SP(xform(padelHead(0.84, n), x, y, s, ang)));
     dc.setColor(dimC(C_CARBON, dim), Graphics.COLOR_TRANSPARENT);
-    dc.fillPolygon(shiftPts(xform(padelHead(0.8, n), x, y, s, ang), 0.6 * s, 0.6 * s));
+    dc.fillPolygon(SP(shiftPts(xform(padelHead(0.8, n), x, y, s, ang), 0.6 * s, 0.6 * s)));
     if (s >= 0.5) {
         dc.setColor(C_BG, Graphics.COLOR_TRANSPARENT);
         var hr = toN(1.5 * s + 0.3);
@@ -724,7 +724,7 @@ function drawPadelRacketVec(dc as Graphics.Dc, x as Numeric, y as Numeric, s as 
                 // Inside the face, a bit away from its edge.
                 if ((px * px) / 289.0 + ((py + 2) * (py + 2)) / 441.0 < 0.9) {
                     var p = xp(px, py - 2, x, y, s, ang);
-                    dc.fillCircle(p[0], p[1], hr);
+                    dc.fillCircle(S(p[0]), S(p[1]), S(hr));
                 }
             }
         }
@@ -737,7 +737,7 @@ function drawPadelRacketVec(dc as Graphics.Dc, x as Numeric, y as Numeric, s as 
         top.add([24.0 * Math.sin(t), -2.0 - 28.0 * Math.cos(t)]);
     }
     dc.setColor(dimC(C_GUARD, dim), Graphics.COLOR_TRANSPARENT);
-    dc.setPenWidth(pen > 1 ? pen : 1);
+    dc.setPenWidth(S(pen > 1 ? pen : 1));
     polyline(dc, xform(top, x, y, s, ang), false);
     if (s >= 0.8) {
         var left = [] as Array<Array<Numeric>>;
@@ -747,11 +747,11 @@ function drawPadelRacketVec(dc as Graphics.Dc, x as Numeric, y as Numeric, s as 
             var low = (1.0 - c) / 2.0;
             left.add([22.5 * Math.sin(t) * (1.0 - 0.26 * low * low), -2.0 - 26.5 * c]);
         }
-        dc.setPenWidth(1);
+        dc.setPenWidth(S(1));
         dc.setColor(mix(color, 0xFFFFFF, 0.45), Graphics.COLOR_TRANSPARENT);
         polyline(dc, xform(left, x, y, s, ang), false);
     }
-    dc.setPenWidth(1);
+    dc.setPenWidth(S(1));
 }
 
 // Badminton head: an isometric (square-ish) oval, a bit narrower at the bottom.
@@ -791,11 +791,11 @@ function drawBadmintonRacketVec(dc as Graphics.Dc, x as Numeric, y as Numeric, s
     var a = xp(0, ry, x, y, s, ang);
     var b = xp(0, 61, x, y, s, ang);
     var sw = toN(2.0 * s + 0.4);
-    dc.setPenWidth(sw > 1 ? sw : 1);
+    dc.setPenWidth(S(sw > 1 ? sw : 1));
     dc.setColor(dimC(C_SHAFT, dim), Graphics.COLOR_TRANSPARENT);
-    dc.drawLine(a[0], a[1], b[0], b[1]);
+    dc.drawLine(S(a[0]), S(a[1]), S(b[0]), S(b[1]));
     // Strings: mains and crosses inside the frame.
-    dc.setPenWidth(1);
+    dc.setPenWidth(S(1));
     dc.setColor(dimC(C_STRING_HI, dim), Graphics.COLOR_TRANSPARENT);
     var sp = s >= 1.2 ? 3.4 : (s >= 0.7 ? 4.6 : 6.5);
     var irx = rx - 1.5;
@@ -805,13 +805,13 @@ function drawBadmintonRacketVec(dc as Graphics.Dc, x as Numeric, y as Numeric, s
         var bot = -top * (1.0 - 0.12 * (vx < 0 ? -vx : vx) / irx);
         var p = xp(vx, top, x, y, s, ang);
         var q = xp(vx, bot, x, y, s, ang);
-        dc.drawLine(p[0], p[1], q[0], q[1]);
+        dc.drawLine(S(p[0]), S(p[1]), S(q[0]), S(q[1]));
     }
     for (var hy = -iry + sp / 2.0; hy < iry; hy += sp) {
         var hw = badmintonHalfW(irx, iry, hy);
         var p = xp(-hw, hy, x, y, s, ang);
         var q = xp(hw, hy, x, y, s, ang);
-        dc.drawLine(p[0], p[1], q[0], q[1]);
+        dc.drawLine(S(p[0]), S(p[1]), S(q[0]), S(q[1]));
     }
     // T-joint and frame, with a dark edge to the bottom right and a light line on the left.
     var n = s >= 1.0 ? 32 : 20;
@@ -820,22 +820,22 @@ function drawBadmintonRacketVec(dc as Graphics.Dc, x as Numeric, y as Numeric, s
     fw = fw > 1 ? fw : 1;
     var sh = 0.9 * s + 0.3;
     dc.setColor(mix(color, 0x000000, 0.55), Graphics.COLOR_TRANSPARENT);
-    dc.setPenWidth(fw);
+    dc.setPenWidth(S(fw));
     polyline(dc, shiftPts(head, sh, sh), true);
     dc.setColor(color, Graphics.COLOR_TRANSPARENT);
     polyline(dc, head, true);
-    dc.fillPolygon(xform([[-4.5, ry - 2], [4.5, ry - 2], [1.2, ry + 7], [-1.2, ry + 7]], x, y, s, ang));
+    dc.fillPolygon(SP(xform([[-4.5, ry - 2], [4.5, ry - 2], [1.2, ry + 7], [-1.2, ry + 7]], x, y, s, ang)));
     if (fw >= 3) {
         var left = [] as Array<Array<Numeric>>;
         var pts = badmintonHead(rx - 0.6, ry - 0.6, n);
         for (var i = n * 9 / 16; i <= n * 15 / 16; i++) {
             left.add(pts[i]);
         }
-        dc.setPenWidth(1);
+        dc.setPenWidth(S(1));
         dc.setColor(mix(color, 0xFFFFFF, 0.5), Graphics.COLOR_TRANSPARENT);
         polyline(dc, xform(left, x, y, s, ang), false);
     }
-    dc.setPenWidth(1);
+    dc.setPenWidth(S(1));
 }
 
 // Tennis racket: open oval head with strings, open throat (two beams), long wrapped grip.
@@ -846,7 +846,7 @@ function drawTennisRacketVec(dc as Graphics.Dc, x as Numeric, y as Numeric, s as
     drawGrip(dc, x, y, s, ang, 56, 86, 4.5, color, dim);
     // Strings: mains and crosses inside the oval (not on small rackets: the frame reads better).
     if (s >= 0.6) {
-        dc.setPenWidth(1);
+        dc.setPenWidth(S(1));
         dc.setColor(dimC(C_STRING_HI, dim), Graphics.COLOR_TRANSPARENT);
         var sp = s >= 1.2 ? 4.0 : 5.5;
         var irx = rx - 1.5;
@@ -855,13 +855,13 @@ function drawTennisRacketVec(dc as Graphics.Dc, x as Numeric, y as Numeric, s as
             var hh = iry * Math.sqrt(1.0 - (vx * vx) / (irx * irx));
             var p = xp(vx, -hh, x, y, s, ang);
             var q = xp(vx, hh, x, y, s, ang);
-            dc.drawLine(p[0], p[1], q[0], q[1]);
+            dc.drawLine(S(p[0]), S(p[1]), S(q[0]), S(q[1]));
         }
         for (var hy = -iry + sp / 2.0; hy < iry; hy += sp) {
             var hw = irx * Math.sqrt(1.0 - (hy * hy) / (iry * iry));
             var p = xp(-hw, hy, x, y, s, ang);
             var q = xp(hw, hy, x, y, s, ang);
-            dc.drawLine(p[0], p[1], q[0], q[1]);
+            dc.drawLine(S(p[0]), S(p[1]), S(q[0]), S(q[1]));
         }
     }
     // Frame, throat beams and shaft, with a dark edge to the bottom right and a light line on the left.
@@ -872,30 +872,30 @@ function drawTennisRacketVec(dc as Graphics.Dc, x as Numeric, y as Numeric, s as
     fw = fw > 1 ? fw : 1;
     var sh = 0.9 * s + 0.3;
     var shaft = xform([[-3, 48], [3, 48], [4.5, 57], [-4.5, 57]], x, y, s, ang);
-    dc.setPenWidth(fw);
+    dc.setPenWidth(S(fw));
     dc.setColor(mix(color, 0x000000, 0.55), Graphics.COLOR_TRANSPARENT);
     polyline(dc, shiftPts(head, sh, sh), true);
     for (var i = 0; i < 4; i += 2) {
-        dc.drawLine(toN(beams[i][0] + sh), toN(beams[i][1] + sh), toN(beams[i + 1][0] + sh), toN(beams[i + 1][1] + sh));
+        dc.drawLine(S(beams[i][0] + sh), S(beams[i][1] + sh), S(beams[i + 1][0] + sh), S(beams[i + 1][1] + sh));
     }
-    dc.fillPolygon(shiftPts(shaft, sh, sh));
+    dc.fillPolygon(SP(shiftPts(shaft, sh, sh)));
     dc.setColor(color, Graphics.COLOR_TRANSPARENT);
     polyline(dc, head, true);
     for (var i = 0; i < 4; i += 2) {
-        dc.drawLine(beams[i][0], beams[i][1], beams[i + 1][0], beams[i + 1][1]);
+        dc.drawLine(S(beams[i][0]), S(beams[i][1]), S(beams[i + 1][0]), S(beams[i + 1][1]));
     }
-    dc.fillPolygon(shaft);
+    dc.fillPolygon(SP(shaft));
     if (fw >= 3) {
         var left = [] as Array<Array<Numeric>>;
         var pts = ellipsePts(0, 0, rx - 0.6, ry - 0.6, n);
         for (var i = n * 9 / 16; i <= n * 13 / 16; i++) {
             left.add(pts[i]);
         }
-        dc.setPenWidth(1);
+        dc.setPenWidth(S(1));
         dc.setColor(mix(color, 0xFFFFFF, 0.5), Graphics.COLOR_TRANSPARENT);
         polyline(dc, xform(left, x, y, s, ang), false);
     }
-    dc.setPenWidth(1);
+    dc.setPenWidth(S(1));
 }
 
 // Squash head: a narrow teardrop around (0, 2), the point at the bottom runs into the shaft.
@@ -937,7 +937,7 @@ function drawSquashRacketVec(dc as Graphics.Dc, x as Numeric, y as Numeric, s as
     drawGrip(dc, x, y, s, ang, 62, 88, 3.5, color, dim);
     // Strings (not on small rackets).
     if (s >= 0.6) {
-        dc.setPenWidth(1);
+        dc.setPenWidth(S(1));
         dc.setColor(dimC(C_STRING_HI, dim), Graphics.COLOR_TRANSPARENT);
         var sp = s >= 1.2 ? 3.6 : 5.0;
         var ki = 0.9;
@@ -945,7 +945,7 @@ function drawSquashRacketVec(dc as Graphics.Dc, x as Numeric, y as Numeric, s as
             var ax = (vx < 0 ? -vx : vx).toFloat();
             var p = xp(vx, squashMainY(ki, ax, true), x, y, s, ang);
             var q = xp(vx, squashMainY(ki, ax, false), x, y, s, ang);
-            dc.drawLine(p[0], p[1], q[0], q[1]);
+            dc.drawLine(S(p[0]), S(p[1]), S(q[0]), S(q[1]));
         }
         var top = 2.0 - ki * 28.0;
         var bot = 2.0 + ki * 28.0;
@@ -954,7 +954,7 @@ function drawSquashRacketVec(dc as Graphics.Dc, x as Numeric, y as Numeric, s as
             var hw = squashX(ki, Math.acos(c > 1.0 ? 1.0 : (c < -1.0 ? -1.0 : c)).toFloat());
             var p = xp(-hw, hy, x, y, s, ang);
             var q = xp(hw, hy, x, y, s, ang);
-            dc.drawLine(p[0], p[1], q[0], q[1]);
+            dc.drawLine(S(p[0]), S(p[1]), S(q[0]), S(q[1]));
         }
     }
     // Frame and shaft, with a dark edge to the bottom right and a light line on the left.
@@ -968,25 +968,25 @@ function drawSquashRacketVec(dc as Graphics.Dc, x as Numeric, y as Numeric, s as
     sw = sw > 1 ? sw : 1;
     var sh = 0.9 * s + 0.3;
     dc.setColor(mix(color, 0x000000, 0.55), Graphics.COLOR_TRANSPARENT);
-    dc.setPenWidth(sw);
-    dc.drawLine(toN(a[0] + sh), toN(a[1] + sh), toN(b[0] + sh), toN(b[1] + sh));
-    dc.setPenWidth(fw);
+    dc.setPenWidth(S(sw));
+    dc.drawLine(S(a[0] + sh), S(a[1] + sh), S(b[0] + sh), S(b[1] + sh));
+    dc.setPenWidth(S(fw));
     polyline(dc, shiftPts(head, sh, sh), true);
     dc.setColor(color, Graphics.COLOR_TRANSPARENT);
     polyline(dc, head, true);
-    dc.setPenWidth(sw);
-    dc.drawLine(a[0], a[1], b[0], b[1]);
+    dc.setPenWidth(S(sw));
+    dc.drawLine(S(a[0]), S(a[1]), S(b[0]), S(b[1]));
     if (fw >= 3) {
         var left = [] as Array<Array<Numeric>>;
         var pts = squashHead(0.96, n);
         for (var i = n * 9 / 16; i <= n * 15 / 16; i++) {
             left.add(pts[i]);
         }
-        dc.setPenWidth(1);
+        dc.setPenWidth(S(1));
         dc.setColor(mix(color, 0xFFFFFF, 0.5), Graphics.COLOR_TRANSPARENT);
         polyline(dc, xform(left, x, y, s, ang), false);
     }
-    dc.setPenWidth(1);
+    dc.setPenWidth(S(1));
 }
 
 // ---- trophy ----
@@ -995,21 +995,21 @@ function drawTrophy(dc as Graphics.Dc, x as Numeric, y as Numeric, s as Float) a
     var cup = [[-30, -40], [30, -40], [26, -12], [14, 6], [-14, 6], [-26, -12]] as Array<Array<Numeric>>;
     dc.setColor(C_GOLD, Graphics.COLOR_TRANSPARENT);
     if (dc has :drawArc) {
-        dc.setPenWidth(toN(6 * s + 1));
-        dc.drawArc(toN(x - 30 * s), toN(y - 26 * s), toN(13 * s), Graphics.ARC_COUNTER_CLOCKWISE, 90, 270);
-        dc.drawArc(toN(x + 30 * s), toN(y - 26 * s), toN(13 * s), Graphics.ARC_CLOCKWISE, 90, 270);
-        dc.setPenWidth(1);
+        dc.setPenWidth(S(6 * s + 1));
+        dc.drawArc(S(x - 30 * s), S(y - 26 * s), S(13 * s), Graphics.ARC_COUNTER_CLOCKWISE, 90, 270);
+        dc.drawArc(S(x + 30 * s), S(y - 26 * s), S(13 * s), Graphics.ARC_CLOCKWISE, 90, 270);
+        dc.setPenWidth(S(1));
     }
-    dc.fillPolygon(xform(cup, x, y, s, 0.0));
+    dc.fillPolygon(SP(xform(cup, x, y, s, 0.0)));
     var stem = [[-5, 6], [5, 6], [8, 24], [-8, 24]] as Array<Array<Numeric>>;
-    dc.fillPolygon(xform(stem, x, y, s, 0.0));
+    dc.fillPolygon(SP(xform(stem, x, y, s, 0.0)));
     var base = [[-22, 24], [22, 24], [22, 34], [-22, 34]] as Array<Array<Numeric>>;
     dc.setColor(C_GOLD_DARK, Graphics.COLOR_TRANSPARENT);
-    dc.fillPolygon(xform(base, x, y, s, 0.0));
+    dc.fillPolygon(SP(xform(base, x, y, s, 0.0)));
     // Shine.
     dc.setColor(0xFFF1B8, Graphics.COLOR_TRANSPARENT);
     var shine = [[-20, -36], [-12, -36], [-14, -14], [-19, -18]] as Array<Array<Numeric>>;
-    dc.fillPolygon(xform(shine, x, y, s, 0.0));
+    dc.fillPolygon(SP(xform(shine, x, y, s, 0.0)));
 }
 
 // Four point star (sparkle).
@@ -1024,5 +1024,5 @@ function drawSparkle(dc as Graphics.Dc, x as Numeric, y as Numeric, r as Numeric
         out.add([toN(pts[i][0]), toN(pts[i][1])]);
     }
     dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-    dc.fillPolygon(out);
+    dc.fillPolygon(SP(out));
 }
