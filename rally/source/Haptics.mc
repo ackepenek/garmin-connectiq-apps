@@ -12,8 +12,21 @@ const VIBE_GAME = [130, 140, 130, 0];
 const VIBE_SET = [160, 140, 160, 140, 160, 0];
 const VIBE_MATCH = [700, 220, 160, 140, 160, 0];
 const VIBE_ENDS = [420, 0];          // added after a game/set pattern when the players change ends
-const VIBE_BLOCKED = [25, 0];        // a press that was ignored (too fast, or match over)
+// A press that was ignored (too fast, or match over): three very short ticks, so it never feels like a point.
+const VIBE_BLOCKED = [30, 70, 30, 70, 30, 0];
 const VIBE_INFO = [90, 0];
+const VIBE_PAUSE = [220, 0];         // the menu opens and the recording stops
+const VIBE_RESUME = [100, 90, 40, 0];  // back to the score, the recording goes on
+
+// Vibrations of menus and screens that have no Game at hand (pause, resume, serve screen).
+var gUiHaptics as Haptics? = null;
+
+function uiVibe(steps as Array<Number>) as Void {
+    if (gUiHaptics == null) {
+        gUiHaptics = new Haptics();
+    }
+    (gUiHaptics as Haptics).play(steps, null);
+}
 
 class Haptics {
     hidden var _timer as Timer.Timer?;

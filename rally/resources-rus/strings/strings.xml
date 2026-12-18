@@ -51,7 +51,7 @@
     <string id="YouWon">ПОБЕДА</string>
     <string id="YouLost">ПОРАЖЕНИЕ</string>
     <string id="MatchesToday">МАТЧИ СЕГОДНЯ</string>
-    <string id="NextMatchHint">START · новый матч</string>
+    <string id="NextMatchHint">START · реванш</string>
     <string id="UndoHint">BACK · отмена</string>
 
     <!-- other pages -->
@@ -145,4 +145,11 @@
     <string id="PerPoint">за очко</string>
     <string id="MatchTime">матч</string>
     <string id="NoPointsYet">Очков пока нет</string>
+    <string id="TooFast">Слишком быстро</string>
+    <string id="Rematch">Реванш</string>
+    <string id="ReplaceAsk">Удалить незавершённую сессию?</string>
+    <string id="KeepSession">Нет, оставить</string>
+    <string id="StartNew">Да, новая</string>
+    <string id="ServeHint">Кто подаёт первым?</string>
+    <string id="WhatsNewBadge">НОВОЕ</string>
 </strings>

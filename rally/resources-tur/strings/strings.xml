@@ -51,7 +51,7 @@
     <string id="YouWon">KAZANDIN</string>
     <string id="YouLost">KAYBETTİN</string>
     <string id="MatchesToday">BUGÜNKÜ MAÇLAR</string>
-    <string id="NextMatchHint">START · yeni maç</string>
+    <string id="NextMatchHint">START · rövanş</string>
     <string id="UndoHint">BACK · geri al</string>
 
     <!-- other pages -->
@@ -145,4 +145,11 @@
     <string id="PerPoint">sayı başı</string>
     <string id="MatchTime">maç</string>
     <string id="NoPointsYet">Henüz sayı yok</string>
+    <string id="TooFast">Çok hızlı</string>
+    <string id="Rematch">Rövanş</string>
+    <string id="ReplaceAsk">Bitmemiş oturum silinsin mi?</string>
+    <string id="KeepSession">Hayır, kalsın</string>
+    <string id="StartNew">Evet, yeni başlat</string>
+    <string id="ServeHint">İlk servisi kim atacak?</string>
+    <string id="WhatsNewBadge">YENİ</string>
 </strings>
