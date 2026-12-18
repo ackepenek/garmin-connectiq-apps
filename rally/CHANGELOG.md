@@ -1,6 +1,8 @@
 # Rally changelog
 
 ## Unreleased
+
+## 0.13.0
 - New sports: tennis (advantage or no-ad, 1 or 3 sets, super tiebreak) and squash (PAR-11, best of 5 or 3), each with its own win scenes.
 - The store name is now "Rally – Padel & Tennis Score Keeper".
 - Touch-only watches (Venu, vivoactive): tap the top half of the screen for THEM, the bottom half for US.
