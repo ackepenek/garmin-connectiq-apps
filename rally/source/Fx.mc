@@ -530,7 +530,8 @@ class Fx {
             var phi = base - (p == US ? -1.0 : 1.0) * swing * 1.3;
             var hx = x + 24 * Math.cos(phi);
             var hy = y + 24 * Math.sin(phi);
-            drawRacket(dc, sport, hx, hy, 0.5, (phi + PI_F / 2).toFloat(), fade(C_WHITE, g));
+            // Faded by the tint, so it stays one cached white picture (no new picture per fade step).
+            drawRacketFaded(dc, sport, hx, hy, 0.5, (phi + PI_F / 2).toFloat(), C_WHITE, g);
         }
         dc.setColor(fade(col, g), Graphics.COLOR_TRANSPARENT);
         dc.fillCircle(S(x), S(y), S(13));
