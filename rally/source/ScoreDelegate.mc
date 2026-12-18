@@ -16,7 +16,7 @@ import Toybox.WatchUi;
 // On button watches touch never scores. The watch turns some touch gestures into the same behaviors as the buttons
 // (tap = onSelect, swipe up/down/left = onNextPage/onPreviousPage, edge swipe = onBack). So a behavior counts only
 // when its button was really pressed (onKeyPressed); else a page behavior only moves the page.
-// UP and DOWN count as seen from the start when the watch lists them in inputButtons. Another button
+// UP, DOWN and BACK count as seen from the start when the watch lists them in inputButtons. Another button
 // the watch never reports a press for is trusted, so it can never stop working (but an unseen BACK never opens the menu).
 // The handlers return true, so the system never takes a default action (like exit).
 // try/catch only catches Lang.Exception; null, array and type errors still crash, so values are checked first.
@@ -54,6 +54,10 @@ class ScoreDelegate extends WatchUi.BehaviorDelegate {
                 }
                 if ((b & System.BUTTON_INPUT_DOWN) != 0) {
                     _seen.put(WatchUi.KEY_DOWN, true);
+                }
+                // A swipe right arrives as onBack: with a real BACK button it must not undo a point.
+                if ((b & System.BUTTON_INPUT_ESC) != 0) {
+                    _seen.put(WatchUi.KEY_ESC, true);
                 }
             }
         } catch (e) {
