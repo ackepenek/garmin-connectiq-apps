@@ -248,9 +248,9 @@ class SportMenuDelegate extends WatchUi.Menu2InputDelegate {
         if (savedSession() != null) {
             // A new session would replace the unfinished one: ask first, No is first.
             var sport = id as Number;
-            var ask = rmenu(new RTitle(null, str(Rez.Strings.ReplaceAsk), C_WARN));
+            var ask = rmenu(new RTitle(str(Rez.Strings.SessionUp), str(Rez.Strings.DiscardIt), C_WARN));
             ask.addItem(new RItem(:no, str(Rez.Strings.KeepSession), null, IC_PLAY, sportColor(sport)));
-            ask.addItem(new RItem(:yes, str(Rez.Strings.StartNew), sportName(sport), IC_PLUS, C_WARN));
+            ask.addItem(new RItem(:yes, str(Rez.Strings.StartNew), sportName(sport), IC_X, C_WARN));
             WatchUi.switchToView(ask, new ReplaceAskDelegate(sport), WatchUi.SLIDE_IMMEDIATE);
             return;
         }
@@ -274,7 +274,7 @@ class SportMenuDelegate extends WatchUi.Menu2InputDelegate {
     }
 }
 
-// "Discard unfinished session?" on the sport menu. It replaces the sport menu; No and BACK bring it back.
+// "SESSION / Discard it?" on the sport menu. It replaces the sport menu; No and BACK bring it back.
 class ReplaceAskDelegate extends WatchUi.Menu2InputDelegate {
     hidden var _sport as Number;
 
@@ -928,7 +928,7 @@ class PauseMenuDelegate extends WatchUi.Menu2InputDelegate {
                     _game.fx.stop();
                 }
             } else if (id == :discard) {
-                var ask = rmenu(new RTitle(null, str(Rez.Strings.DiscardAsk), C_WARN));
+                var ask = rmenu(new RTitle(str(Rez.Strings.SessionUp), str(Rez.Strings.DiscardIt), C_WARN));
                 ask.addItem(new RItem(:no, str(Rez.Strings.No), null, IC_PLAY, sportColor(_game.sport)));
                 ask.addItem(new RItem(:yes, str(Rez.Strings.Discard), null, IC_X, C_WARN));
                 WatchUi.pushView(ask, new DiscardDelegate(_game), WatchUi.SLIDE_IMMEDIATE);
