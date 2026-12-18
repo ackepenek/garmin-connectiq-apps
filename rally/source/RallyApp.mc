@@ -445,7 +445,7 @@ function ruleOption(sport as Number, i as Number) as Array? {
             return [Rez.Strings.RuleDecider, [0, 1], [Rez.Strings.FullSet, Rez.Strings.SuperTb]];
         }
         if (i == 3) {
-            return [Rez.Strings.RuleLabels, [0, 1], [Rez.Strings.Labels0534, Rez.Strings.Labels15]];
+            return [Rez.Strings.RuleLabels, [1, 0], [Rez.Strings.Labels15, Rez.Strings.Labels0534]];
         }
     } else if (sport == SPORT_TENNIS) {
         // No star point and no score style: tennis always shows 0-15-30-40.
