@@ -161,4 +161,20 @@
     <!-- serve picker: hint by input type, toast on START -->
     <string id="ServeHintTap">Коснитесь, кто подаёт</string>
     <string id="ServeToast">Кто подаёт первым?</string>
+
+    <!-- new keys for review 2 wave 2 (code switches to them later) -->
+    <string id="PickBox">выбор квадрата</string>
+    <string id="SessionUp">СЕССИЯ</string>
+    <string id="DiscardIt">Удалить?</string>
+    <string id="SideR">П</string>
+    <string id="SideL">Л</string>
+    <string id="UpDown">UP / DOWN</string>
+    <string id="HelpKeys">UP они · DOWN мы · BACK отмена</string>
+    <string id="HelpTap">Коснитесь: верх они · низ мы</string>
+    <string id="HoldMorePages">Держите UP: ещё страницы</string>
+    <string id="CannotContinue">Не удалось продолжить</string>
+    <string id="TryAgain">Повторить</string>
+    <string id="ExitKeep">Выйти, сохранить</string>
+    <string id="Unfinished">не завершён</string>
+    <string id="TapUp">КАСАНИЕ</string>
 </strings>

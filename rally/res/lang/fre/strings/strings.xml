@@ -161,4 +161,20 @@
     <!-- serve picker: hint by input type, toast on START -->
     <string id="ServeHintTap">Touchez qui sert en premier</string>
     <string id="ServeToast">Qui sert en premier ?</string>
+
+    <!-- new keys for review 2 wave 2 (code switches to them later) -->
+    <string id="PickBox">choix du carré</string>
+    <string id="SessionUp">SESSION</string>
+    <string id="DiscardIt">Supprimer ?</string>
+    <string id="SideR">D</string>
+    <string id="SideL">G</string>
+    <string id="UpDown">UP / DOWN</string>
+    <string id="HelpKeys">UP eux · DOWN nous · BACK annule</string>
+    <string id="HelpTap">Touchez haut : eux · bas : nous</string>
+    <string id="HoldMorePages">Maintenir UP : plus de pages</string>
+    <string id="CannotContinue">Impossible de continuer</string>
+    <string id="TryAgain">Réessayer</string>
+    <string id="ExitKeep">Quitter, garder</string>
+    <string id="Unfinished">inachevé</string>
+    <string id="TapUp">TOUCHER</string>
 </strings>

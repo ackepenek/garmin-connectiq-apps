@@ -161,4 +161,20 @@
     <!-- serve picker: hint by input type, toast on START -->
     <string id="ServeHintTap">Tik op wie eerst serveert</string>
     <string id="ServeToast">Wie serveert eerst?</string>
+
+    <!-- new keys for review 2 wave 2 (code switches to them later) -->
+    <string id="PickBox">kies vak</string>
+    <string id="SessionUp">SESSIE</string>
+    <string id="DiscardIt">Wissen?</string>
+    <string id="SideR">R</string>
+    <string id="SideL">L</string>
+    <string id="UpDown">UP / DOWN</string>
+    <string id="HelpKeys">UP zij · DOWN wij · BACK terug</string>
+    <string id="HelpTap">Tik boven: zij · onder: wij</string>
+    <string id="HoldMorePages">Houd UP: meer pagina's</string>
+    <string id="CannotContinue">Doorgaan lukt niet</string>
+    <string id="TryAgain">Opnieuw proberen</string>
+    <string id="ExitKeep">Stoppen, later verder</string>
+    <string id="Unfinished">niet af</string>
+    <string id="TapUp">TIK</string>
 </strings>

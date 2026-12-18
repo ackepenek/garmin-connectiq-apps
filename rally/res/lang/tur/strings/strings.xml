@@ -161,4 +161,20 @@
     <!-- serve picker: hint by input type, toast on START -->
     <string id="ServeHintTap">İlk servisçiye dokun</string>
     <string id="ServeToast">İlk servisi kim atacak?</string>
+
+    <!-- new keys for review 2 wave 2 (code switches to them later) -->
+    <string id="PickBox">kutu seç</string>
+    <string id="SessionUp">OTURUM</string>
+    <string id="DiscardIt">Silinsin mi?</string>
+    <string id="SideR">R</string>
+    <string id="SideL">L</string>
+    <string id="UpDown">UP / DOWN</string>
+    <string id="HelpKeys">UP onlar · DOWN biz · BACK geri al</string>
+    <string id="HelpTap">Üste dokun: onlar · alta: biz</string>
+    <string id="HoldMorePages">UP basılı tut: diğer sayfalar</string>
+    <string id="CannotContinue">Devam edilemiyor</string>
+    <string id="TryAgain">Tekrar dene</string>
+    <string id="ExitKeep">Çık, sonra devam et</string>
+    <string id="Unfinished">bitmedi</string>
+    <string id="TapUp">DOKUN</string>
 </strings>
