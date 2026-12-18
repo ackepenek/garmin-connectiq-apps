@@ -1,5 +1,6 @@
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.Math;
 import Toybox.System;
 import Toybox.WatchUi;
 
@@ -33,7 +34,8 @@ class RTitle extends WatchUi.Drawable {
         self.color = color;
     }
 
-    // A draw error must not crash the app (and lose the FIT recording).
+    // try/catch only stops a Lang.Exception (e.g. from a resource or font call). A null value or
+    // a bad array index still ends the app, so paint() must check its values itself.
     function draw(dc as Graphics.Dc) as Void {
         try {
             paint(dc);
@@ -67,28 +69,67 @@ class RTitle extends WatchUi.Drawable {
     // [w, h, text, eyebrow, y, fitted text, eyebrow y, fitted eyebrow or null]
     hidden function layout(dc as Graphics.Dc, w as Number, h as Number) as Array {
         // The title area is short and the first row covers its bottom edge.
+        // The largest font that fits the height and the round screen at its line; else "…" in the smallest.
         var fonts = [Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_XTINY];
+        var rr = screenW() / 2;
         var font = fonts[2];
+        var y = h / 2;
+        var ft = null;
         for (var i = 0; i < fonts.size(); i++) {
-            if (dc.getFontHeight(fonts[i]) + 20 <= h) {
-                font = fonts[i];
+            var fh = dc.getFontHeight(fonts[i]);
+            if (fh + 20 > h && i < fonts.size() - 1) {
+                continue;
+            }
+            font = fonts[i];
+            y = h - fh / 2 - 12;
+            if (y < fh / 2) {
+                y = h / 2;
+            }
+            var mw = lineWidth(rr, y - fh / 2, w);
+            if (dc.getTextWidthInPixels(text, font) <= mw || i == fonts.size() - 1) {
+                ft = fitEllipsis(dc, text, font, mw);
                 break;
             }
         }
         var fh = dc.getFontHeight(font);
-        var y = h - fh / 2 - 12;
-        if (y < fh / 2) {
-            y = h / 2;
-        }
-        var ft = fitEllipsis(dc, text, font, w * 62 / 100);
         var eh = dc.getFontHeight(Graphics.FONT_XTINY);
         var ey = y - fh / 2 - eh / 2 + 2;
         var et = null;
         if (eyebrow != null && ey - eh / 2 >= 0) {
-            et = fitEllipsis(dc, eyebrow as String, Graphics.FONT_XTINY, w * 44 / 100);
+            et = fitEllipsis(dc, eyebrow as String, Graphics.FONT_XTINY, lineWidth(rr, ey - eh / 2, w));
         }
         return [w, h, text, eyebrow, y, ft, ey, et];
     }
+}
+
+// Free width (real pixels) of the round screen (radius rr) at height top, a margin off, at most 86% of w.
+function lineWidth(rr as Number, top as Number, w as Number) as Number {
+    var mw = 2 * chordHalf(rr, rr - top) - 20;
+    var cap = w * 86 / 100;
+    return mw > cap ? cap : (mw < w / 3 ? w / 3 : mw);
+}
+
+// Half the width of a circle (radius r) at distance d from its center.
+function chordHalf(r as Number, d as Number) as Number {
+    if (d < 0) {
+        d = -d;
+    }
+    if (d >= r) {
+        return 0;
+    }
+    return Math.sqrt(r * r - d * d).toNumber();
+}
+
+// [font, text]: the first of fonts in which the text fits in maxW, else the text cut with "…" in the last.
+// System fonts only: menus draw every row on every frame of a scroll (a vector font is slow).
+function fitFonts(dc as Graphics.Dc, text as String, fonts as Array, maxW as Number) as Array {
+    var n = fonts.size();
+    for (var i = 0; i < n - 1; i++) {
+        if (dc.getTextWidthInPixels(text, fonts[i] as Graphics.FontType) <= maxW) {
+            return [fonts[i], text];
+        }
+    }
+    return fitEllipsis(dc, text, fonts[n - 1] as Graphics.FontType, maxW);
 }
 
 class RItem extends WatchUi.CustomMenuItem {
@@ -111,7 +152,8 @@ class RItem extends WatchUi.CustomMenuItem {
         self.color = color;
     }
 
-    // A draw error must not crash the app (and lose the FIT recording).
+    // try/catch only stops a Lang.Exception (e.g. from a resource or font call). A null value or
+    // a bad array index still ends the app, so paint() must check its values itself.
     function draw(dc as Graphics.Dc) as Void {
         try {
             paint(dc);
@@ -125,7 +167,7 @@ class RItem extends WatchUi.CustomMenuItem {
         var sw = screenW();
         // The row starts right of the menu's left gutter: find the screen center in it.
         var cx = dc.getWidth() - sw / 2;
-        var half = sw * 37 / 100;
+        var half = sw * 42 / 100;
         var x0 = cx - half;
         var cy = h / 2;
         var f = isFocused();
@@ -147,14 +189,20 @@ class RItem extends WatchUi.CustomMenuItem {
         }
         var tx = ix + r + 14;
         var right = cx + half - (on != null ? 70 : 24);
+        if (!f) {
+            // A row next to the focused one: keep its text inside the round screen at its lowest line.
+            var edge = cx + chordHalf(sw / 2, MENU_FOCUS / 2 + MENU_ROW / 2 + 20) - 10;
+            if (right > edge) {
+                right = edge;
+            }
+        }
         var tw = right - tx;
-        var lf = f ? Graphics.FONT_SMALL : Graphics.FONT_TINY;
         var ly = sub != null ? cy - (f ? 15 : 12) : cy;
         dc.setColor(f ? C_WHITE : C_SOFT, Graphics.COLOR_TRANSPARENT);
         var k = f ? 1 : 0;
         var c = _fit[k];
         if (c == null || !label.equals(c[0]) || c[1] != tw || (sub == null ? c[2] != null : !(sub as String).equals(c[2]))) {
-            c = [label, tw, sub, fitEllipsis(dc, label, lf, tw), sub != null ? fitEllipsis(dc, sub as String, Graphics.FONT_XTINY, tw) : null];
+            c = [label, tw, sub, fitFonts(dc, label, f ? [Graphics.FONT_SMALL, Graphics.FONT_TINY] : [Graphics.FONT_TINY, Graphics.FONT_XTINY], tw), sub != null ? fitEllipsis(dc, sub as String, Graphics.FONT_XTINY, tw) : null];
             _fit[k] = c;
         }
         var lt = c[3] as Array;
@@ -223,7 +271,8 @@ class RFooter extends WatchUi.Drawable {
         Drawable.initialize({});
     }
 
-    // A draw error must not crash the app (and lose the FIT recording).
+    // try/catch only stops a Lang.Exception (e.g. from a resource or font call). A null value or
+    // a bad array index still ends the app, so paint() must check its values itself.
     function draw(dc as Graphics.Dc) as Void {
         try {
             paint(dc);
@@ -241,11 +290,12 @@ class RFooter extends WatchUi.Drawable {
         // Thin rule, then one ball per sport.
         dc.setColor(C_LINE, Graphics.COLOR_TRANSPARENT);
         dc.fillRoundedRectangle(cx - 36, 6, 72, 2, 1);
-        // The shuttle in the middle: its skirt points down-left, so it sits a bit right.
-        drawBallCached(dc, SPORT_PADEL, cx - 58, y, 9, 0.0, 0.0, C_BG);
-        drawBallCached(dc, SPORT_TENNIS, cx - 32, y, 9, 0.6, 0.0, C_BG);
-        drawBallCached(dc, SPORT_BADMINTON, cx + 4, y, 10, 0.0, -0.6, C_BG);
-        drawBallCached(dc, SPORT_SQUASH, cx + 32, y, 8, 0.0, 0.0, C_BG);
+        // Same gap between all five. The shuttle in the middle: its skirt points down-left, so it sits a bit right.
+        // The squash ball has the same size as the others, so its light rim shows on the black screen.
+        drawBallCached(dc, SPORT_PADEL, cx - 56, y, 9, 0.0, 0.0, C_BG);
+        drawBallCached(dc, SPORT_TENNIS, cx - 28, y, 9, 0.6, 0.0, C_BG);
+        drawBallCached(dc, SPORT_BADMINTON, cx + 3, y, 10, 0.0, -0.6, C_BG);
+        drawBallCached(dc, SPORT_SQUASH, cx + 28, y, 9, 0.0, 0.0, C_BG);
         drawBallCached(dc, SPORT_VOLLEY, cx + 56, y, 9, 0.0, 0.0, C_BG);
         y += 14 + fh / 2;
         dc.setColor(C_SOFT, Graphics.COLOR_TRANSPARENT);
@@ -337,25 +387,38 @@ function drawBallCached(dc as Graphics.Dc, sport as Number, x as Number, y as Nu
                 gBalls = {} as Dictionary<String, Graphics.BufferedBitmapReference or Graphics.BufferedBitmap>;
             }
             var ref = Graphics.createBufferedBitmap({ :width => s, :height => s });
-            var bdc = ref.get().getDc();
+            // get() can be null (graphics pool full): then draw the ball directly.
+            var bb = ref.get();
+            if (!(bb instanceof Graphics.BufferedBitmap)) {
+                drawBallReal(dc, sport, x, y, r, spin, ang);
+                return;
+            }
+            var bdc = bb.getDc();
             bdc.setColor(bg, bg);
             bdc.clear();
             if (bdc has :setAntiAlias) {
                 bdc.setAntiAlias(true);
             }
-            drawBall(bdc, sport, s / 2, s / 2, r, spin, ang);
+            drawBallReal(bdc, sport, s / 2, s / 2, r, spin, ang);
             bmp = ref;
             gBalls.put(key, ref);
         } catch (e) {
-            drawBall(dc, sport, x, y, r, spin, ang);
+            drawBallReal(dc, sport, x, y, r, spin, ang);
             return;
         }
     }
     var b = bmp instanceof Graphics.BufferedBitmapReference ? bmp.get() : bmp;
     if (b == null) {
         gBalls.remove(key);
-        drawBall(dc, sport, x, y, r, spin, ang);
+        drawBallReal(dc, sport, x, y, r, spin, ang);
         return;
     }
     dc.drawBitmap(x - s / 2, y - s / 2, b);
+}
+
+// drawBall takes design pixels (it scales with S()); menus work in real pixels: the center is
+// given in real pixels, the size r stays in design pixels.
+function drawBallReal(dc as Graphics.Dc, sport as Number, x as Number, y as Number, r as Number,
+        spin as Float, ang as Float) as Void {
+    drawBall(dc, sport, x / gK, y / gK, r, spin, ang);
 }

@@ -3,6 +3,8 @@ import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.Math;
 import Toybox.System;
+import Toybox.Time;
+import Toybox.Time.Gregorian;
 import Toybox.Timer;
 import Toybox.WatchUi;
 
@@ -30,13 +32,19 @@ class RallyApp extends Application.AppBase {
         }
     }
 
+    // AMOLED: the display mode changed (on, low power, off). Views read System.getDisplayMode() in onUpdate.
+    function onDisplayModeChanged() as Void {
+        WatchUi.requestUpdate();
+    }
+
     function getInitialView() as [WatchUi.Views] or [WatchUi.Views, WatchUi.InputDelegates] {
         dbg("app.getInitialView");
         var shots = screensStart();
         if (shots != null) {
             return shots;
         }
-        if (animEnabled()) {
+        // An unfinished session: straight to the menu with "Continue", no intro first.
+        if (animEnabled() && savedSession() == null) {
             var intro = new IntroView(lastSport());
             return [intro, new IntroDelegate(intro)];
         }
@@ -48,7 +56,8 @@ function getApp() as RallyApp {
     return Application.getApp() as RallyApp;
 }
 
-// Sport colors are for the menu and the header only. They never mean a side (US blue / THEM orange).
+// Sport colors are for the menu and the header only. They never mean a side (US blue / THEM orange),
+// so none of them is close to those two or to the padel lime: tennis is cream, squash is tan.
 function sportColor(sport as Number) as Number {
     if (sport == SPORT_BADMINTON) {
         return 0xB79CFF;
@@ -57,10 +66,10 @@ function sportColor(sport as Number) as Number {
         return 0xFF7AB6;
     }
     if (sport == SPORT_TENNIS) {
-        return 0xFFE45C;
+        return 0xF2E8C9;
     }
     if (sport == SPORT_SQUASH) {
-        return 0x7FE0D0;
+        return 0xD9B38C;
     }
     return 0xC8F560;
 }
@@ -91,7 +100,7 @@ function sideName(side as Number) as String {
 }
 
 // A session that was not saved or discarded (app closed, crash or watch restart):
-// [sport, rules, first server, log, results] or null.
+// [sport, rules, first server, log, results, saved at (seconds, null in old saves)] or null.
 function savedSession() as Array? {
     try {
         var v = Application.Storage.getValue(KEY_LIVE);
@@ -114,20 +123,14 @@ function savedSession() as Array? {
             if (log.size() == 0 && res.size() == 0) {
                 return null;
             }
-            return [sp, cleanRules(sp, v.get("rules")), (first instanceof Number && first == THEM) ? THEM : US, log, res];
+            var at = v.get("at");
+            return [sp, cleanRules(sp, v.get("rules")), (first instanceof Number && first == THEM) ? THEM : US, log, res,
+                at instanceof Number ? at : null];
         }
     } catch (e) {
         dbg("savedSession failed");
     }
     return null;
-}
-
-function forgetSession() as Void {
-    try {
-        Application.Storage.deleteValue(KEY_LIVE);
-    } catch (e) {
-        dbg("forget failed");
-    }
 }
 
 function savedRules(sport as Number) as Array<Number> {
@@ -147,9 +150,13 @@ function startGame(sport as Number, rules as Array<Number>, first as Number, log
 
 // ---- sport menu ----
 
+const STALE_SEC = 12 * 3600;   // an unfinished session older than this is not the first row any more
+
 function buildSportMenu() as WatchUi.Menu2 {
     var menu = rmenuWithFooter(new RTitle(null, "R A L L Y", C_WHITE));
     var saved = savedSession();
+    var cont = null;
+    var stale = false;
     if (saved != null) {
         var text = "";
         try {
@@ -159,9 +166,20 @@ function buildSportMenu() as WatchUi.Menu2 {
         } catch (e) {
             dbg("continue text failed");
         }
+        var at = saved[5];
+        if (at instanceof Number) {
+            var when = savedWhen(at);
+            if (when.length() > 0) {
+                text += " · " + when;
+            }
+            stale = Time.now().value() - at > STALE_SEC;
+        }
         var c = new RItem(:continue, str(Rez.Strings.Continue), text, IC_PLAY, sportColor(saved[0] as Number));
         c.data = saved;
-        menu.addItem(c);
+        cont = c;
+        if (!stale) {
+            menu.addItem(c);
+        }
     }
     var last = null;
     try {
@@ -181,13 +199,40 @@ function buildSportMenu() as WatchUi.Menu2 {
         var it = new RItem(s, str(names[s] as ResourceId), rulesSummary(s, savedRules(s)), IC_BALL, sportColor(s));
         it.sport = s;
         menu.addItem(it);
+        if (i == 0 && stale) {
+            // An old session (from yesterday or so): a new match of the last sport comes first, "Continue" second.
+            menu.addItem(cont as RItem);
+        }
     }
+    // The animations switch is here too: it also turns off the intro before this menu.
+    var anim = new RItem(:anim, str(Rez.Strings.Animations), null, IC_ANIM, sportColor(SPORT_PADEL));
+    anim.on = animEnabled();
+    menu.addItem(anim);
     // Last row: a button cannot focus the footer (onFooter is touch only), so "What's new" is a row.
     // After an update the row says NEW until the card is opened once.
     var fresh = whatsNewUnseen();
     menu.addItem(new RItem(:whatsNew, str(Rez.Strings.WhatsNew),
         fresh ? str(Rez.Strings.WhatsNewBadge) + " · " + versionText() : versionText(), IC_ANIM, fresh ? sportColor(SPORT_PADEL) : C_SOFT));
     return menu;
+}
+
+// When a session was saved, short and in the watch language: "14:05" today, else "12 Dec".
+function savedWhen(at as Number) as String {
+    try {
+        var t = Gregorian.info(new Time.Moment(at), Time.FORMAT_MEDIUM);
+        var now = Gregorian.info(Time.now(), Time.FORMAT_MEDIUM);
+        if (t.day == now.day && t.month.equals(now.month) && t.year == now.year) {
+            var h = t.hour;
+            if (!System.getDeviceSettings().is24Hour) {
+                h = h % 12 == 0 ? 12 : h % 12;
+            }
+            return h + ":" + t.min.format("%02d");
+        }
+        return t.day + " " + t.month;
+    } catch (e) {
+        dbg("savedWhen failed");
+    }
+    return "";
 }
 
 // True when this version's "What's new" card was not opened yet. A fresh install (no sport picked yet) counts as seen.
@@ -227,14 +272,30 @@ class SportMenuDelegate extends WatchUi.Menu2InputDelegate {
             try {
                 startGame(d[0] as Number, d[1] as Array<Number>, d[2] as Number, d[3] as Array, d[4] as Array);
             } catch (e) {
-                // Bad saved data: no stray FIT recording; storage keeps the session, the menu stays.
+                // Only a Lang.Exception lands here (savedSession() already checked the types).
+                // No stray FIT recording; storage keeps the session, the menu stays and says why.
                 dbg("continue failed");
                 var g = getApp().game;
                 if (g != null) {
                     getApp().game = null;
                     g.discardRecording();
                 }
+                uiVibe(VIBE_BLOCKED);
+                try {
+                    if (WatchUi has :showToast) {
+                        WatchUi.showToast(Rez.Strings.CannotContinue, null);
+                    }
+                } catch (e2) {
+                    dbg("continue toast failed");
+                }
             }
+            return;
+        }
+        if (id == :anim) {
+            var a = item as RItem;
+            a.on = !animEnabled();
+            setAnimEnabled(a.on as Boolean);
+            WatchUi.requestUpdate();
             return;
         }
         if (id == :whatsNew) {
@@ -247,9 +308,9 @@ class SportMenuDelegate extends WatchUi.Menu2InputDelegate {
         if (savedSession() != null) {
             // A new session would replace the unfinished one: ask first, No is first.
             var sport = id as Number;
-            var ask = rmenu(new RTitle(null, str(Rez.Strings.ReplaceAsk), C_WARN));
+            var ask = rmenu(new RTitle(str(Rez.Strings.SessionUp), str(Rez.Strings.DiscardIt), C_WARN));
             ask.addItem(new RItem(:no, str(Rez.Strings.KeepSession), null, IC_PLAY, sportColor(sport)));
-            ask.addItem(new RItem(:yes, str(Rez.Strings.StartNew), sportName(sport), IC_PLUS, C_WARN));
+            ask.addItem(new RItem(:yes, str(Rez.Strings.StartNew), sportName(sport), IC_X, C_WARN));
             WatchUi.switchToView(ask, new ReplaceAskDelegate(sport), WatchUi.SLIDE_IMMEDIATE);
             return;
         }
@@ -273,7 +334,7 @@ class SportMenuDelegate extends WatchUi.Menu2InputDelegate {
     }
 }
 
-// "Discard unfinished session?" on the sport menu. It replaces the sport menu; No and BACK bring it back.
+// "SESSION / Discard it?" on the sport menu. It replaces the sport menu; No and BACK bring it back.
 class ReplaceAskDelegate extends WatchUi.Menu2InputDelegate {
     hidden var _sport as Number;
 
@@ -389,7 +450,7 @@ function ruleOption(sport as Number, i as Number) as Array? {
             return [Rez.Strings.RuleDecider, [0, 1], [Rez.Strings.FullSet, Rez.Strings.SuperTb]];
         }
         if (i == 3) {
-            return [Rez.Strings.RuleLabels, [0, 1], [Rez.Strings.Labels0534, Rez.Strings.Labels15]];
+            return [Rez.Strings.RuleLabels, [1, 0], [Rez.Strings.Labels15, Rez.Strings.Labels0534]];
         }
     } else if (sport == SPORT_TENNIS) {
         // No star point and no score style: tennis always shows 0-15-30-40.
@@ -543,9 +604,39 @@ class SetupDelegate extends WatchUi.Menu2InputDelegate {
     }
 }
 
-// ---- who serves first: UP = them, DOWN = us (the same buttons as the score) ----
+// ---- who serves first: UP = them, DOWN = us (the same buttons as the score); touch-only: tap a box ----
 
 const SERVE_ANIM_MS = 14000;   // 10 trips of the ball on the serve screen, then it rests
+// UP and DOWN button angles (0 = 3 o'clock, counter-clockwise). From the simulator.json button
+// positions: every watch of this app with these buttons has UP at 178-182 and DOWN at 206-211.
+const SERVE_ANG_UP = 180;
+const SERVE_ANG_DOWN = 210;
+
+// True when the watch has UP and DOWN buttons (the same test as the score screen).
+// Touch-only watches (Venu, vivoactive) pick by a tap on the box.
+function upDownKeys() as Boolean {
+    try {
+        var ds = System.getDeviceSettings();
+        if (ds.isTouchScreen && (ds has :inputButtons)) {
+            return (ds.inputButtons & (System.BUTTON_INPUT_UP | System.BUTTON_INPUT_DOWN)) != 0;
+        }
+    } catch (e) {
+        dbg("input check failed");
+    }
+    return true;
+}
+
+// [font, text]: the first system font of fonts in which the text fits in maxW (no vector font
+// needed, so it works on every watch), else fitText with the last one (smaller condensed font or "…").
+function fitServe(dc as Graphics.Dc, text as String, fonts as Array, maxW as Number) as Array {
+    var n = fonts.size();
+    for (var i = 0; i < n - 1; i++) {
+        if (dc.getTextWidthInPixels(text, fonts[i] as Graphics.FontType) <= maxW) {
+            return [fonts[i], text];
+        }
+    }
+    return fitText(dc, text, fonts[n - 1] as Graphics.FontType, maxW, 14);
+}
 
 class ServeView extends WatchUi.View {
     hidden var _sport as Number;
@@ -556,13 +647,16 @@ class ServeView extends WatchUi.View {
     hidden var _resting as Boolean = false;
     // Header and the two fitted texts ([font, text]), made once per show: this screen does not change.
     hidden var _head as String? = null;
+    hidden var _headFit as Array? = null;
     hidden var _askFit as Array? = null;
     hidden var _hintFit as Array? = null;
+    hidden var _keys as Boolean;
 
     function initialize(sport as Number, game as Game?) {
         View.initialize();
         _sport = sport;
         _game = game;
+        _keys = upDownKeys();
     }
 
     // A small ball goes back and forth between the two choices (only while this screen shows).
@@ -617,7 +711,7 @@ class ServeView extends WatchUi.View {
             dbg("ServeView draw failed");
             dc.setColor(C_WHITE, C_BG);
             dc.clear();
-            dc.drawText(S(SX), S(SY), Graphics.FONT_SMALL, "UP / DOWN",
+            dc.drawText(S(SX), S(SY), Graphics.FONT_SMALL, str(_keys ? Rez.Strings.UpDown : Rez.Strings.ServeHintTap),
                 Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         }
     }
@@ -637,25 +731,28 @@ class ServeView extends WatchUi.View {
                 head += " · " + str(Rez.Strings.MatchShort) + (_game as Game).matchNumber();
             }
             _head = head;
-            // Same fit as drawFit at y 112 and 400.
-            _askFit = fitText(dc, str(Rez.Strings.WhoServes), Graphics.FONT_SMALL, S(rowWidth(112, 44)), 16);
-            _hintFit = fitText(dc, str(Rez.Strings.ServeHint), Graphics.FONT_XTINY, S(rowWidth(400, 44)), 16);
+            // Each text fits the round screen at its line: a smaller system font first, then a
+            // condensed one or "…" (no vector font on vivoactive5 and others).
+            _headFit = fitServe(dc, head, [Graphics.FONT_XTINY], S(rowWidth(60, 28)));
+            _askFit = fitServe(dc, str(Rez.Strings.WhoServes), [Graphics.FONT_SMALL, Graphics.FONT_TINY], S(rowWidth(112, 44)));
+            _hintFit = fitServe(dc, str(_keys ? Rez.Strings.ServeHintKeys : Rez.Strings.ServeHintTap), [Graphics.FONT_XTINY], S(rowWidth(400, 32)));
         }
+        var head = _headFit as Array;
         var ask = _askFit as Array;
         var hint = _hintFit as Array;
         dc.setColor(sportColor(_sport), Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(cx), S(60), Graphics.FONT_XTINY, _head as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(S(cx), S(60), head[0] as Graphics.FontType, head[1] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(C_WHITE, Graphics.COLOR_TRANSPARENT);
         dc.drawText(S(cx), S(112), ask[0] as Graphics.FontType, ask[1] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
-        // Arcs next to the UP and DOWN buttons, rows at the same height.
-        if (dc has :drawArc) {
+        // Arcs next to the UP and DOWN buttons. A touch-only watch has no such buttons: no arcs.
+        if (_keys && (dc has :drawArc)) {
             dc.setPenWidth(S(8));
             // Same order as the score screen: UP = them (top), DOWN = us (bottom).
             dc.setColor(C_THEM, Graphics.COLOR_TRANSPARENT);
-            dc.drawArc(S(cx), S(cy), S(cx - 5), Graphics.ARC_COUNTER_CLOCKWISE, ANG_UP - 11, ANG_UP + 11);
+            dc.drawArc(S(cx), S(cy), S(cx - 5), Graphics.ARC_COUNTER_CLOCKWISE, SERVE_ANG_UP - 11, SERVE_ANG_UP + 11);
             dc.setColor(C_US, Graphics.COLOR_TRANSPARENT);
-            dc.drawArc(S(cx), S(cy), S(cx - 5), Graphics.ARC_COUNTER_CLOCKWISE, ANG_DOWN - 11, ANG_DOWN + 11);
+            dc.drawArc(S(cx), S(cy), S(cx - 5), Graphics.ARC_COUNTER_CLOCKWISE, SERVE_ANG_DOWN - 11, SERVE_ANG_DOWN + 11);
             dc.setPenWidth(S(1));
         }
         // Ball position: 0 = at the US box, 1 = at the THEM box.
@@ -693,6 +790,15 @@ class ServeDelegate extends WatchUi.BehaviorDelegate {
     hidden var _game as Game?;
     hidden var _view as ScoreView?;
     hidden var _done as Boolean = false;
+    var rematch as Boolean = false;          // opened by Rematch: BACK goes back to the result
+    // Button watches pick only with UP / DOWN: a swipe or a tap alone does nothing there.
+    hidden var _keys as Boolean;
+    hidden var _pressAt as Dictionary<Number, Number> = {} as Dictionary<Number, Number>;
+    hidden var _pending as Array? = null;    // [side, key, ms]: a behavior that waits for its key press
+    hidden var _try as Array? = null;        // [side, ms]: the last behavior without a key press
+    hidden const PRESS_MS = 1200;    // a behavior must follow its key press within this time
+    hidden const PENDING_MS = 400;   // or its key press must follow within this time
+    hidden const AGAIN_MS = 3000;    // the same side twice in this time always picks (never stuck)
 
     function initialize(sport as Number, rules as Array<Number>, game as Game?, view as ScoreView?) {
         BehaviorDelegate.initialize();
@@ -700,26 +806,71 @@ class ServeDelegate extends WatchUi.BehaviorDelegate {
         _rules = rules;
         _game = game;
         _view = view;
+        _keys = upDownKeys();
+    }
+
+    function onKeyPressed(evt as WatchUi.KeyEvent) as Boolean {
+        try {
+            var k = evt.getKey();
+            if (k == WatchUi.KEY_UP || k == WatchUi.KEY_DOWN) {
+                var now = System.getTimer();
+                _pressAt.put(k, now);
+                var p = _pending;
+                if (p != null && p[1] == k && now - (p[2] as Number) < PENDING_MS) {
+                    _pending = null;
+                    choose(p[0] as Number);
+                    return true;
+                }
+            }
+        } catch (e) {
+            dbg("serve key failed");
+        }
+        return false;
     }
 
     function onPreviousPage() as Boolean {
-        choose(THEM);
+        gate(THEM, WatchUi.KEY_UP);
         return true;
     }
 
     function onNextPage() as Boolean {
-        choose(US);
+        gate(US, WatchUi.KEY_DOWN);
         return true;
     }
 
     function onTap(evt as WatchUi.ClickEvent) as Boolean {
         try {
+            // The line between the THEM box (y 206) and the US box (y 316).
             var y = evt.getCoordinates()[1];
-            choose(y < System.getDeviceSettings().screenHeight / 2 + 30 ? THEM : US);
+            gate(y < S(261) ? THEM : US, -1);
         } catch (e) {
             dbg("serve tap failed");
         }
         return true;
+    }
+
+    // Picks at once on touch-only watches. On button watches only after a real UP / DOWN press,
+    // or when the same side comes twice in a short time (in case a watch sends no key press).
+    hidden function gate(side as Number, key as Number) as Void {
+        if (!_keys) {
+            choose(side);
+            return;
+        }
+        var now = System.getTimer();
+        var t = _pressAt.get(key);
+        if (t != null && now - t < PRESS_MS) {
+            _pressAt.put(key, -100000);
+            choose(side);
+            return;
+        }
+        var a = _try;
+        if (a != null && a[0] == side && now - (a[1] as Number) < AGAIN_MS) {
+            _try = null;
+            choose(side);
+            return;
+        }
+        _try = [side, now];
+        _pending = key >= 0 ? [side, key, now] : null;
     }
 
     // A tap also arrives here first, before onTap. Return false so the tap goes on to onTap,
@@ -737,7 +888,7 @@ class ServeDelegate extends WatchUi.BehaviorDelegate {
         uiVibe(VIBE_BLOCKED);
         try {
             if (WatchUi has :showToast) {
-                WatchUi.showToast(Rez.Strings.ServeHint, null);
+                WatchUi.showToast(Rez.Strings.ServeToast, null);
             }
         } catch (e) {
             dbg("serve hint failed");
@@ -751,7 +902,18 @@ class ServeDelegate extends WatchUi.BehaviorDelegate {
 
     function onBack() as Boolean {
         dbg("serve.onBack");
-        if (!_done) {
+        if (_done) {
+            return true;
+        }
+        if (rematch && _game != null) {
+            // Rematch came from the result: BACK goes back there, not to the rules.
+            (_game as Game).resume();
+            uiVibe(VIBE_RESUME);
+            if (_view != null) {
+                (_view as ScoreView).changed();
+            }
+            WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
+        } else {
             openSetup(_sport, _game, _view);
         }
         return true;
@@ -773,8 +935,8 @@ class ServeDelegate extends WatchUi.BehaviorDelegate {
                 }
                 WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
             } else {
-                // A new session replaces the unfinished one.
-                forgetSession();
+                // A new session replaces the unfinished one: the new Game writes its own session
+                // over it. If the start fails, the old session is still there for "Continue".
                 startGame(_sport, _rules, first, null, null);
             }
         } catch (e) {
@@ -844,14 +1006,20 @@ function sameRules(a as Array<Number>, b as Array<Number>) as Boolean {
 }
 
 function pushPauseMenu(game as Game, view as ScoreView) as Void {
+    WatchUi.pushView(pauseMenu(game, view), new PauseMenuDelegate(game, view), WatchUi.SLIDE_IMMEDIATE);
+}
+
+// The pause menu, made from the game as it is now (also again after "Fix score").
+function pauseMenu(game as Game, view as ScoreView) as WatchUi.Menu2 {
     var m = game.match;
     var t = game.tally();
     var sc = sportColor(game.sport);
     var tx = pauseText();
     var pr = pauseRules(game);
     var summary = pr[1] as String;
-    var menu = rmenu(new RTitle(pr[0] as String,
-        m.over != 0 ? tx[PT_OVER] : (m.hasPoints() ? m.liveText() : tx[PT_PAUSED]), sc));
+    // The small line says the match is paused ("PADEL · Paused"), the big one the score.
+    var menu = rmenu(new RTitle(m.over != 0 ? pr[0] as String : (pr[0] as String) + " · " + tx[PT_PAUSED],
+        m.over != 0 ? tx[PT_OVER] : (m.hasPoints() ? m.liveText() : "0-0"), sc));
     var saveSub = tx[PT_MATCHES] + " " + t[0] + "-" + t[1];
     if (m.over != 0) {
         // First row, so "START · rematch" on the result screen is two presses of START.
@@ -870,7 +1038,7 @@ function pushPauseMenu(game as Game, view as ScoreView) as Void {
     anim.on = animEnabled();
     menu.addItem(anim);
     menu.addItem(new RItem(:discard, tx[PT_DISCARD], null, IC_X, C_WARN));
-    WatchUi.pushView(menu, new PauseMenuDelegate(game, view), WatchUi.SLIDE_IMMEDIATE);
+    return menu;
 }
 
 class PauseMenuDelegate extends WatchUi.Menu2InputDelegate {
@@ -891,10 +1059,11 @@ class PauseMenuDelegate extends WatchUi.Menu2InputDelegate {
                 onBack();
             } else if (id == :rematch) {
                 // Same rules, straight to "who serves first".
-                WatchUi.switchToView(new ServeView(_game.sport, _game),
-                    new ServeDelegate(_game.sport, _game.rules.slice(0, null), _game, _view), WatchUi.SLIDE_IMMEDIATE);
+                var sd = new ServeDelegate(_game.sport, _game.rules.slice(0, null), _game, _view);
+                sd.rematch = true;
+                WatchUi.switchToView(new ServeView(_game.sport, _game), sd, WatchUi.SLIDE_IMMEDIATE);
             } else if (id == :fix) {
-                pushFixMenu(_game);
+                openFixMenu(_game, _view);
             } else if (id == :swap) {
                 _game.swapServe();
                 // No resume buzz here: it would cut the swap pattern.
@@ -910,13 +1079,10 @@ class PauseMenuDelegate extends WatchUi.Menu2InputDelegate {
                     openSetup(_game.sport, _game, _view);
                 }
             } else if (id == :save) {
-                if (!_game.save()) {
-                    // Back to the score view: it shows the "Save failed" toast, Save can be tried again.
-                    onBack();
-                } else if (_game.summary != null) {
-                    WatchUi.switchToView(new SummaryView(_game.summary as Array, _game.sport), new SummaryDelegate(), WatchUi.SLIDE_IMMEDIATE);
+                if (_game.save()) {
+                    afterSave(_game);
                 } else {
-                    System.exit();
+                    openSaveFailed(_game, _view);
                 }
             } else if (id == :anim) {
                 var it = item as RItem;
@@ -927,7 +1093,7 @@ class PauseMenuDelegate extends WatchUi.Menu2InputDelegate {
                     _game.fx.stop();
                 }
             } else if (id == :discard) {
-                var ask = rmenu(new RTitle(null, str(Rez.Strings.DiscardAsk), C_WARN));
+                var ask = rmenu(new RTitle(str(Rez.Strings.SessionUp), str(Rez.Strings.DiscardIt), C_WARN));
                 ask.addItem(new RItem(:no, str(Rez.Strings.No), null, IC_PLAY, sportColor(_game.sport)));
                 ask.addItem(new RItem(:yes, str(Rez.Strings.Discard), null, IC_X, C_WARN));
                 WatchUi.pushView(ask, new DiscardDelegate(_game), WatchUi.SLIDE_IMMEDIATE);
@@ -982,12 +1148,14 @@ class NewMatchAskDelegate extends WatchUi.Menu2InputDelegate {
 
 class FixMenuDelegate extends WatchUi.Menu2InputDelegate {
     hidden var _game as Game;
+    hidden var _view as ScoreView;
     hidden var _menu as WatchUi.Menu2;
     hidden var _title as RTitle;
 
-    function initialize(game as Game, menu as WatchUi.Menu2, title as RTitle) {
+    function initialize(game as Game, view as ScoreView, menu as WatchUi.Menu2, title as RTitle) {
         Menu2InputDelegate.initialize();
         _game = game;
+        _view = view;
         _menu = menu;
         _title = title;
     }
@@ -1015,9 +1183,15 @@ class FixMenuDelegate extends WatchUi.Menu2InputDelegate {
         }
     }
 
+    // Back to a new pause menu: the fix can end the match (then Rematch shows) or change the server.
     function onBack() as Void {
         dbg("fixMenu.onBack");
-        WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
+        var menu = pauseMenu(_game, _view);
+        var at = menu.findItemById(:fix);
+        if (at >= 0) {
+            menu.setFocus(at);
+        }
+        WatchUi.switchToView(menu, new PauseMenuDelegate(_game, _view), WatchUi.SLIDE_IMMEDIATE);
     }
 }
 
@@ -1043,7 +1217,8 @@ function updateFixLabels(menu as WatchUi.Menu2, game as Game) as Void {
     }
 }
 
-function pushFixMenu(game as Game) as Void {
+// It replaces the pause menu, so the view stack stays: score view + one menu.
+function openFixMenu(game as Game, view as ScoreView) as Void {
     var title = game.match.hasPoints() ? game.match.liveText() : str(Rez.Strings.FixScore);
     var t = new RTitle(str(Rez.Strings.FixScore), title, sportColor(game.sport));
     var menu = rmenu(t);
@@ -1051,7 +1226,63 @@ function pushFixMenu(game as Game) as Void {
     menu.addItem(new RItem(:remThem, str(Rez.Strings.RemoveThem), fixLabel(game, :remThem), IC_MINUS, C_THEM));
     menu.addItem(new RItem(:addUs, str(Rez.Strings.AddUs), fixLabel(game, :addUs), IC_PLUS, C_US));
     menu.addItem(new RItem(:addThem, str(Rez.Strings.AddThem), fixLabel(game, :addThem), IC_PLUS, C_THEM));
-    WatchUi.pushView(menu, new FixMenuDelegate(game, menu, t), WatchUi.SLIDE_IMMEDIATE);
+    WatchUi.switchToView(menu, new FixMenuDelegate(game, view, menu, t), WatchUi.SLIDE_IMMEDIATE);
+}
+
+// After a good Save: the summary card, or exit when no FIT was written.
+function afterSave(game as Game) as Void {
+    if (game.summary != null) {
+        WatchUi.switchToView(new SummaryView(game.summary as Array, game.sport), new SummaryDelegate(), WatchUi.SLIDE_IMMEDIATE);
+    } else {
+        System.exit();
+    }
+}
+
+// ---- save failed: try again, or exit and keep the session for "Continue" ----
+
+function openSaveFailed(game as Game, view as ScoreView) as Void {
+    var menu = rmenu(new RTitle(sportUpper(game.sport), str(Rez.Strings.SaveFailed), C_WARN));
+    menu.addItem(new RItem(:retry, str(Rez.Strings.TryAgain), null, IC_SAVE, sportColor(game.sport)));
+    menu.addItem(new RItem(:exit, str(Rez.Strings.ExitKeep), null, IC_X, C_SOFT));
+    WatchUi.switchToView(menu, new SaveFailedDelegate(game, view), WatchUi.SLIDE_IMMEDIATE);
+}
+
+class SaveFailedDelegate extends WatchUi.Menu2InputDelegate {
+    hidden var _game as Game;
+    hidden var _view as ScoreView;
+
+    function initialize(game as Game, view as ScoreView) {
+        Menu2InputDelegate.initialize();
+        _game = game;
+        _view = view;
+    }
+
+    function onSelect(item as WatchUi.MenuItem) as Void {
+        var id = item.getId();
+        dbg("saveFailed.onSelect " + id);
+        try {
+            if (id == :retry) {
+                if (_game.save()) {
+                    afterSave(_game);
+                } else {
+                    uiVibe(VIBE_BLOCKED);
+                }
+            } else if (id == :exit) {
+                // onStop saves what it can and keeps the session in storage for "Continue".
+                System.exit();
+            }
+        } catch (e) {
+            dbg("saveFailed failed");
+        }
+    }
+
+    // BACK: back to the match, as after the pause menu.
+    function onBack() as Void {
+        _game.resume();
+        uiVibe(VIBE_RESUME);
+        _view.changed();
+        WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
+    }
 }
 
 class DiscardDelegate extends WatchUi.Menu2InputDelegate {
