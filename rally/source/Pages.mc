@@ -614,31 +614,44 @@ class CourtPage {
         dc.setColor(fade(sportColor(_sport), fk), Graphics.COLOR_TRANSPARENT);
         dc.drawText(S(SX), S(50), Graphics.FONT_XTINY, str(Rez.Strings.CourtUp), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         var text = str(Rez.Strings.MatchOver);
+        // Shorter text without "Serve:" for when the full text does not fit (small round screens).
+        var shortText = text;
         var tc = C_SOFT;
         if (live) {
             tc = sc;
-            text = str(Rez.Strings.ServeNext) + " " + str(server == US ? Rez.Strings.Us : Rez.Strings.Them);
+            shortText = str(server == US ? Rez.Strings.Us : Rez.Strings.Them);
+            var tail = "";
             if (picks) {
                 // Squash: first serve of a hand, the server chooses the box.
-                text = str(Rez.Strings.ServerPicks);
+                tail = str(Rez.Strings.PickBox);
                 tc = C_GOLD;
             } else if (squash && cs.length() > 0) {
                 // Squash: the engine does not know which box the server picked, so say "switch", not right/left.
-                text += " · " + str(Rez.Strings.SwitchBox);
+                tail = str(Rez.Strings.SwitchBox);
             } else if (cs.length() > 0) {
-                text += " · " + str(right ? Rez.Strings.SideRight : Rez.Strings.SideLeft);
+                tail = str(right ? Rez.Strings.SideRight : Rez.Strings.SideLeft);
             }
+            if (tail.length() > 0) {
+                shortText += " · " + tail;
+            }
+            text = str(Rez.Strings.ServeNext) + " " + shortText;
             if (m.usesGames() && m.isDecidingPoint()) {
                 // Golden point: the receivers choose the side.
                 text = str(Rez.Strings.ReceiverPicks);
+                shortText = text;
                 tc = C_GOLD;
             }
         }
         dc.setColor(fade(tc, fk), Graphics.COLOR_TRANSPARENT);
         var sf = _serveFit;
         if (sf == null || !(sf[0] as String).equals(text)) {
+            // Made once per text: the full text if it fits (smaller font allowed), else the short text, else cut.
             var w = rowWidth(408, 44);
-            var ft = fitText(dc, text, Graphics.FONT_XTINY, S(w < 250 ? w : 250), 16);
+            var maxW = S(w < 250 ? w : 250);
+            var ft = fitText(dc, text, Graphics.FONT_XTINY, maxW, 14);
+            if (!(ft[1] as String).equals(text) && !shortText.equals(text)) {
+                ft = fitText(dc, shortText, Graphics.FONT_XTINY, maxW, 14);
+            }
             sf = [text, ft[0], ft[1]];
             _serveFit = sf;
         }
