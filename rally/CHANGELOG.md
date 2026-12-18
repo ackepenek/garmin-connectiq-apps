@@ -1,10 +1,18 @@
 # Rally changelog
 
 ## Unreleased
-- New sports: tennis (advantage or no-ad, 1 or 3 sets, super tiebreak) and squash (PAR-11, best of 5 or 3).
-- "What's new" at the end of the sport menu shows the changes of this version.
+- New sports: tennis (advantage or no-ad, 1 or 3 sets, super tiebreak) and squash (PAR-11, best of 5 or 3), each with its own win scenes.
+- The store name is now "Rally – Padel & Tennis Score Keeper".
+- Touch-only watches (Venu, vivoactive): tap the top half of the screen for THEM, the bottom half for US.
+- The menu (START) pauses the recording, like a native Garmin activity. Resume goes on.
+- After Save, a summary card shows the session: matches, time, heart rate and kcal.
+- At match end, START starts a rematch.
+- Discard asks first, so one wrong press does not delete the session.
+- A press too fast after a point is ignored, and the screen says "Too fast".
+- Better layouts for watches with 390 and 416 pixel screens.
 - Squash: the court page tells the server to pick the box, then to switch box.
-- Faster: the court, Momentum and effect pages no longer load text on every frame.
+- "What's new" at the end of the sport menu shows the changes of this version.
+- Fix: who serves after a tiebreak.
 - Fix: a new match no longer shows the timeline and stats of the last one.
 - Fix: at 10-10 and later in squash the banner says "Win by 2" (no wrong score).
 
