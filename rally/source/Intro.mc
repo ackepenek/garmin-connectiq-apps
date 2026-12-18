@@ -224,6 +224,12 @@ class IntroDelegate extends WatchUi.InputDelegate {
         _view.finish();
         return true;
     }
+
+    // A swipe (also the edge swipe) skips too, so it never closes the app here.
+    function onSwipe(evt as WatchUi.SwipeEvent) as Boolean {
+        _view.finish();
+        return true;
+    }
 }
 
 // Sport of the last session, for the intro ball.
