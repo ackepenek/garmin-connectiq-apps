@@ -33,6 +33,7 @@ class CourtPage {
     hidden const SQ_BOX_H = 45;
     hidden const SQ_RED = 0xD0342C;
     hidden const SQ_WALL = 0xE8E2D4;
+    hidden const SQ_RIM = 0xB08A5A;     // light wood edge of the dark squash floor
 
     function initialize(sport as Number) {
         _sport = sport;
@@ -59,9 +60,9 @@ class CourtPage {
         if (_sport == SPORT_BADMINTON) {
             return 0x1D5A3E;
         } else if (_sport == SPORT_TENNIS) {
-            return 0xA8502E;    // clay
+            return 0x5A2A1A;    // dark clay: white lines and the side colors stand out
         } else if (_sport == SPORT_SQUASH) {
-            return 0xC8A06A;    // maple
+            return 0x3A2C1C;    // dark maple: red lines stand out; a light rim marks the edge
         } else if (_sport == SPORT_VOLLEY) {
             return 0x6E5630;
         }
@@ -504,6 +505,12 @@ class CourtPage {
         // Floor: the server's half a little brighter (squash: one shared court, no halves).
         dc.setColor(fade(floor, 0.3 + 0.7 * gIn), Graphics.COLOR_TRANSPARENT);
         rect(dc, x0, TOP, x1, BOT, true);
+        if (squash) {
+            dc.setColor(fade(SQ_RIM, 0.3 + 0.7 * gIn), Graphics.COLOR_TRANSPARENT);
+            dc.setPenWidth(S(2));
+            rect(dc, x0 + 1, TOP + 1, x1 - 1, BOT - 1, false);
+            dc.setPenWidth(S(1));
+        }
         if (live && !squash) {
             dc.setColor(fade(mix(floor, C_WHITE, 0.07), 0.3 + 0.7 * gIn), Graphics.COLOR_TRANSPARENT);
             rect(dc, x0, srvBottom ? NET : TOP, x1, srvBottom ? BOT : NET, true);
