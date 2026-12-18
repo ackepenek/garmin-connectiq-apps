@@ -101,6 +101,11 @@ function savedSession() as Array? {
             if (!(sp instanceof Number) || sp < 0 || sp >= SPORT_COUNT || !(log instanceof Array)) {
                 return null;
             }
+            // A newer save format (after a downgrade) is not read; a missing "v" is the first format.
+            var ver = v.get("v");
+            if (ver != null && (!(ver instanceof Number) || ver > SAVE_VERSION)) {
+                return null;
+            }
             var first = v.get("first");
             var res = v.get("res");
             if (!(res instanceof Array)) {
@@ -192,7 +197,17 @@ class SportMenuDelegate extends WatchUi.Menu2InputDelegate {
         var id = item.getId();
         if (id == :continue) {
             var d = (item as RItem).data as Array;
-            startGame(d[0] as Number, d[1] as Array<Number>, d[2] as Number, d[3] as Array, d[4] as Array);
+            try {
+                startGame(d[0] as Number, d[1] as Array<Number>, d[2] as Number, d[3] as Array, d[4] as Array);
+            } catch (e) {
+                // Bad saved data: no stray FIT recording; storage keeps the session, the menu stays.
+                dbg("continue failed");
+                var g = getApp().game;
+                if (g != null) {
+                    getApp().game = null;
+                    g.discardRecording();
+                }
+            }
             return;
         }
         if (id == :whatsNew) {
@@ -234,6 +249,14 @@ class WhatsNewView extends WatchUi.View {
     function onUpdate(dc as Graphics.Dc) as Void {
         dc.setColor(C_WHITE, C_BG);
         dc.clear();
+        try {
+            paint(dc);
+        } catch (e) {
+            dbg("whatsNew draw failed");
+        }
+    }
+
+    hidden function paint(dc as Graphics.Dc) as Void {
         if (dc has :setAntiAlias) {
             dc.setAntiAlias(true);
         }
@@ -751,8 +774,14 @@ class PauseMenuDelegate extends WatchUi.Menu2InputDelegate {
                     openSetup(_game.sport, _game, _view);
                 }
             } else if (id == :save) {
-                _game.save();
-                System.exit();
+                if (!_game.save()) {
+                    // Back to the score view: it shows the "Save failed" toast, Save can be tried again.
+                    onBack();
+                } else if (_game.summary != null) {
+                    WatchUi.switchToView(new SummaryView(_game.summary as Array, _game.sport), new SummaryDelegate(), WatchUi.SLIDE_IMMEDIATE);
+                } else {
+                    System.exit();
+                }
             } else if (id == :anim) {
                 var it = item as RItem;
                 it.on = !animEnabled();
@@ -834,6 +863,8 @@ class FixMenuDelegate extends WatchUi.Menu2InputDelegate {
             } else if (id == :addThem) {
                 _game.point(THEM);
             }
+            // The score view (and its 1 s storage write) is hidden under this menu.
+            _game.flush();
             _title.text = _game.match.liveText();
             updateFixLabels(_menu, _game);
             WatchUi.requestUpdate();

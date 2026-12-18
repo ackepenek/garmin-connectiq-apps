@@ -42,10 +42,15 @@
     <string id="UndoneThem">Annulé : point EUX</string>
     <string id="UndoneServe">Annulé : service</string>
     <string id="ServerChanged">Service changé</string>
-    <string id="PointsDropped">points suivants effacés</string>
+    <string id="PointsDropped">$1$ points suivants effacés</string>
     <string id="MatchOverHint">Match fini · START</string>
-    <string id="LogFull">Match trop long</string>
+    <string id="LogFull">Trop long · nouveau match</string>
     <string id="NoRecording">Enreg. désactivé</string>
+    <string id="SaveFailed">Échec de l'enregistrement</string>
+    <string id="StorageFailed">Échec de la sauvegarde</string>
+    <string id="Saved">Enregistré</string>
+    <string id="AvgHr">FC moy.</string>
+    <string id="SummaryHint">Touche pour fermer</string>
 
     <!-- match over -->
     <string id="YouWon">GAGNÉ</string>

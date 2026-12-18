@@ -42,10 +42,15 @@
     <string id="UndoneThem">Hersteld: punt ZIJ</string>
     <string id="UndoneServe">Hersteld: servicewissel</string>
     <string id="ServerChanged">Service gewisseld</string>
-    <string id="PointsDropped">latere punten gewist</string>
+    <string id="PointsDropped">$1$ latere punten gewist</string>
     <string id="MatchOverHint">Wedstrijd klaar · START</string>
-    <string id="LogFull">Wedstrijd te lang</string>
+    <string id="LogFull">Te lang · nieuwe wedstrijd</string>
     <string id="NoRecording">Opname uit</string>
+    <string id="SaveFailed">Opslaan mislukt</string>
+    <string id="StorageFailed">Back-up mislukt</string>
+    <string id="Saved">Opgeslagen</string>
+    <string id="AvgHr">gem. hartslag</string>
+    <string id="SummaryHint">Toets om te sluiten</string>
 
     <!-- match over -->
     <string id="YouWon">GEWONNEN</string>

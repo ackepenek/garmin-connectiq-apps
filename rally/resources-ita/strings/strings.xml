@@ -42,10 +42,15 @@
     <string id="UndoneThem">Annullato: punto LORO</string>
     <string id="UndoneServe">Annullato: cambio servizio</string>
     <string id="ServerChanged">Servizio cambiato</string>
-    <string id="PointsDropped">punti succ. rimossi</string>
+    <string id="PointsDropped">$1$ punti succ. rimossi</string>
     <string id="MatchOverHint">Partita finita · START</string>
-    <string id="LogFull">Partita troppo lunga</string>
+    <string id="LogFull">Troppo lunga · nuova partita</string>
     <string id="NoRecording">Registrazione off</string>
+    <string id="SaveFailed">Salvataggio non riuscito</string>
+    <string id="StorageFailed">Backup non riuscito</string>
+    <string id="Saved">Salvato</string>
+    <string id="AvgHr">FC media</string>
+    <string id="SummaryHint">Tasto per chiudere</string>
 
     <!-- match over -->
     <string id="YouWon">HAI VINTO</string>

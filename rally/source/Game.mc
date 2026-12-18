@@ -40,12 +40,22 @@ class Game {
 
     // False when the FIT recording could not start: the score still works.
     var recordingOk as Boolean = true;
+    // Set by save(): [matches played, won, lost, timer ms or null, avg heart rate or null, kcal or null],
+    // or null when no FIT activity was saved.
+    var summary as Array? = null;
 
     hidden var _haptics as Haptics = new Haptics();
     // True after Save or Discard: nothing may be written to storage again (onStop runs after exit).
     hidden var _closed as Boolean = false;
     hidden var _session as ActivityRecording.Session?;
     hidden var _fields as Array<FitContributor.Field?> = [] as Array<FitContributor.Field?>;
+    // Totals [sets won, sets lost, points won, points lost, matches won, matches lost] already written
+    // to a saved FIT (onStop saves, then Continue): the next FIT holds only what came after.
+    hidden var _base as Array<Number> = [0, 0, 0, 0, 0, 0] as Array<Number>;
+    // True when the last closeSession() saved a FIT (false when it had nothing new and discarded it).
+    hidden var _fitSaved as Boolean = false;
+    // The storage warning shows only once per run.
+    hidden var _storeWarned as Boolean = false;
 
     function initialize(s as Number, r as Array<Number>?, firstServer as Number, savedLog as Array?, savedResults as Array?) {
         sport = s;
@@ -58,6 +68,7 @@ class Game {
         }
         if (savedResults != null) {
             loadResults(savedResults);
+            loadBase();
         }
         startSession();
         persist();
@@ -77,9 +88,13 @@ class Game {
             return 0;
         }
         if (match.isFull()) {
-            showToast(str(Rez.Strings.LogFull), C_WARN, 2000);
-            _haptics.play(VIBE_BLOCKED, null);
-            return 0;
+            // No room left in the log: keep this match in the results and go on in a new one,
+            // so scoring never stops and no point is lost.
+            archive();
+            match = new Match(sport, rules, match.serve);
+            matchStartAt = System.getTimer();
+            pointTimes = [] as Array<Number>;
+            showToast(str(Rez.Strings.LogFull), C_WARN, 3000);
         }
         var ev = match.point(side);
         if (ev == 0) {
@@ -139,6 +154,9 @@ class Game {
         if (!match.removeLast(side)) {
             return false;
         }
+        // The removed point and the later points that no longer fit.
+        var n = pointTimes.size() - 1 - match.dropped;
+        pointTimes = pointTimes.slice(0, n > 0 ? n : 0);
         afterCorrection();
         return true;
     }
@@ -183,7 +201,7 @@ class Game {
         fx.stop();
         _haptics.play(VIBE_UNDO, null);
         if (match.dropped > 0) {
-            showToast(match.dropped + " " + str(Rez.Strings.PointsDropped), C_WARN, 3000);
+            showToast(Lang.format(str(Rez.Strings.PointsDropped), [match.dropped]), C_WARN, 3000);
         }
         saved();
     }
@@ -375,7 +393,10 @@ class Game {
         ] as Array<FitContributor.Field?>;
         _session = session;
         writeFields();
-        session.start();
+        if (!session.start()) {
+            dbg("session.start failed");
+            recordingOk = false;
+        }
     }
 
     hidden function writeFields() as Void {
@@ -391,19 +412,11 @@ class Game {
 
     // Session totals: all matches of the session plus the current one.
     hidden function setFields() as Void {
-        var sw = match.sa;
-        var sl = match.sb;
-        var pw = match.wa;
-        var pl = match.wb;
-        for (var i = 0; i < results.size(); i++) {
-            var r = results[i];
-            sw += r[2] as Number;
-            sl += r[3] as Number;
-            pw += r[4] as Number;
-            pl += r[5] as Number;
+        var t = totals();
+        for (var i = 0; i < 6; i++) {
+            t[i] = t[i] > _base[i] ? t[i] - _base[i] : 0;
         }
-        var t = tally();
-        var text = t[0] + "-" + t[1];
+        var text = t[4] + "-" + t[5];
         var cur = match.hasPoints() ? match.scoreText() : "";
         if (cur.length() == 0 && results.size() > 0) {
             cur = results[results.size() - 1][1] as String;
@@ -411,17 +424,44 @@ class Game {
         if (cur.length() > 0) {
             text += " | " + cur;
         }
-        if (text.length() > 31) {
-            // The FIT string field holds 32 bytes, one is the end byte.
-            text = text.substring(0, 31) as String;
+        // The FIT string field holds 32 bytes, one is the end byte. Cut by bytes: "·" and Cyrillic take 2.
+        while (text.length() > 0 && text.toUtf8Array().size() > 31) {
+            text = text.substring(0, text.length() - 1) as String;
         }
-        var values = [text, clampU8(sw), clampU8(sl), pw, pl, clampU8(t[0]), clampU8(t[1])];
+        var values = [text, clampU8(t[0]), clampU8(t[1]), t[2], t[3], clampU8(t[4]), clampU8(t[5])];
         for (var i = 0; i < 7; i++) {
             var f = _fields[i];
             if (f != null) {
-                f.setData(values[i]);
+                // One try per field: a bad field does not stop the others.
+                try {
+                    f.setData(values[i]);
+                } catch (e) {
+                    dbg("setData failed " + i);
+                }
             }
         }
+    }
+
+    // Session totals [sets won, sets lost, points won, points lost, matches won, matches lost]:
+    // all matches of the session plus the current one.
+    hidden function totals() as Array<Number> {
+        var out = [match.sa, match.sb, match.wa, match.wb, 0, 0] as Array<Number>;
+        for (var i = 0; i < results.size(); i++) {
+            var r = results[i];
+            for (var k = 0; k < 4; k++) {
+                out[k] += r[k + 2] as Number;
+            }
+        }
+        var t = tally();
+        out[4] = t[0];
+        out[5] = t[1];
+        return out;
+    }
+
+    // True when the session has points that are not in a saved FIT yet.
+    hidden function hasNewWork() as Boolean {
+        var t = totals();
+        return t[2] + t[3] > _base[2] + _base[3];
     }
 
     hidden function clampU8(v as Number) as Number {
@@ -459,10 +499,15 @@ class Game {
                 "rules" => rules as Array<Application.Storage.ValueType>,
                 "first" => match.first,
                 "log" => match.log() as Array<Application.Storage.ValueType>,
-                "res" => results as Array<Application.Storage.ValueType>
+                "res" => results as Array<Application.Storage.ValueType>,
+                "fit" => _base as Array<Application.Storage.ValueType>
             } as Dictionary<Application.Storage.KeyType, Application.Storage.ValueType>);
         } catch (e) {
             dbg("persist failed");
+            if (!_storeWarned) {
+                _storeWarned = true;
+                showToast(str(Rez.Strings.StorageFailed), C_WARN, 3000);
+            }
         }
     }
 
@@ -476,6 +521,31 @@ class Game {
             }
         }
         results = clean;
+    }
+
+    // Totals of a FIT that onStop already saved for this session (see _base).
+    hidden function loadBase() as Void {
+        try {
+            var v = Application.Storage.getValue(KEY_LIVE);
+            if (!(v instanceof Dictionary)) {
+                return;
+            }
+            var b = v.get("fit");
+            if (!(b instanceof Array) || b.size() != 6) {
+                return;
+            }
+            var clean = [] as Array<Number>;
+            for (var i = 0; i < 6; i++) {
+                var n = b[i];
+                if (!(n instanceof Number) || n < 0) {
+                    return;
+                }
+                clean.add(n);
+            }
+            _base = clean;
+        } catch (e) {
+            dbg("loadBase failed");
+        }
     }
 
     hidden function clearSaved() as Void {
@@ -502,7 +572,9 @@ class Game {
         dbg("game.resume");
         try {
             if (_session != null && !isRecording()) {
-                (_session as ActivityRecording.Session).start();
+                if (!(_session as ActivityRecording.Session).start()) {
+                    dbg("resume start failed");
+                }
             }
         } catch (e) {
             dbg("resume failed");
@@ -510,44 +582,91 @@ class Game {
     }
 
     // User chose Save: close the FIT session and forget the session in storage.
-    function save() as Void {
+    // Returns false when the FIT could not be saved: then the session stays (in storage too), so Save can be tried again.
+    function save() as Boolean {
         dbg("game.save");
         _haptics.stop();
+        var sum = makeSummary();
+        if (!closeSession()) {
+            showToast(str(Rez.Strings.SaveFailed), C_WARN, 3000);
+            return false;
+        }
+        summary = _fitSaved ? sum : null;
         _closed = true;
-        closeSession();
         clearSaved();
+        return true;
     }
 
-    // Saves the FIT session. Storage keeps the session, so it can continue.
-    hidden function closeSession() as Void {
-        if (_session != null) {
-            var s = _session as ActivityRecording.Session;
-            writeFields();
-            _session = null;
-            try {
-                if (s.isRecording()) {
-                    s.stop();
-                }
-                s.save();
-            } catch (e) {
-                dbg("save failed");
+    // [matches played, won, lost, timer ms, avg heart rate, kcal] for the card after Save; null values are unknown.
+    hidden function makeSummary() as Array {
+        var t = tally();
+        var played = results.size() + (match.hasPoints() ? 1 : 0);
+        var out = [played, t[0], t[1], null, null, null] as Array;
+        try {
+            var info = Activity.getActivityInfo();
+            if (info != null) {
+                out[3] = info.timerTime;
+                out[4] = info.averageHeartRate;
+                out[5] = info.calories;
             }
+        } catch (e) {
+            dbg("summary info failed");
         }
+        return out;
+    }
+
+    // Saves the FIT session, or discards it when nothing new was played since the last saved FIT
+    // (no empty activity). Returns false only when the save failed; the session is then kept.
+    hidden function closeSession() as Boolean {
+        _fitSaved = false;
+        if (_session == null) {
+            return true;
+        }
+        var s = _session as ActivityRecording.Session;
+        writeFields();
+        var ok = false;
+        try {
+            if (s.isRecording()) {
+                s.stop();
+            }
+            if (hasNewWork()) {
+                ok = s.save();
+                _fitSaved = ok;
+            } else {
+                s.discard();
+                ok = true;
+            }
+        } catch (e) {
+            dbg("save failed");
+        }
+        if (ok) {
+            _session = null;
+        }
+        return ok;
     }
 
     // The system ended the app (e.g. wrist-off lock): save the activity, keep the session for "Continue".
+    // The saved totals are kept as the base, so a FIT after "Continue" does not count them again.
     function saveIfRecording() as Void {
         dbg("game.saveIfRecording");
         _haptics.stop();
         if (_closed) {
             return;
         }
+        if (closeSession() && _fitSaved) {
+            _base = totals();
+        }
         persist();
-        closeSession();
     }
 
     function discard() as Void {
         dbg("game.discard");
+        discardRecording();
+        clearSaved();
+    }
+
+    // Drops the FIT recording only; storage keeps the session (also used when "Continue" fails).
+    function discardRecording() as Void {
         _haptics.stop();
         _closed = true;
         if (_session != null) {
@@ -562,6 +681,5 @@ class Game {
                 dbg("discard failed");
             }
         }
-        clearSaved();
     }
 }

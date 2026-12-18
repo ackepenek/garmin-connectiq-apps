@@ -42,10 +42,15 @@
     <string id="UndoneThem">Deshecho: punto ELLOS</string>
     <string id="UndoneServe">Deshecho: cambio saque</string>
     <string id="ServerChanged">Saque cambiado</string>
-    <string id="PointsDropped">puntos post. borrados</string>
+    <string id="PointsDropped">$1$ puntos post. borrados</string>
     <string id="MatchOverHint">Fin partido · START</string>
-    <string id="LogFull">Partido muy largo</string>
+    <string id="LogFull">Muy largo · nuevo partido</string>
     <string id="NoRecording">Grabación off</string>
+    <string id="SaveFailed">Error al guardar</string>
+    <string id="StorageFailed">Error de copia</string>
+    <string id="Saved">Guardado</string>
+    <string id="AvgHr">FC media</string>
+    <string id="SummaryHint">Tecla para cerrar</string>
 
     <!-- match over -->
     <string id="YouWon">GANASTE</string>
