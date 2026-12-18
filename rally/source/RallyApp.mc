@@ -439,11 +439,19 @@ class SetupDelegate extends WatchUi.Menu2InputDelegate {
 
 // ---- who serves first: UP = us, DOWN = them (the same buttons as the score) ----
 
+const SERVE_ANIM_MS = 14000;   // 10 trips of the ball on the serve screen, then it rests
+
 class ServeView extends WatchUi.View {
     hidden var _sport as Number;
     hidden var _game as Game?;
     hidden var _timer as Timer.Timer?;
     hidden var _start as Number = 0;
+    // The ball rests after SERVE_ANIM_MS: the screen can stay open long, and a timer costs battery.
+    hidden var _resting as Boolean = false;
+    // Header and the two fitted texts ([font, text]), made once per show: this screen does not change.
+    hidden var _head as String? = null;
+    hidden var _askFit as Array? = null;
+    hidden var _hintFit as Array? = null;
 
     function initialize(sport as Number, game as Game?) {
         View.initialize();
@@ -454,6 +462,8 @@ class ServeView extends WatchUi.View {
     // A small ball goes back and forth between the two choices (only while this screen shows).
     function onShow() as Void {
         _start = System.getTimer();
+        _resting = false;
+        _head = null;
         if (!animEnabled()) {
             return;
         }
@@ -482,6 +492,15 @@ class ServeView extends WatchUi.View {
     }
 
     function onFrame() as Void {
+        if (System.getTimer() - _start >= SERVE_ANIM_MS) {
+            // Last frame: the ball at the US box, then no more frames.
+            _resting = true;
+            try {
+                (_timer as Timer.Timer).stop();
+            } catch (e) {
+                dbg("serve timer stop failed");
+            }
+        }
         WatchUi.requestUpdate();
     }
 
@@ -505,15 +524,23 @@ class ServeView extends WatchUi.View {
         if (dc has :setAntiAlias) {
             dc.setAntiAlias(true);
         }
-        var names = sportUpperIds();
-        var head = str(names[_sport]);
-        if (_game != null) {
-            head += " · " + str(Rez.Strings.MatchShort) + (_game as Game).matchNumber();
+        if (_head == null) {
+            var names = sportUpperIds();
+            var head = str(names[_sport]);
+            if (_game != null) {
+                head += " · " + str(Rez.Strings.MatchShort) + (_game as Game).matchNumber();
+            }
+            _head = head;
+            // Same fit as drawFit at y 112 and 400.
+            _askFit = fitText(dc, str(Rez.Strings.WhoServes), Graphics.FONT_SMALL, S(rowWidth(112, 44)), 16);
+            _hintFit = fitText(dc, str(Rez.Strings.ServeHint), Graphics.FONT_XTINY, S(rowWidth(400, 44)), 16);
         }
+        var ask = _askFit as Array;
+        var hint = _hintFit as Array;
         dc.setColor(sportColor(_sport), Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(cx), S(60), Graphics.FONT_XTINY, head, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(S(cx), S(60), Graphics.FONT_XTINY, _head as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(C_WHITE, Graphics.COLOR_TRANSPARENT);
-        drawFit(dc, cx, 112, Graphics.FONT_SMALL, str(Rez.Strings.WhoServes), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER, 0);
+        dc.drawText(S(cx), S(112), ask[0] as Graphics.FontType, ask[1] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
         // Arcs next to the UP and DOWN buttons, rows at the same height.
         if (dc has :drawArc) {
@@ -526,7 +553,7 @@ class ServeView extends WatchUi.View {
             dc.setPenWidth(S(1));
         }
         // Ball position: 0 = at the US box, 1 = at the THEM box.
-        var ph = ((System.getTimer() - _start) % 1400) / 1400.0;
+        var ph = _resting ? 0.0 : ((System.getTimer() - _start) % 1400) / 1400.0;
         var v = ph < 0.5 ? easeInOut(ph * 2.0) : easeInOut(2.0 - ph * 2.0);
         var on = animEnabled();
         drawChoice(dc, cx, 316, on ? mix(C_US, C_WHITE, 0.45 * (1.0 - seg(v, 0.0, 0.25))) : C_US, str(Rez.Strings.Us));
@@ -542,7 +569,7 @@ class ServeView extends WatchUi.View {
             drawBall(dc, _sport, bx, by, 11, ph * 12.0, ph < 0.5 ? -PI_F / 2 : PI_F / 2);
         }
         dc.setColor(C_GRAY, Graphics.COLOR_TRANSPARENT);
-        drawFit(dc, cx, 400, Graphics.FONT_XTINY, str(Rez.Strings.ServeHint), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER, 0);
+        dc.drawText(S(cx), S(400), hint[0] as Graphics.FontType, hint[1] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     hidden function drawChoice(dc as Graphics.Dc, cx as Number, y as Number, color as Number, text as String) as Void {

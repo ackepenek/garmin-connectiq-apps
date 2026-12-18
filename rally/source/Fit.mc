@@ -29,7 +29,7 @@ function fitVector(size as Number) as Graphics.VectorFont? {
     try {
         var v = Graphics.getVectorFont({ :face => ["RobotoCondensedBold", "RobotoRegular"], :size => size });
         if (v != null) {
-            if (gFitFonts.size() > 16) {
+            if (gFitFonts.size() > 32) {
                 gFitFonts = {} as Dictionary<Number, Graphics.VectorFont>;
             }
             gFitFonts.put(size, v);

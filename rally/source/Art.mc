@@ -461,8 +461,15 @@ function drawFeather(dc as Graphics.Dc, x as Numeric, y as Numeric, s as Float, 
 // Racket of a sport (padel, badminton, tennis, squash); (x, y) is the head center, the handle points along ang + 90°.
 // Volleyball has no racket: nothing is drawn.
 // From s = 0.6 the racket is a cached picture, turned and scaled: made in the brightest form
-// of the color, then darkened with a tint to the given (faded) color.
+// of the color, then darkened with a tint to the given color.
 function drawRacket(dc as Graphics.Dc, sport as Number, x as Numeric, y as Numeric, s as Float, ang as Float, color as Number) as Void {
+    drawRacketFaded(dc, sport, x, y, s, ang, color, 0.0);
+}
+
+// drawRacket of color faded by k to the background (k = 1: gone). The picture is keyed on the
+// unfaded color and the fade is only the tint: a fading racket keeps one cached picture.
+function drawRacketFaded(dc as Graphics.Dc, sport as Number, x as Numeric, y as Numeric, s as Float, ang as Float,
+        color as Number, k as Float) as Void {
     var kind = racketKind(sport);
     if (kind < 0) {
         return;
@@ -471,13 +478,15 @@ function drawRacket(dc as Graphics.Dc, sport as Number, x as Numeric, y as Numer
         var r = (color >> 16) & 0xFF;
         var g = (color >> 8) & 0xFF;
         var b = color & 0xFF;
-        var m = r > g ? r : g;
-        m = m > b ? m : b;
+        var m0 = r > g ? r : g;
+        m0 = m0 > b ? m0 : b;
+        // Brightest channel of the faded color, the same way as fade() computes it.
+        var m = k <= 0.0 ? m0 : (k >= 1.0 ? 0 : toN(m0 - m0 * k));
         if (m < 6) {
             return;
         }
-        // Brightest form of the color, in steps of 8: a fade keeps one picture.
-        var base = (brightCh(r, m) << 16) | (brightCh(g, m) << 8) | brightCh(b, m);
+        // Brightest form of the color, in steps of 8.
+        var base = (brightCh(r, m0) << 16) | (brightCh(g, m0) << 8) | brightCh(b, m0);
         var ref = s >= 1.2 ? 2.0 : 1.0;
         // Picture size per racket (local units): [width, head center from the top, height].
         var box = RACKET_BOX[kind - SPR_PADEL] as Array<Number>;
@@ -491,7 +500,23 @@ function drawRacket(dc as Graphics.Dc, sport as Number, x as Numeric, y as Numer
             return;
         }
     }
-    drawRacketVec(dc, kind, x, y, s, ang, color);
+    drawRacketVec(dc, kind, x, y, s, ang, k > 0.0 ? fade(color, k) : color);
+}
+
+// Builds the cached pictures a scene needs first (white racket, small volleyball) before the
+// first scene, so its first frame does not pay for them. Also forgets old failures: memory may be free now.
+function prebuildSprites(sport as Number) as Void {
+    gSprFail = {} as Dictionary<String, Boolean>;
+    var kind = racketKind(sport);
+    if (kind >= 0) {
+        var box = RACKET_BOX[kind - SPR_PADEL] as Array<Number>;
+        var w = box[0] * 2;
+        sprite(RACKET_KEY[kind - SPR_PADEL] + 2.0 + "/" + 0xFFFFFF, w, box[2] * 2, kind,
+            2.0, 0xFFFFFF, w / 2.0, (box[1] * 2).toFloat());
+    } else if (sport == SPORT_VOLLEY) {
+        var w = 12 * 2 + 4;
+        sprite("vb12", w, w, SPR_VOLLEY, 12, 0, w / 2.0, w / 2.0);
+    }
 }
 
 // Sprite kind of the racket of a sport; -1: no racket (volleyball).
@@ -540,6 +565,8 @@ const SPR_SQUASH = 5;
 const SPR_SHINE = 6;
 
 var gSprites as Dictionary<String, Graphics.BufferedBitmapReference> = {} as Dictionary<String, Graphics.BufferedBitmapReference>;
+// Keys of pictures that could not be made: not tried again on every frame (cleared by prebuildSprites).
+var gSprFail as Dictionary<String, Boolean> = {} as Dictionary<String, Boolean>;
 
 // A picture made once with the vector code on a clear background, then reused.
 // (px, py) is the center of the art in it; a is its size (ball radius or racket scale).
@@ -554,7 +581,7 @@ function sprite(key as String, w as Number, h as Number, kind as Number, a as Nu
         }
         gSprites.remove(key);
     }
-    if (!(Graphics has :createBufferedBitmap) || !(Graphics has :AffineTransform)) {
+    if (!(Graphics has :createBufferedBitmap) || !(Graphics has :AffineTransform) || gSprFail.hasKey(key)) {
         return null;
     }
     try {
@@ -565,6 +592,7 @@ function sprite(key as String, w as Number, h as Number, kind as Number, a as Nu
             :alphaBlending => Graphics.ALPHA_BLENDING_FULL });
         var bmp = nr.get();
         if (!(bmp instanceof Graphics.BufferedBitmap)) {
+            gSprFail.put(key, true);
             return null;
         }
         var bdc = bmp.getDc();
@@ -585,6 +613,7 @@ function sprite(key as String, w as Number, h as Number, kind as Number, a as Nu
         gSprites.put(key, nr);
         return bmp;
     } catch (e) {
+        gSprFail.put(key, true);
         return null;
     }
 }
