@@ -36,7 +36,8 @@ class RallyApp extends Application.AppBase {
         if (shots != null) {
             return shots;
         }
-        if (animEnabled()) {
+        // An unfinished session: straight to the menu with "Continue", no intro first.
+        if (animEnabled() && savedSession() == null) {
             var intro = new IntroView(lastSport());
             return [intro, new IntroDelegate(intro)];
         }
@@ -121,14 +122,6 @@ function savedSession() as Array? {
         dbg("savedSession failed");
     }
     return null;
-}
-
-function forgetSession() as Void {
-    try {
-        Application.Storage.deleteValue(KEY_LIVE);
-    } catch (e) {
-        dbg("forget failed");
-    }
 }
 
 function savedRules(sport as Number) as Array<Number> {
@@ -228,12 +221,21 @@ class SportMenuDelegate extends WatchUi.Menu2InputDelegate {
             try {
                 startGame(d[0] as Number, d[1] as Array<Number>, d[2] as Number, d[3] as Array, d[4] as Array);
             } catch (e) {
-                // Bad saved data: no stray FIT recording; storage keeps the session, the menu stays.
+                // Only a Lang.Exception lands here (savedSession() already checked the types).
+                // No stray FIT recording; storage keeps the session, the menu stays and says why.
                 dbg("continue failed");
                 var g = getApp().game;
                 if (g != null) {
                     getApp().game = null;
                     g.discardRecording();
+                }
+                uiVibe(VIBE_BLOCKED);
+                try {
+                    if (WatchUi has :showToast) {
+                        WatchUi.showToast(Rez.Strings.CannotContinue, null);
+                    }
+                } catch (e2) {
+                    dbg("continue toast failed");
                 }
             }
             return;
@@ -774,8 +776,8 @@ class ServeDelegate extends WatchUi.BehaviorDelegate {
                 }
                 WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
             } else {
-                // A new session replaces the unfinished one.
-                forgetSession();
+                // A new session replaces the unfinished one: the new Game writes its own session
+                // over it. If the start fails, the old session is still there for "Continue".
                 startGame(_sport, _rules, first, null, null);
             }
         } catch (e) {
