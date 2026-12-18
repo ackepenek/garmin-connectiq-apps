@@ -1,4 +1,5 @@
 import Toybox.Activity;
+import Toybox.Application;
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.Math;
@@ -32,6 +33,8 @@ const CARD_IN_MS = 850;  // the score card slides in after a scene
 const PAGES = 5;   // Score, Court, Momentum, Match, Stats
 const PAGE_BACK_MS = 10000;   // other pages go back to the Score page after this time
 const MP_PULSE_MS = 7778;     // match point pulse: 7 breaths at 0.9 Hz, then it rests (battery)
+const HELP_MS = 3000;         // each first-run help card stays this long
+const KEY_HELP = "helpSeen";  // Storage: true after the first-run help was shown once
 
 // Button angles on the bezel (0 = 3 o'clock, counter-clockwise). From the simulator.json button
 // positions of all supported watches: UP 178-182, DOWN 206-211, BACK 327-340, START 20-33.
@@ -128,6 +131,10 @@ class ScoreView extends WatchUi.View {
 
     function onShow() as Void {
         dbg("ScoreView.onShow");
+        if (!_helpChecked) {
+            _helpChecked = true;
+            startHelp();
+        }
         prebuildSprites(_game.sport);
         try {
             if (_tick == null) {
@@ -164,13 +171,166 @@ class ScoreView extends WatchUi.View {
         if (!animBusy(now) && now - _game.popAt > 2000) {
             _game.flush();
         }
-        if (_ticks % 30 == 0) {
+        if (DEBUG && _ticks % 30 == 0) {
             dbg("alive tick " + _ticks);
         }
         if (_page != 0 && now - _pageAt > PAGE_BACK_MS) {
             _page = 0;
+            _static = false;
+        }
+        var mode = dispMode();
+        if (mode == DM_OFF) {
+            // Screen off: save only, draw nothing.
+            return;
+        }
+        if (mode == DM_LOW) {
+            // Low power: the score moves a little once a minute (AMOLED burn-in), else it stays.
+            if (System.getClockTime().min == _lpMin) {
+                return;
+            }
+        } else if (_static) {
+            // Nothing on this screen changes by itself (result after confetti, Match page).
+            return;
         }
         WatchUi.requestUpdate();
+    }
+
+    // AMOLED display modes (System.DisplayMode values; numbers, so older watches need no symbol).
+    hidden const DM_LOW = 1;
+    hidden const DM_OFF = 2;
+    // True when the last frame showed a screen that does not change by itself.
+    hidden var _static as Boolean = false;
+    // Minute of the last low power frame.
+    hidden var _lpMin as Number = -1;
+
+    // 0 = on, DM_LOW, DM_OFF. Watches without getDisplayMode are always on.
+    hidden function dispMode() as Number {
+        if (System has :getDisplayMode) {
+            try {
+                return System.getDisplayMode() as Number;
+            } catch (e) {
+                dbg("display mode failed");
+            }
+        }
+        return 0;
+    }
+
+    // Low power (always-on AMOLED): only the score in gray, no arcs, fills or animations.
+    // It moves by 2 px each minute, so the same pixels do not stay lit.
+    hidden function drawLowPower(dc as Graphics.Dc) as Void {
+        var mi = System.getClockTime().min;
+        _lpMin = mi;
+        var dx = (mi % 3 - 1) * 2;
+        var dy = ((mi / 3) % 3 - 1) * 2;
+        var m = _game.match;
+        var just = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
+        for (var i = 0; i < 2; i++) {
+            var side = i == 0 ? US : THEM;
+            var big = m.over != 0 ? (side == US ? m.sa : m.sb).toString() : m.pointLabel(side);
+            var small = m.usesGames() ? (side == US ? m.ga : m.gb) : (side == US ? m.sa : m.sb);
+            dc.setColor(C_GRAY, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(S(SX + dx), S(rowY(side) + dy), labelFont(big, 96), big, just);
+            if (m.over == 0) {
+                dc.setColor(C_CHROME, Graphics.COLOR_TRANSPARENT);
+                dc.drawText(S(SX + 128 + dx), S(rowY(side) + dy), numFont(44), small.toString(), just);
+            }
+        }
+    }
+
+    // ---- first-run help ----
+
+    hidden var _helpChecked as Boolean = false;
+    hidden var _help as String? = null;
+    hidden var _help2 as String? = null;
+    hidden var _helpUntil as Number = 0;
+    // [text, font 1, line 1, font 2 or null, line 2, card width]
+    hidden var _helpFit as Array? = null;
+
+    // The very first time a score page opens: how to score (3 s), then on button watches
+    // "Hold UP: more pages" (3 s). Once per install (Storage KEY_HELP).
+    hidden function startHelp() as Void {
+        if (!firstRunHelpOn()) {
+            return;
+        }
+        try {
+            if (Application.Storage.getValue(KEY_HELP) != null) {
+                return;
+            }
+            Application.Storage.setValue(KEY_HELP, true);
+        } catch (e) {
+            dbg("help storage failed");
+            return;
+        }
+        _help = rs(_touchOnly ? Rez.Strings.HelpTap : Rez.Strings.HelpKeys);
+        _help2 = _touchOnly ? null : rs(Rez.Strings.HoldMorePages);
+        _helpUntil = System.getTimer() + HELP_MS;
+    }
+
+    // The help text to show now, or null. Moves on to the second card when the first ends.
+    hidden function helpNow(now as Number) as String? {
+        if (_help != null && now >= _helpUntil) {
+            _help = _help2;
+            _help2 = null;
+            _helpUntil = now + HELP_MS;
+        }
+        return _help;
+    }
+
+    // The help card: one or two lines (split at the " · " nearest the middle) on a dark card.
+    hidden function drawHelp(dc as Graphics.Dc, cx as Number, y as Number, text as String) as Void {
+        var hf = _helpFit;
+        if (hf == null || !(hf[0] as String).equals(text)) {
+            var lines = splitHelp(text);
+            var room = S(300 - 28);
+            var a = fitText(dc, lines[0], Graphics.FONT_XTINY, room, 14);
+            var w = textW(dc, a[1] as String, a[0] as Graphics.FontType);
+            var b = [null, ""] as Array;
+            if (lines.size() > 1) {
+                b = fitText(dc, lines[1], Graphics.FONT_XTINY, room, 14);
+                var w2 = textW(dc, b[1] as String, b[0] as Graphics.FontType);
+                w = w2 > w ? w2 : w;
+            }
+            hf = [text, a[0], a[1], b[0], b[1], w + 28];
+            _helpFit = hf;
+        }
+        var fh = (Graphics.getFontHeight(Graphics.FONT_XTINY) / gK).toNumber();
+        var two = hf[3] != null;
+        var h = (two ? 2 * fh : fh) + 16;
+        var w = hf[5] as Number;
+        dc.setColor(C_CARD2, Graphics.COLOR_TRANSPARENT);
+        dc.fillRoundedRectangle(S(cx - w / 2), S(y - h / 2), S(w), S(h), S(18));
+        dc.setColor(C_WHITE, Graphics.COLOR_TRANSPARENT);
+        var just = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
+        if (two) {
+            dc.drawText(S(cx), S(y - fh / 2), hf[1] as Graphics.FontType, hf[2] as String, just);
+            dc.drawText(S(cx), S(y + fh / 2), hf[3] as Graphics.FontType, hf[4] as String, just);
+        } else {
+            dc.drawText(S(cx), S(y), hf[1] as Graphics.FontType, hf[2] as String, just);
+        }
+    }
+
+    hidden function splitHelp(text as String) as Array<String> {
+        var best = -1;
+        var bestD = 99999;
+        var off = 0;
+        var n = text.length();
+        while (off < n) {
+            var i = text.substring(off, n).find(" · ");
+            if (i == null) {
+                break;
+            }
+            var pos = off + i;
+            var d = (pos * 2 - n).abs();
+            if (d < bestD) {
+                bestD = d;
+                best = pos;
+            }
+            off = pos + 3;
+        }
+        if (best < 0) {
+            return [text];
+        }
+        return [text.substring(0, best) as String, text.substring(best + 3, n) as String];
     }
 
     function onAnim() as Void {
@@ -225,6 +385,15 @@ class ScoreView extends WatchUi.View {
         _frame += 1;
         dc.setColor(C_WHITE, C_BG);
         dc.clear();
+        var mode = dispMode();
+        if (mode != 0) {
+            // Low power: minimal score; off: nothing. No anim timers in both.
+            if (mode == DM_LOW) {
+                drawLowPower(dc);
+            }
+            _static = false;
+            return;
+        }
         if (dc has :setAntiAlias) {
             dc.setAntiAlias(true);
         }
@@ -254,6 +423,7 @@ class ScoreView extends WatchUi.View {
             drawStats(dc, accent, now);
         }
         drawDots(dc);
+        _static = _page == 3 || (_page == 0 && _game.match.over != 0 && !fx.active(now) && !fx.busy(now) && !fx.confetti(now));
         scheduleAnim(now);
     }
 
@@ -286,6 +456,9 @@ class ScoreView extends WatchUi.View {
             }
             if (_game.overlayEv != 0 && now < _game.overlayUntil) {
                 ends.add(_game.overlayUntil - now);
+            }
+            if (_help != null) {
+                ends.add(_helpUntil - now);
             }
             if (ends.size() == 0) {
                 return;
@@ -410,16 +583,16 @@ class ScoreView extends WatchUi.View {
                 Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         }
 
-        // Toast, else the banner (match point, set point, deuce ...).
-        var pillOn = true;
-        if (_game.toastText != null && now < _game.toastUntil) {
+        // First-run help (drawn after the rows), else the toast, else the banner (match point, set point, deuce ...).
+        var help = helpNow(now);
+        if (help != null) {
+            // drawn below
+        } else if (_game.toastText != null && now < _game.toastUntil) {
             pill(dc, cx, 130, _game.toastText as String, _game.toastColor, false);
         } else {
             var bn = _game.banner();
             if (bn != null) {
                 pill(dc, cx, 130, bn[0] as String, bn[1] as Number, bn[2] as Boolean);
-            } else {
-                pillOn = false;
             }
         }
 
@@ -474,6 +647,9 @@ class ScoreView extends WatchUi.View {
         drawRow(dc, cx, rowY(US), US, sizeA, colA);
         drawRow(dc, cx, rowY(THEM), THEM, sizeB, colB);
         drawCues(dc);
+        if (help != null) {
+            drawHelp(dc, cx, 130, help);
+        }
         drawFly(dc, cx, now);
 
         // Divider (centered), and the name of the small column under its lower number (no pill can cover it there).
@@ -1401,4 +1577,20 @@ class ScoreView extends WatchUi.View {
         }
         return _bold == 1;
     }
+}
+
+// First-run help: never in the store picture and animation builds.
+(:normal)
+function firstRunHelpOn() as Boolean {
+    return true;
+}
+
+(:screens)
+function firstRunHelpOn() as Boolean {
+    return false;
+}
+
+(:anims)
+function firstRunHelpOn() as Boolean {
+    return false;
 }
