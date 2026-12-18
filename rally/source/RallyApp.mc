@@ -3,6 +3,8 @@ import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.Math;
 import Toybox.System;
+import Toybox.Time;
+import Toybox.Time.Gregorian;
 import Toybox.Timer;
 import Toybox.WatchUi;
 
@@ -93,7 +95,7 @@ function sideName(side as Number) as String {
 }
 
 // A session that was not saved or discarded (app closed, crash or watch restart):
-// [sport, rules, first server, log, results] or null.
+// [sport, rules, first server, log, results, saved at (seconds, null in old saves)] or null.
 function savedSession() as Array? {
     try {
         var v = Application.Storage.getValue(KEY_LIVE);
@@ -116,7 +118,9 @@ function savedSession() as Array? {
             if (log.size() == 0 && res.size() == 0) {
                 return null;
             }
-            return [sp, cleanRules(sp, v.get("rules")), (first instanceof Number && first == THEM) ? THEM : US, log, res];
+            var at = v.get("at");
+            return [sp, cleanRules(sp, v.get("rules")), (first instanceof Number && first == THEM) ? THEM : US, log, res,
+                at instanceof Number ? at : null];
         }
     } catch (e) {
         dbg("savedSession failed");
@@ -141,9 +145,13 @@ function startGame(sport as Number, rules as Array<Number>, first as Number, log
 
 // ---- sport menu ----
 
+const STALE_SEC = 12 * 3600;   // an unfinished session older than this is not the first row any more
+
 function buildSportMenu() as WatchUi.Menu2 {
     var menu = rmenuWithFooter(new RTitle(null, "R A L L Y", C_WHITE));
     var saved = savedSession();
+    var cont = null;
+    var stale = false;
     if (saved != null) {
         var text = "";
         try {
@@ -153,9 +161,20 @@ function buildSportMenu() as WatchUi.Menu2 {
         } catch (e) {
             dbg("continue text failed");
         }
+        var at = saved[5];
+        if (at instanceof Number) {
+            var when = savedWhen(at);
+            if (when.length() > 0) {
+                text += " · " + when;
+            }
+            stale = Time.now().value() - at > STALE_SEC;
+        }
         var c = new RItem(:continue, str(Rez.Strings.Continue), text, IC_PLAY, sportColor(saved[0] as Number));
         c.data = saved;
-        menu.addItem(c);
+        cont = c;
+        if (!stale) {
+            menu.addItem(c);
+        }
     }
     var last = null;
     try {
@@ -175,13 +194,40 @@ function buildSportMenu() as WatchUi.Menu2 {
         var it = new RItem(s, str(names[s] as ResourceId), rulesSummary(s, savedRules(s)), IC_BALL, sportColor(s));
         it.sport = s;
         menu.addItem(it);
+        if (i == 0 && stale) {
+            // An old session (from yesterday or so): a new match of the last sport comes first, "Continue" second.
+            menu.addItem(cont as RItem);
+        }
     }
+    // The animations switch is here too: it also turns off the intro before this menu.
+    var anim = new RItem(:anim, str(Rez.Strings.Animations), null, IC_ANIM, sportColor(SPORT_PADEL));
+    anim.on = animEnabled();
+    menu.addItem(anim);
     // Last row: a button cannot focus the footer (onFooter is touch only), so "What's new" is a row.
     // After an update the row says NEW until the card is opened once.
     var fresh = whatsNewUnseen();
     menu.addItem(new RItem(:whatsNew, str(Rez.Strings.WhatsNew),
         fresh ? str(Rez.Strings.WhatsNewBadge) + " · " + versionText() : versionText(), IC_ANIM, fresh ? sportColor(SPORT_PADEL) : C_SOFT));
     return menu;
+}
+
+// When a session was saved, short and in the watch language: "14:05" today, else "12 Dec".
+function savedWhen(at as Number) as String {
+    try {
+        var t = Gregorian.info(new Time.Moment(at), Time.FORMAT_MEDIUM);
+        var now = Gregorian.info(Time.now(), Time.FORMAT_MEDIUM);
+        if (t.day == now.day && t.month.equals(now.month) && t.year == now.year) {
+            var h = t.hour;
+            if (!System.getDeviceSettings().is24Hour) {
+                h = h % 12 == 0 ? 12 : h % 12;
+            }
+            return h + ":" + t.min.format("%02d");
+        }
+        return t.day + " " + t.month;
+    } catch (e) {
+        dbg("savedWhen failed");
+    }
+    return "";
 }
 
 // True when this version's "What's new" card was not opened yet. A fresh install (no sport picked yet) counts as seen.
@@ -238,6 +284,13 @@ class SportMenuDelegate extends WatchUi.Menu2InputDelegate {
                     dbg("continue toast failed");
                 }
             }
+            return;
+        }
+        if (id == :anim) {
+            var a = item as RItem;
+            a.on = !animEnabled();
+            setAnimEnabled(a.on as Boolean);
+            WatchUi.requestUpdate();
             return;
         }
         if (id == :whatsNew) {
