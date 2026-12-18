@@ -48,7 +48,8 @@ function getApp() as RallyApp {
     return Application.getApp() as RallyApp;
 }
 
-// Sport colors are for the menu and the header only. They never mean a side (US blue / THEM orange).
+// Sport colors are for the menu and the header only. They never mean a side (US blue / THEM orange),
+// so none of them is close to those two or to the padel lime: tennis is cream, squash is tan.
 function sportColor(sport as Number) as Number {
     if (sport == SPORT_BADMINTON) {
         return 0xB79CFF;
@@ -57,10 +58,10 @@ function sportColor(sport as Number) as Number {
         return 0xFF7AB6;
     }
     if (sport == SPORT_TENNIS) {
-        return 0xFFE45C;
+        return 0xF2E8C9;
     }
     if (sport == SPORT_SQUASH) {
-        return 0x7FE0D0;
+        return 0xD9B38C;
     }
     return 0xC8F560;
 }
