@@ -349,21 +349,26 @@ class Match {
         return ev;
     }
 
-    // Points in order, for the Momentum page: [winner, event, server before the point] each.
+    // Points in order, for the Momentum page: [winner, event, server before the point, 1 if a tiebreak point else 0] each.
     // Server changes (LOG_SWAP) are left out. The state is the same after the call.
+    // One pass: the log is always valid (replay cuts it), so replaying it from the start ends in the same state.
     function timeline() as Array<Array<Number> > {
         var out = [] as Array<Array<Number> >;
         var n = _log.size();
+        var ends = changeEnds;
+        var iv = interval;
         reset();
         for (var i = 0; i < n && over == 0; i++) {
             var e = _log[i];
             var srv = serve;
-            var ev = apply(e);
+            var tb = isTiebreak() ? 1 : 0;
+            var ev = step(i);
             if (e != LOG_SWAP) {
-                out.add([e, ev, srv]);
+                out.add([e, ev, srv, tb]);
             }
         }
-        replay();
+        changeEnds = ends;
+        interval = iv;
         return out;
     }
 
@@ -493,8 +498,10 @@ class Match {
         if (entry == LOG_SWAP) {
             serve = 1 - serve;
             _run = 0;
-            if (isTiebreak() && a + b == 0) {
-                _tbFirst = serve;
+            // In a tiebreak the serve order shifts by one: the first server of the tiebreak was the other team.
+            // The next set starts with the team that received first, so this must follow the swap.
+            if (isTiebreak()) {
+                _tbFirst = 1 - _tbFirst;
             }
             if (a + b == 0 && ga + gb == 0) {
                 _setFirst = serve;
