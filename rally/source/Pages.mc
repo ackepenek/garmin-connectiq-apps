@@ -761,11 +761,12 @@ function longestRuns(tl as Array<Array<Number> >) as Array<Number> {
 }
 
 // Padel and tennis breaks: games won by the side that did not serve. [us, them].
+// A tiebreak is not a service game, so it never counts as a break.
 function breaks(tl as Array<Array<Number> >) as Array<Number> {
     var out = [0, 0];
     for (var i = 0; i < tl.size(); i++) {
         var e = tl[i];
-        if (e[1] >= EV_GAME && e[0] != e[2]) {
+        if (e[1] >= EV_GAME && e[0] != e[2] && e[3] == 0) {
             out[e[0]] += 1;
         }
     }

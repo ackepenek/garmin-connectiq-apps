@@ -1,5 +1,6 @@
 import Toybox.Lang;
 import Toybox.Test;
+import Toybox.Application;
 
 function padel(rules as Array<Number>?) as Match {
     return new Match(SPORT_PADEL, rules, US);
@@ -722,5 +723,370 @@ function tennisAndSquashRulesAreCleaned(logger as Logger) as Boolean {
     Test.assertEqual(s[2], 0);
     Test.assertEqual(cleanRules(SPORT_SQUASH, [11, 4, 0, 0])[1], 5);
     Test.assertEqual(cleanRules(SPORT_SQUASH, "x")[1], 5);
+    return true;
+}
+
+// ---- tiebreak, undo and correction tests ----
+
+// Tennis (or padel) to 6-6 in the first set. The first server of the match serves the tiebreak.
+function toTiebreak(m as Match) as Void {
+    for (var g = 0; g < 6; g++) {
+        winGame(m, US);
+        winGame(m, THEM);
+    }
+}
+
+// Server of tiebreak point n (0 = first point) when tbFirst serves the first point.
+function tiebreakServer(tbFirst as Number, n as Number) as Number {
+    return ((n + 1) / 2) % 2 == 0 ? tbFirst : 1 - tbFirst;
+}
+
+(:test)
+function tennisTiebreakRotation(logger as Logger) as Boolean {
+    var m = tennis(null);
+    toTiebreak(m);
+    Test.assert(m.isTiebreak());
+    Test.assert(!m.isSuperTiebreak());
+    Test.assertEqual(m.serve, US);
+    // 6-6 in the tiebreak, then US wins 8-6.
+    var seq = [US, THEM, THEM, US, US, THEM, US, THEM, THEM, US, US, THEM, US, US];
+    for (var n = 0; n < seq.size(); n++) {
+        Test.assertEqual(m.serve, tiebreakServer(US, n));
+        Test.assertEqual(m.serveSide(), n % 2 == 0 ? "R" : "L");
+        var ev = m.point(seq[n]);
+        if (n < seq.size() - 1) {
+            Test.assertEqual(ev, EV_POINT);
+            Test.assertEqual(m.changeEnds, (n + 1) % 6 == 0);
+        } else {
+            Test.assertEqual(ev, EV_SET);
+        }
+    }
+    Test.assertEqual(m.scoreText(), "7-6");
+    Test.assertEqual(m.sets[0][2], SET_TIEBREAK);
+    // The team that received first in the tiebreak serves the next set.
+    Test.assertEqual(m.serve, THEM);
+    Test.assert(!m.isTiebreak());
+    return true;
+}
+
+(:test)
+function tennisSuperTiebreakServerAndEnds(logger as Logger) as Boolean {
+    var m = tennis(null);
+    for (var g = 0; g < 6; g++) {
+        winGame(m, US);
+    }
+    for (var g = 0; g < 6; g++) {
+        winGame(m, THEM);
+    }
+    Test.assert(m.isSuperTiebreak());
+    var tbFirst = m.serve;
+    for (var n = 0; n < 18; n++) {
+        Test.assertEqual(m.serve, tiebreakServer(tbFirst, n));
+        m.point(n % 2 == 0 ? US : THEM);
+        Test.assertEqual(m.changeEnds, (n + 1) % 6 == 0);
+    }
+    Test.assertEqual(m.pointLabel(US), "9");
+    Test.assertEqual(m.point(THEM), EV_POINT);
+    Test.assertEqual(m.point(THEM), EV_MATCH);
+    Test.assertEqual(m.scoreText(), "6-0 0-6 [9-11]");
+    Test.assertEqual(m.over, 2);
+    return true;
+}
+
+(:test)
+function tennisUndoAtTiebreakStart(logger as Logger) as Boolean {
+    var m = tennis(null);
+    toTiebreak(m);
+    var live = m.liveText();
+    m.point(US);
+    Test.assert(m.undo());
+    Test.assertEqual(m.liveText(), live);
+    Test.assert(m.isTiebreak());
+    Test.assertEqual(m.serve, US);
+    // One more undo goes back into game 12 (THEM served it) at 0-40.
+    Test.assert(m.undo());
+    Test.assert(!m.isTiebreak());
+    Test.assertEqual(m.ga, 6);
+    Test.assertEqual(m.gb, 5);
+    Test.assertEqual(m.pointLabel(THEM), "40");
+    Test.assertEqual(m.serve, THEM);
+    Test.assertEqual(m.point(THEM), EV_GAME);
+    Test.assert(m.isTiebreak());
+    Test.assertEqual(m.serve, US);
+    return true;
+}
+
+(:test)
+function tennisUndoAtSetAndMatchEnd(logger as Logger) as Boolean {
+    var m = tennis(null);
+    for (var g = 0; g < 6; g++) {
+        winGame(m, US);
+    }
+    Test.assertEqual(m.sa, 1);
+    Test.assert(m.undo());
+    Test.assertEqual(m.sa, 0);
+    Test.assertEqual(m.sets.size(), 0);
+    Test.assertEqual(m.ga, 5);
+    Test.assertEqual(m.pointLabel(US), "40");
+    Test.assertEqual(m.serve, THEM);
+    Test.assertEqual(m.peek(US), EV_SET);
+    Test.assertEqual(m.point(US), EV_SET);
+    for (var g = 0; g < 6; g++) {
+        winGame(m, US);
+    }
+    Test.assertEqual(m.over, 1);
+    Test.assert(!m.canRemove(US));
+    Test.assert(m.undo());
+    Test.assertEqual(m.over, 0);
+    Test.assertEqual(m.sa, 1);
+    Test.assertEqual(m.ga, 5);
+    Test.assert(m.canRemove(US));
+    Test.assertEqual(m.point(US), EV_MATCH);
+    Test.assertEqual(m.scoreText(), "6-0 6-0");
+    return true;
+}
+
+(:test)
+function squashUndoAtSetAndMatchEnd(logger as Logger) as Boolean {
+    var m = squash(null);
+    winRallySet(m, US, 10);
+    var side = m.serveSide();
+    m.point(US);
+    Test.assertEqual(m.sa, 1);
+    Test.assert(m.undo());
+    Test.assertEqual(m.sa, 0);
+    Test.assertEqual(m.a, 10);
+    Test.assertEqual(m.serve, US);
+    Test.assertEqual(m.serveSide(), side);
+    Test.assertEqual(m.point(US), EV_SET);
+    winRallySet(m, US, 11);
+    winRallySet(m, US, 11);
+    Test.assertEqual(m.over, 1);
+    Test.assert(m.undo());
+    Test.assertEqual(m.over, 0);
+    Test.assertEqual(m.sa, 2);
+    Test.assertEqual(m.a, 10);
+    Test.assertEqual(m.peek(US), EV_MATCH);
+    Test.assertEqual(m.point(US), EV_MATCH);
+    Test.assertEqual(m.scoreText(), "11-0 11-0 11-0");
+    return true;
+}
+
+(:test)
+function removeLastInTiebreak(logger as Logger) as Boolean {
+    var m = tennis(null);
+    toTiebreak(m);
+    m.point(US);
+    m.point(THEM);
+    m.point(US);
+    Test.assert(m.removeLast(THEM));
+    Test.assertEqual(m.a, 2);
+    Test.assertEqual(m.b, 0);
+    Test.assertEqual(m.serve, tiebreakServer(US, 2));
+    // THEM won points in game 12, but those are before the tiebreak: they stay.
+    Test.assert(!m.canRemove(THEM));
+    Test.assert(m.removeLast(US));
+    Test.assert(m.removeLast(US));
+    Test.assert(!m.canRemove(US));
+    Test.assert(m.isTiebreak());
+    Test.assertEqual(m.serve, US);
+    Test.assertEqual(m.ga, 6);
+    Test.assertEqual(m.gb, 6);
+    return true;
+}
+
+(:test)
+function removeLastSquashAtTenAll(logger as Logger) as Boolean {
+    var m = squash(null);
+    for (var i = 0; i < 10; i++) {
+        m.point(US);
+        m.point(THEM);
+    }
+    Test.assert(m.isDeuce());
+    Test.assert(m.removeLast(US));
+    Test.assertEqual(m.a, 9);
+    Test.assertEqual(m.b, 10);
+    Test.assert(!m.isDeuce());
+    Test.assertEqual(m.serve, THEM);
+    Test.assertEqual(m.peek(THEM), EV_SET);
+    Test.assertEqual(m.point(US), EV_POINT);
+    Test.assert(m.isDeuce());
+    Test.assertEqual(m.point(US), EV_POINT);
+    Test.assertEqual(m.point(US), EV_SET);
+    Test.assertEqual(m.scoreText(), "12-10");
+    return true;
+}
+
+(:test)
+function swapServeAtTiebreakStart(logger as Logger) as Boolean {
+    var m = tennis(null);
+    toTiebreak(m);
+    Test.assert(m.swapServe());
+    Test.assertEqual(m.serve, THEM);
+    for (var n = 0; n < 7; n++) {
+        Test.assertEqual(m.serve, tiebreakServer(THEM, n));
+        m.point(US);
+    }
+    Test.assertEqual(m.sa, 1);
+    // THEM served first in the tiebreak, so US serves the next set.
+    Test.assertEqual(m.serve, US);
+    return true;
+}
+
+(:test)
+function swapServeInsideTiebreak(logger as Logger) as Boolean {
+    var m = tennis(null);
+    toTiebreak(m);
+    m.point(US);
+    m.point(THEM);
+    // At 1-1 the app shows THEM serving; the players say US serves: so THEM served the first point.
+    Test.assertEqual(m.serve, THEM);
+    Test.assert(m.swapServe());
+    Test.assertEqual(m.serve, US);
+    m.point(US);
+    Test.assertEqual(m.serve, THEM);
+    for (var i = 0; i < 5; i++) {
+        m.point(US);
+    }
+    Test.assertEqual(m.scoreText(), "7-6");
+    Test.assertEqual(m.serve, US);
+    // Undo of the last point and the replay keep the same order.
+    Test.assert(m.undo());
+    Test.assertEqual(m.serve, tiebreakServer(THEM, 7));
+    m.point(US);
+    Test.assertEqual(m.serve, US);
+    return true;
+}
+
+(:test)
+function tiebreakIsNotABreak(logger as Logger) as Boolean {
+    var m = tennis(null);
+    toTiebreak(m);
+    // US serves first; THEM wins the tiebreak 7-1 on point 8, which US serves.
+    m.point(US);
+    for (var i = 0; i < 7; i++) {
+        m.point(THEM);
+    }
+    var tl = m.timeline();
+    var last = tl[tl.size() - 1];
+    Test.assertEqual(last[1], EV_SET);
+    Test.assertEqual(last[2], US);
+    Test.assertEqual(last[3], 1);
+    Test.assertEqual(tl[0][3], 0);
+    var br = breaks(tl);
+    Test.assertEqual(br[0], 0);
+    Test.assertEqual(br[1], 0);
+    return true;
+}
+
+(:test)
+function fullLogTimelineAndUndo(logger as Logger) as Boolean {
+    // Padel with advantage: US, THEM, US, THEM ... is deuce forever, so the log fills up.
+    var m = padel(null);
+    var log = [] as Array<Number>;
+    for (var i = 0; i < 1500; i++) {
+        log.add(i % 2 == 0 ? US : THEM);
+    }
+    m.loadLog(log);
+    Test.assert(m.isFull());
+    Test.assertEqual(m.point(US), 0);
+    var live = m.liveText();
+    var tl = m.timeline();
+    Test.assertEqual(tl.size(), 1500);
+    Test.assertEqual(m.liveText(), live);
+    Test.assert(m.undo());
+    Test.assert(!m.isFull());
+    Test.assertEqual(m.advantage(), US);
+    Test.assert(m.removeLast(US));
+    Test.assert(m.isDeuce());
+    Test.assertEqual(m.timeline().size(), 1498);
+
+    // A tennis log with many games: same state after timeline().
+    var t = tennis(null);
+    for (var i = 0; i < 1500 && t.over == 0; i++) {
+        t.point(i % 9 < 5 ? US : THEM);
+    }
+    var tlive = t.liveText();
+    var ts = t.serve;
+    var tgs = t.log().size();
+    var ttl = t.timeline();
+    Test.assertEqual(t.liveText(), tlive);
+    Test.assertEqual(t.serve, ts);
+    Test.assertEqual(ttl.size(), tgs);
+    return true;
+}
+
+(:test)
+function timelineKeepsFlags(logger as Logger) as Boolean {
+    var m = padel(null);
+    winGame(m, US);
+    Test.assert(m.changeEnds);
+    m.timeline();
+    Test.assert(m.changeEnds);
+    var b = new Match(SPORT_BADMINTON, null, US);
+    winRallySet(b, US, 11);
+    Test.assert(b.interval);
+    b.timeline();
+    Test.assert(b.interval);
+    return true;
+}
+
+(:test)
+function savedSessionOldFormats(logger as Logger) as Boolean {
+    // No "v", "first", "rules" or "res": the first saves had only sport and log.
+    Application.Storage.setValue(KEY_LIVE, {"sport" => SPORT_PADEL, "log" => [US, THEM]});
+    var s = savedSession();
+    Test.assert(s != null);
+    var arr = s as Array;
+    Test.assertEqual(arr[0], SPORT_PADEL);
+    Test.assertEqual((arr[1] as Array)[1], 3);
+    Test.assertEqual(arr[2], US);
+    Test.assertEqual((arr[3] as Array).size(), 2);
+    Test.assertEqual((arr[4] as Array).size(), 0);
+    // Bad rules and a first server: rules are cleaned, the server is kept.
+    Application.Storage.setValue(KEY_LIVE, {"sport" => SPORT_SQUASH, "log" => [US], "first" => THEM, "rules" => "x"});
+    arr = savedSession() as Array;
+    Test.assertEqual(arr[2], THEM);
+    Test.assertEqual((arr[1] as Array)[0], 11);
+    // Only results, no points yet: still a session.
+    Application.Storage.setValue(KEY_LIVE, {"sport" => SPORT_TENNIS, "log" => [], "res" => [[1, "6-0", 0, 0, 0, 0]]});
+    Test.assert(savedSession() != null);
+    // Nothing to restore, an unknown sport, no log, or not a dictionary: null.
+    Application.Storage.setValue(KEY_LIVE, {"sport" => SPORT_TENNIS, "log" => []});
+    Test.assert(savedSession() == null);
+    Application.Storage.setValue(KEY_LIVE, {"sport" => SPORT_COUNT, "log" => [US]});
+    Test.assert(savedSession() == null);
+    Application.Storage.setValue(KEY_LIVE, {"sport" => SPORT_PADEL});
+    Test.assert(savedSession() == null);
+    Application.Storage.setValue(KEY_LIVE, [SPORT_PADEL, [US]]);
+    Test.assert(savedSession() == null);
+    Application.Storage.deleteValue(KEY_LIVE);
+    Test.assert(savedSession() == null);
+    return true;
+}
+
+// Banner text for a game with the given log. The game is discarded after.
+function bannerText(sport as Number, rules as Array<Number>?, log as Array<Number>) as String? {
+    var g = new Game(sport, rules, US, log, null);
+    var bn = g.banner();
+    g.discard();
+    return bn == null ? null : (bn as Array)[0] as String;
+}
+
+(:test)
+function bannerNoAdStarAndWinBy2(logger as Logger) as Boolean {
+    var deuce = [US, THEM, US, THEM, US, THEM];
+    Test.assertEqual(bannerText(SPORT_TENNIS, [DEUCE_GOLDEN, 3, 1, 1], deuce), str(Rez.Strings.NoAdPoint));
+    Test.assertEqual(bannerText(SPORT_PADEL, [DEUCE_GOLDEN, 3, 0, 0], deuce), str(Rez.Strings.GoldenPoint));
+    // Star point: advantage play for two deuces, the third deuce decides.
+    Test.assertEqual(bannerText(SPORT_PADEL, [DEUCE_STAR, 3, 0, 0], deuce), str(Rez.Strings.DeuceHint));
+    var third = [US, THEM, US, THEM, US, THEM, US, THEM, US, THEM];
+    Test.assertEqual(bannerText(SPORT_PADEL, [DEUCE_STAR, 3, 0, 0], third), str(Rez.Strings.StarPoint));
+    var ten = [] as Array<Number>;
+    for (var i = 0; i < 10; i++) {
+        ten.add(US);
+        ten.add(THEM);
+    }
+    Test.assertEqual(bannerText(SPORT_SQUASH, null, ten), str(Rez.Strings.WinBy2));
     return true;
 }
