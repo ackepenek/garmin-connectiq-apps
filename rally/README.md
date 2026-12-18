@@ -1,4 +1,4 @@
-# Rally – Padel & Tennis Score Keeper
+# Rally – Score Keeper
 
 ![Rally](store/hero.png)
 
