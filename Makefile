@@ -9,7 +9,7 @@ VERSION := $(if $(VERSION),$(VERSION),dev)
 
 MC = $(SDK)/bin/monkeyc -f $(APP)/monkey.jungle -y $(KEY) -l 2
 
-.PHONY: build test run package clean screens anims version
+.PHONY: build test run package clean screens anims version check-strings
 
 # The app shows its version: write it into a generated source file (git ignored) before each build.
 version:
@@ -20,7 +20,14 @@ build: version
 	@mkdir -p $(APP)/bin
 	$(MC) -d $(DEVICE) -o $(APP)/bin/$(APP).prg -w
 
-test: version
+# Every strings.xml must have each string id only once (a second one silently wins).
+check-strings:
+	@fail=0; for f in $$(find $(APP) -name strings.xml -path '*/strings/*'); do \
+	  d=$$(grep -o '<string id="[^"]*"' $$f | sort | uniq -d); \
+	  if [ -n "$$d" ]; then echo "duplicate string id in $$f: $$d"; fail=1; fi; \
+	done; exit $$fail
+
+test: version check-strings
 	@mkdir -p $(APP)/bin
 	$(MC) -d $(DEVICE) -o $(APP)/bin/$(APP)-test.prg --unit-test
 	$(SDK)/bin/monkeydo $(APP)/bin/$(APP)-test.prg $(DEVICE) -t

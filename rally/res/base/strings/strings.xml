@@ -98,7 +98,7 @@
     <string id="RuleGames">Games</string>
     <string id="OneGame">1 game</string>
     <string id="WhoServes">Who serves first?</string>
-    <string id="ServeHint">UP = them · DOWN = us</string>
+    <string id="ServeHintKeys">UP = them · DOWN = us</string>
 
     <!-- menu -->
     <string id="Paused">Paused</string>
@@ -157,4 +157,8 @@
     <string id="StartNew">Yes, start new</string>
     <string id="ServeHint">Pick who serves first</string>
     <string id="WhatsNewBadge">NEW</string>
+
+    <!-- serve picker: hint by input type, toast on START -->
+    <string id="ServeHintTap">Tap who serves first</string>
+    <string id="ServeToast">Pick who serves first</string>
 </strings>

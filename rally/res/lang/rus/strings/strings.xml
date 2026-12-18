@@ -98,7 +98,7 @@
     <string id="RuleGames">Геймы</string>
     <string id="OneGame">1 гейм</string>
     <string id="WhoServes">Кто подаёт первым?</string>
-    <string id="ServeHint">UP = они · DOWN = мы</string>
+    <string id="ServeHintKeys">UP = они · DOWN = мы</string>
 
     <!-- menu -->
     <string id="Paused">Пауза</string>
@@ -157,4 +157,8 @@
     <string id="StartNew">Да, новая</string>
     <string id="ServeHint">Кто подаёт первым?</string>
     <string id="WhatsNewBadge">НОВОЕ</string>
+
+    <!-- serve picker: hint by input type, toast on START -->
+    <string id="ServeHintTap">Коснитесь, кто подаёт</string>
+    <string id="ServeToast">Кто подаёт первым?</string>
 </strings>

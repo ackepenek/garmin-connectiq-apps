@@ -98,7 +98,7 @@
     <string id="RuleGames">Jeux</string>
     <string id="OneGame">1 jeu</string>
     <string id="WhoServes">Qui sert en 1er ?</string>
-    <string id="ServeHint">UP = eux · DOWN = nous</string>
+    <string id="ServeHintKeys">UP = eux · DOWN = nous</string>
 
     <!-- menu -->
     <string id="Paused">En pause</string>
@@ -157,4 +157,8 @@
     <string id="StartNew">Oui, nouvelle</string>
     <string id="ServeHint">Qui sert en premier ?</string>
     <string id="WhatsNewBadge">NOUVEAU</string>
+
+    <!-- serve picker: hint by input type, toast on START -->
+    <string id="ServeHintTap">Touchez qui sert en premier</string>
+    <string id="ServeToast">Qui sert en premier ?</string>
 </strings>
