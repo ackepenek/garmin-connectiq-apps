@@ -900,14 +900,20 @@ function sameRules(a as Array<Number>, b as Array<Number>) as Boolean {
 }
 
 function pushPauseMenu(game as Game, view as ScoreView) as Void {
+    WatchUi.pushView(pauseMenu(game, view), new PauseMenuDelegate(game, view), WatchUi.SLIDE_IMMEDIATE);
+}
+
+// The pause menu, made from the game as it is now (also again after "Fix score").
+function pauseMenu(game as Game, view as ScoreView) as WatchUi.Menu2 {
     var m = game.match;
     var t = game.tally();
     var sc = sportColor(game.sport);
     var tx = pauseText();
     var pr = pauseRules(game);
     var summary = pr[1] as String;
-    var menu = rmenu(new RTitle(pr[0] as String,
-        m.over != 0 ? tx[PT_OVER] : (m.hasPoints() ? m.liveText() : tx[PT_PAUSED]), sc));
+    // The small line says the match is paused ("PADEL · Paused"), the big one the score.
+    var menu = rmenu(new RTitle(m.over != 0 ? pr[0] as String : (pr[0] as String) + " · " + tx[PT_PAUSED],
+        m.over != 0 ? tx[PT_OVER] : (m.hasPoints() ? m.liveText() : "0-0"), sc));
     var saveSub = tx[PT_MATCHES] + " " + t[0] + "-" + t[1];
     if (m.over != 0) {
         // First row, so "START · rematch" on the result screen is two presses of START.
@@ -926,7 +932,7 @@ function pushPauseMenu(game as Game, view as ScoreView) as Void {
     anim.on = animEnabled();
     menu.addItem(anim);
     menu.addItem(new RItem(:discard, tx[PT_DISCARD], null, IC_X, C_WARN));
-    WatchUi.pushView(menu, new PauseMenuDelegate(game, view), WatchUi.SLIDE_IMMEDIATE);
+    return menu;
 }
 
 class PauseMenuDelegate extends WatchUi.Menu2InputDelegate {
@@ -950,7 +956,7 @@ class PauseMenuDelegate extends WatchUi.Menu2InputDelegate {
                 WatchUi.switchToView(new ServeView(_game.sport, _game),
                     new ServeDelegate(_game.sport, _game.rules.slice(0, null), _game, _view), WatchUi.SLIDE_IMMEDIATE);
             } else if (id == :fix) {
-                pushFixMenu(_game);
+                openFixMenu(_game, _view);
             } else if (id == :swap) {
                 _game.swapServe();
                 // No resume buzz here: it would cut the swap pattern.
@@ -966,13 +972,10 @@ class PauseMenuDelegate extends WatchUi.Menu2InputDelegate {
                     openSetup(_game.sport, _game, _view);
                 }
             } else if (id == :save) {
-                if (!_game.save()) {
-                    // Back to the score view: it shows the "Save failed" toast, Save can be tried again.
-                    onBack();
-                } else if (_game.summary != null) {
-                    WatchUi.switchToView(new SummaryView(_game.summary as Array, _game.sport), new SummaryDelegate(), WatchUi.SLIDE_IMMEDIATE);
+                if (_game.save()) {
+                    afterSave(_game);
                 } else {
-                    System.exit();
+                    openSaveFailed(_game, _view);
                 }
             } else if (id == :anim) {
                 var it = item as RItem;
@@ -1038,12 +1041,14 @@ class NewMatchAskDelegate extends WatchUi.Menu2InputDelegate {
 
 class FixMenuDelegate extends WatchUi.Menu2InputDelegate {
     hidden var _game as Game;
+    hidden var _view as ScoreView;
     hidden var _menu as WatchUi.Menu2;
     hidden var _title as RTitle;
 
-    function initialize(game as Game, menu as WatchUi.Menu2, title as RTitle) {
+    function initialize(game as Game, view as ScoreView, menu as WatchUi.Menu2, title as RTitle) {
         Menu2InputDelegate.initialize();
         _game = game;
+        _view = view;
         _menu = menu;
         _title = title;
     }
@@ -1071,9 +1076,15 @@ class FixMenuDelegate extends WatchUi.Menu2InputDelegate {
         }
     }
 
+    // Back to a new pause menu: the fix can end the match (then Rematch shows) or change the server.
     function onBack() as Void {
         dbg("fixMenu.onBack");
-        WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
+        var menu = pauseMenu(_game, _view);
+        var at = menu.findItemById(:fix);
+        if (at >= 0) {
+            menu.setFocus(at);
+        }
+        WatchUi.switchToView(menu, new PauseMenuDelegate(_game, _view), WatchUi.SLIDE_IMMEDIATE);
     }
 }
 
@@ -1099,7 +1110,8 @@ function updateFixLabels(menu as WatchUi.Menu2, game as Game) as Void {
     }
 }
 
-function pushFixMenu(game as Game) as Void {
+// It replaces the pause menu, so the view stack stays: score view + one menu.
+function openFixMenu(game as Game, view as ScoreView) as Void {
     var title = game.match.hasPoints() ? game.match.liveText() : str(Rez.Strings.FixScore);
     var t = new RTitle(str(Rez.Strings.FixScore), title, sportColor(game.sport));
     var menu = rmenu(t);
@@ -1107,7 +1119,63 @@ function pushFixMenu(game as Game) as Void {
     menu.addItem(new RItem(:remThem, str(Rez.Strings.RemoveThem), fixLabel(game, :remThem), IC_MINUS, C_THEM));
     menu.addItem(new RItem(:addUs, str(Rez.Strings.AddUs), fixLabel(game, :addUs), IC_PLUS, C_US));
     menu.addItem(new RItem(:addThem, str(Rez.Strings.AddThem), fixLabel(game, :addThem), IC_PLUS, C_THEM));
-    WatchUi.pushView(menu, new FixMenuDelegate(game, menu, t), WatchUi.SLIDE_IMMEDIATE);
+    WatchUi.switchToView(menu, new FixMenuDelegate(game, view, menu, t), WatchUi.SLIDE_IMMEDIATE);
+}
+
+// After a good Save: the summary card, or exit when no FIT was written.
+function afterSave(game as Game) as Void {
+    if (game.summary != null) {
+        WatchUi.switchToView(new SummaryView(game.summary as Array, game.sport), new SummaryDelegate(), WatchUi.SLIDE_IMMEDIATE);
+    } else {
+        System.exit();
+    }
+}
+
+// ---- save failed: try again, or exit and keep the session for "Continue" ----
+
+function openSaveFailed(game as Game, view as ScoreView) as Void {
+    var menu = rmenu(new RTitle(sportUpper(game.sport), str(Rez.Strings.SaveFailed), C_WARN));
+    menu.addItem(new RItem(:retry, str(Rez.Strings.TryAgain), null, IC_SAVE, sportColor(game.sport)));
+    menu.addItem(new RItem(:exit, str(Rez.Strings.ExitKeep), null, IC_X, C_SOFT));
+    WatchUi.switchToView(menu, new SaveFailedDelegate(game, view), WatchUi.SLIDE_IMMEDIATE);
+}
+
+class SaveFailedDelegate extends WatchUi.Menu2InputDelegate {
+    hidden var _game as Game;
+    hidden var _view as ScoreView;
+
+    function initialize(game as Game, view as ScoreView) {
+        Menu2InputDelegate.initialize();
+        _game = game;
+        _view = view;
+    }
+
+    function onSelect(item as WatchUi.MenuItem) as Void {
+        var id = item.getId();
+        dbg("saveFailed.onSelect " + id);
+        try {
+            if (id == :retry) {
+                if (_game.save()) {
+                    afterSave(_game);
+                } else {
+                    uiVibe(VIBE_BLOCKED);
+                }
+            } else if (id == :exit) {
+                // onStop saves what it can and keeps the session in storage for "Continue".
+                System.exit();
+            }
+        } catch (e) {
+            dbg("saveFailed failed");
+        }
+    }
+
+    // BACK: back to the match, as after the pause menu.
+    function onBack() as Void {
+        _game.resume();
+        uiVibe(VIBE_RESUME);
+        _view.changed();
+        WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
+    }
 }
 
 class DiscardDelegate extends WatchUi.Menu2InputDelegate {
