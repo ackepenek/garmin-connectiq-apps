@@ -11,7 +11,7 @@ import Toybox.WatchUi;
 //     (view only, the Score page comes back by itself)
 //
 // Touch-only watches (no UP and no DOWN button, like venu3 or vivoactive5): a tap on the Score page scores,
-// top half = THEM, bottom half = US, the same order as the rows. Else there is no way to score.
+// above the divider line = THEM, below = US, the same order as the rows. Else there is no way to score.
 //
 // On button watches touch never scores. The watch turns some touch gestures into the same behaviors as the buttons
 // (tap = onSelect, swipe up/down = onNextPage/onPreviousPage, edge swipe = onBack). So a behavior counts only
@@ -154,8 +154,9 @@ class ScoreDelegate extends WatchUi.BehaviorDelegate {
                 _view.changed();
                 return true;
             }
+            // The THEM digits go down to the divider line at y 260 (design pixels).
             var y = evt.getCoordinates()[1];
-            run(y < System.getDeviceSettings().screenHeight / 2 ? ACT_THEM : ACT_US);
+            run(y < S(261) ? ACT_THEM : ACT_US);
         } catch (e) {
             dbg("onTap failed");
         }
