@@ -31,6 +31,7 @@
     <string id="GamePoint">GAME POINT</string>
     <string id="BreakPoint">BREAK POINT</string>
     <string id="GoldenPoint">GOLDEN POINT · next wins</string>
+    <string id="NoAdPoint">NO-AD · next wins</string>
     <string id="StarPoint">STAR POINT · next wins</string>
     <string id="Advantage">ADVANTAGE</string>
     <string id="DeuceHint">DEUCE · win 2 in a row</string>
@@ -133,7 +134,7 @@
     <string id="ReceiverPicks">Receiver picks the side</string>
     <string id="ServerPicks">Server picks the side</string>
     <string id="SwitchBox">Switch box</string>
-    <string id="WinBy2">10-10 · win by 2</string>
+    <string id="WinBy2">WIN BY 2</string>
     <string id="WhatsNew">What's new</string>
     <string id="WhatsNew1">New sport: tennis</string>
     <string id="WhatsNew2">New sport: squash</string>

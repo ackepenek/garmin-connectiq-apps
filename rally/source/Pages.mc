@@ -19,6 +19,8 @@ class CourtPage {
     hidden var _z as Float = 1.0;      // camera zoom, 1 = none
     hidden var _fx as Float = 0.0;     // camera focus
     hidden var _fy as Float = 0.0;
+    // Serve text at the bottom, fitted once: [text, font, fitted text]. Measuring each frame is slow.
+    hidden var _serveFit as Array? = null;
     hidden const TOP = 89;
     hidden const BOT = 365;
     hidden const NET = 227;
@@ -626,7 +628,14 @@ class CourtPage {
             }
         }
         dc.setColor(fade(tc, fk), Graphics.COLOR_TRANSPARENT);
-        drawFit(dc, SX, 408, Graphics.FONT_XTINY, text, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER, 250);
+        var sf = _serveFit;
+        if (sf == null || !(sf[0] as String).equals(text)) {
+            var w = rowWidth(408, 44);
+            var ft = fitText(dc, text, Graphics.FONT_XTINY, w < 250 ? w : 250, 16);
+            sf = [text, ft[0], ft[1]];
+            _serveFit = sf;
+        }
+        dc.drawText(SX, 408, sf[1] as Graphics.FontType, sf[2] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 }
 

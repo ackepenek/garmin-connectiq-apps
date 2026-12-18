@@ -31,6 +31,7 @@
     <string id="GamePoint">ГЕЙМБОЛ</string>
     <string id="BreakPoint">БРЕЙК-ПОЙНТ</string>
     <string id="GoldenPoint">ЗОЛОТОЕ ОЧКО · решающее</string>
+    <string id="NoAdPoint">РЕШАЮЩЕЕ ОЧКО</string>
     <string id="StarPoint">STAR POINT · решающее</string>
     <string id="Advantage">БОЛЬШЕ</string>
     <string id="DeuceHint">РОВНО · 2 подряд</string>
@@ -133,7 +134,7 @@
     <string id="ReceiverPicks">Принимающий выбирает</string>
     <string id="ServerPicks">Подающий выбирает</string>
     <string id="SwitchBox">Смена стороны</string>
-    <string id="WinBy2">10-10 · разница 2</string>
+    <string id="WinBy2">РАЗНИЦА 2</string>
     <string id="WhatsNew">Что нового</string>
     <string id="WhatsNew1">Новый спорт: теннис</string>
     <string id="WhatsNew2">Новый спорт: сквош</string>

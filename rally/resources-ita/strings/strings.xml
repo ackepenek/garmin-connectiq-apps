@@ -31,6 +31,7 @@
     <string id="GamePoint">PALLA GAME</string>
     <string id="BreakPoint">PALLA BREAK</string>
     <string id="GoldenPoint">PUNTO D'ORO · decisivo</string>
+    <string id="NoAdPoint">PUNTO DECISIVO</string>
     <string id="StarPoint">STAR POINT · decisivo</string>
     <string id="Advantage">VANTAGGIO</string>
     <string id="DeuceHint">PARITÀ · 2 di fila</string>
@@ -133,7 +134,7 @@
     <string id="ReceiverPicks">Chi riceve sceglie il lato</string>
     <string id="ServerPicks">Chi serve sceglie il lato</string>
     <string id="SwitchBox">Cambia lato</string>
-    <string id="WinBy2">10-10 · scarto di 2</string>
+    <string id="WinBy2">SCARTO DI 2</string>
     <string id="WhatsNew">Novità</string>
     <string id="WhatsNew1">Nuovo sport: tennis</string>
     <string id="WhatsNew2">Nuovo sport: squash</string>

@@ -2,7 +2,7 @@
 
 ![Rally](store/hero.png)
 
-Rally keeps the score of a padel, badminton or volleyball match on the watch. It records the session as a
+Rally keeps the score of a padel, tennis, squash, badminton or volleyball match on the watch. It records the session as a
 Garmin activity. You can use it with a high heart rate and with no knowledge of padel scoring:
 each button does one thing, and the screen tells you what happens next.
 
@@ -24,6 +24,30 @@ hit with the fuzz flying, the court in perspective, and the trophy for the match
 <img src="docs/anims/padel-slowmo.gif" width="200" alt="Slow motion hit">
 <img src="docs/anims/padel-arena.gif" width="200" alt="Court in perspective">
 <img src="docs/anims/padel-trophy.gif" width="200" alt="Trophy for a won match">
+</p>
+
+### Tennis
+
+Games 0-15-30-40 with deuce and advantage, or no-ad. Best of 3 sets with a super tiebreak to 10 in the
+deciding set by default. Win scenes: a lob, a net cord, a smash.
+
+<p>
+<img src="docs/anims/tennis.png" width="200" alt="Tennis score screen">
+<img src="docs/anims/tennis-lob.gif" width="200" alt="Lob">
+<img src="docs/anims/tennis-netcord.gif" width="200" alt="Net cord">
+<img src="docs/anims/tennis-smash.gif" width="200" alt="Smash">
+</p>
+
+### Squash
+
+PAR-11: rally point to 11, win by 2, best of 5 or 3. The court page tells the server to pick the box,
+then to switch box. Win scenes: a comet around the bezel, a ball that spins toward you and bursts, fireworks.
+
+<p>
+<img src="docs/anims/squash.png" width="200" alt="Squash score screen">
+<img src="docs/anims/squash-comet.gif" width="200" alt="Comet">
+<img src="docs/anims/squash-zoom.gif" width="200" alt="Zoom">
+<img src="docs/anims/squash-fireworks.gif" width="200" alt="Fireworks">
 </p>
 
 ### Badminton
@@ -117,6 +141,8 @@ Sport menu ──> Rules ──> Who serves first? ──> Score
 |---|---|---|
 | Padel | Games 0-15-30-40, deuce and advantage. Sets to 6 games (2 clear), tiebreak to 7 at 6-6. Serve changes every game; in a tiebreak after the first point, then every 2 points. Change ends after odd games and every 6 tiebreak points. | At 40-40: advantage / golden point / star point (3rd deuce = next point wins). Best of 3 or 1 set. Deciding set: full set or super tiebreak to 10. Score style: 0-5-3-4 or 0-15-30-40. |
 | Badminton | Rally point to 21, 2 clear, cap 30. Winner of a rally serves, from the right court on an even score. Interval at 11. | 21 / 15 / 11 points. Best of 3 or 1 game. |
+| Tennis | The padel engine with 15-30-40 labels: deuce and advantage, sets to 6 games, tiebreak to 7 at 6-6. | At 40-40: advantage / no-ad (next point wins). Best of 3 or 1 set. Deciding set: full set or super tiebreak to 10 (default). |
+| Squash | PAR-11: rally point to 11, win by 2, no cap. The rally winner serves; the server picks the box at a new hand, then switches box after each point won. | Best of 5 (default) or best of 3. |
 | Volleyball | Rally point to 25, deciding set to 15, 2 clear. Teams take turns serving first in a set. Change ends at 8 in the deciding set. | Best of 5 or best of 3. |
 
 **Fix score** in the menu removes or adds a point, but only inside the current game, so older games never change.

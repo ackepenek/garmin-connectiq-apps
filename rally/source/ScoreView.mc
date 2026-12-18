@@ -44,6 +44,10 @@ class ScoreView extends WatchUi.View {
     // Point timeline of the match, made again only when the log changes.
     hidden var _tl as Array<Array<Number> > = [] as Array<Array<Number> >;
     hidden var _tlKey as Number = -1;
+    // The match the timeline belongs to: a new match can start at the same rev.
+    hidden var _tlMatch as Match? = null;
+    // Goes up each time the timeline is made again; the stats cache follows it.
+    hidden var _tlGen as Number = 0;
     hidden var _statsKey as Number = -1;
     hidden var _runs as Array<Number>? = null;
     hidden var _breaks as Array<Number>? = null;
@@ -261,9 +265,11 @@ class ScoreView extends WatchUi.View {
     hidden function timeline() as Array<Array<Number> > {
         var m = _game.match;
         var key = m.rev * 4 + m.over;
-        if (key != _tlKey) {
+        if (key != _tlKey || m != _tlMatch) {
             _tl = m.timeline();
             _tlKey = key;
+            _tlMatch = m;
+            _tlGen++;
         }
         return _tl;
     }
@@ -424,11 +430,9 @@ class ScoreView extends WatchUi.View {
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         if (m.serve == side && m.over == 0) {
             var courtSide = m.serveSide();
-            if (courtSide.equals("P")) {
-                // Squash: the server picks the box. Short neutral marker, it must fit next to the dot.
-                courtSide = "R/L";
-            } else if (_game.sport == SPORT_SQUASH) {
-                // Squash: the picked box is unknown, so no right/left here (the court page says "switch").
+            if (_game.sport == SPORT_SQUASH) {
+                // Squash: the server picks the box, or the picked box is unknown. No right/left here
+                // (the court page says "server picks" or "switch").
                 courtSide = "";
             }
             var dx = courtSide.length() > 0 ? -12 : 0;
@@ -916,10 +920,10 @@ class ScoreView extends WatchUi.View {
             matchMs = fake[1];
         }
         var tl = timeline();
-        if (_statsKey != _tlKey) {
+        if (_statsKey != _tlGen) {
             _runs = longestRuns(tl);
             _breaks = m.usesGames() ? breaks(tl) : null;
-            _statsKey = _tlKey;
+            _statsKey = _tlGen;
         }
         var runs = _runs as Array;
         var avg = g.avgPointSec();

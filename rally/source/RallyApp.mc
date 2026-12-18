@@ -64,10 +64,19 @@ function sportColor(sport as Number) as Number {
     return 0xC8F560;
 }
 
+// Strings already loaded, by resource id. Pages and effects call str() on every frame;
+// loadResource each time is slow. The language does not change while the app runs.
+var gStrs as Dictionary<ResourceId, String> = {} as Dictionary<ResourceId, String>;
+
 function str(id as ResourceId) as String {
+    var c = gStrs.get(id);
+    if (c != null) {
+        return c;
+    }
     try {
         var v = WatchUi.loadResource(id);
         if (v instanceof String) {
+            gStrs.put(id, v);
             return v;
         }
     } catch (e) {

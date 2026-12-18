@@ -31,6 +31,7 @@
     <string id="GamePoint">GAMEPUNT</string>
     <string id="BreakPoint">BREAKPUNT</string>
     <string id="GoldenPoint">GOLDEN POINT · beslist</string>
+    <string id="NoAdPoint">NO-AD · beslist</string>
     <string id="StarPoint">STAR POINT · beslist</string>
     <string id="Advantage">VOORDEEL</string>
     <string id="DeuceHint">DEUCE · 2 op rij winnen</string>
@@ -133,7 +134,7 @@
     <string id="ReceiverPicks">Ontvanger kiest de kant</string>
     <string id="ServerPicks">Serveerder kiest de kant</string>
     <string id="SwitchBox">Wissel van kant</string>
-    <string id="WinBy2">10-10 · met 2 winnen</string>
+    <string id="WinBy2">MET 2 WINNEN</string>
     <string id="WhatsNew">Wat is er nieuw</string>
     <string id="WhatsNew1">Nieuwe sport: tennis</string>
     <string id="WhatsNew2">Nieuwe sport: squash</string>

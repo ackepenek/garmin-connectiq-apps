@@ -1,6 +1,12 @@
 # Rally changelog
 
 ## Unreleased
+- New sports: tennis (advantage or no-ad, 1 or 3 sets, super tiebreak) and squash (PAR-11, best of 5 or 3).
+- "What's new" at the end of the sport menu shows the changes of this version.
+- Squash: the court page tells the server to pick the box, then to switch box.
+- Faster: the court, Momentum and effect pages no longer load text on every frame.
+- Fix: a new match no longer shows the timeline and stats of the last one.
+- Fix: at 10-10 and later in squash the banner says "Win by 2" (no wrong score).
 
 ## 0.12.0
 - New look: the store name is now "Rally – Score Keeper", with a new icon and new store pictures.

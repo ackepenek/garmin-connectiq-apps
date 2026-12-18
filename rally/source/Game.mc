@@ -285,7 +285,9 @@ class Game {
             return ownerBanner(setWord, up == EV_SET, down == EV_SET, true);
         }
         if (m.isDecidingPoint()) {
-            var id = m.rules[0] == DEUCE_STAR ? Rez.Strings.StarPoint : Rez.Strings.GoldenPoint;
+            // Tennis calls it no-ad, padel golden point (or star point).
+            var id = m.rules[0] == DEUCE_STAR ? Rez.Strings.StarPoint
+                : (sport == SPORT_TENNIS ? Rez.Strings.NoAdPoint : Rez.Strings.GoldenPoint);
             return [str(id), C_WHITE, false];
         }
         var adv = m.advantage();
