@@ -31,14 +31,14 @@ const SET_TIEBREAK = 1;   // set decided by a tiebreak (7-6)
 const SET_SUPER = 2;      // super tiebreak to 10 (stored as points)
 
 // Rules of a match: 4 numbers, the meaning depends on the sport.
-//   padel:      [deuce mode, sets (1 or 3), deciding set (0 full, 1 super tiebreak), labels (0 = 0-5-3-4, 1 = 0-15-30-40)]
+//   padel:      [deuce mode, sets (1 or 3), deciding set (0 full, 1 super tiebreak), labels (0 = 0-5-3-4, 1 = 0-15-30-40, default)]
 //   tennis:     [deuce mode (advantage or golden = no-ad), sets (1 or 3), deciding set (0 full, 1 super tiebreak), 1]
 //   badminton:  [points per game (21, 15, 11), games (1 or 3), 0, 0]
 //   squash:     [11 (PAR-11, win by 2), games (5 or 3), 0, 0]
 //   volleyball: [sets (5 or 3), 0, 0, 0]
 function defaultRules(sport as Number) as Array<Number> {
     if (sport == SPORT_PADEL) {
-        return [DEUCE_ADV, 3, 0, 0];
+        return [DEUCE_ADV, 3, 0, 1];
     }
     if (sport == SPORT_TENNIS) {
         return [DEUCE_ADV, 3, 1, 1];
@@ -144,6 +144,10 @@ class Match {
     hidden var _run as Number = 0;       // squash: points the server won in a row since the serve came over
     hidden var _log as Array<Number> = [] as Array<Number>;
     hidden var _gameStart as Number = 0; // log index where the current game (padel) or set (others) started
+    // The log before the last removeLast(), so the next undo puts that point back. Valid while rev == _undoRev.
+    hidden var _undoLog as Array<Number>? = null;
+    hidden var _undoRev as Number = -1;
+    hidden var _undoSide as Number = -1;
     hidden const MAX_LOG = 1500;
 
     function initialize(sportId as Number, r as Array<Number>?, firstServer as Number) {
@@ -189,7 +193,13 @@ class Match {
     }
 
     function canUndo() as Boolean {
-        return _log.size() > 0;
+        return _log.size() > 0 || undoRestores() >= 0;
+    }
+
+    // Side of the point that the next undo puts back (it was removed with removeLast), or -1 when undo
+    // removes the last log entry as usual.
+    function undoRestores() as Number {
+        return _undoLog != null && _undoRev == rev ? _undoSide : -1;
     }
 
     // What the last log entry is (US, THEM, LOG_SWAP), or -1.
@@ -233,6 +243,15 @@ class Match {
 
     // Removes the last log entry. Returns false when there is nothing to undo.
     function undo() as Boolean {
+        if (undoRestores() >= 0) {
+            // Undo of a removed point: the log as it was before, with the later points that were cut.
+            _log = _undoLog as Array<Number>;
+            _undoLog = null;
+            rev += 1;
+            replay();
+            return true;
+        }
+        _undoLog = null;
         var n = _log.size();
         if (n == 0) {
             return false;
@@ -254,11 +273,15 @@ class Match {
         if (i < 0) {
             return false;
         }
+        var before = _log;
         var rest = _log.slice(0, i);
         rest.addAll(_log.slice(i + 1, null));
         _log = rest;
         rev += 1;
         replay();
+        _undoLog = before;
+        _undoSide = before[i];
+        _undoRev = rev;
         return true;
     }
 
@@ -436,7 +459,9 @@ class Match {
         return b == 4 ? THEM : -1;
     }
 
-    // Court side of the server: "R" (right / deuce court), "L" (left), or "" when the sport has no rule for it.
+    // Court side of the server as a code, not text (the views map it to their strings):
+    // "R" (right / deuce court), "L" (left), or "" when the sport has no rule for it.
+    // Padel and tennis: "" at a golden / star / no-ad point, because the receivers pick the side.
     // Squash: "P" when the server may pick the box (new game, or the serve just came over). Then the box
     // changes on every point the server wins; we assume the first pick was "R".
     function serveSide() as String {
@@ -444,6 +469,9 @@ class Match {
             return "";
         }
         if (usesGames()) {
+            if (isDecidingPoint()) {
+                return "";
+            }
             var n = isTiebreak() ? a + b : _gp;
             return n % 2 == 0 ? "R" : "L";
         }
