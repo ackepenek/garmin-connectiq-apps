@@ -121,7 +121,7 @@ Real screenshots from the Connect IQ simulator (Forerunner 965). Made with `make
 | Volleyball | Rally point to 25, deciding set to 15, 2 clear. Teams take turns serving first in a set. Change ends at 8 in the deciding set. | Best of 5 or best of 3. |
 
 **Fix score** in the menu removes or adds a point, but only inside the current game, so older games never change.
-**Change server** fixes a wrong first server (or a coin toss before a deciding set).
+**Server** in the menu swaps the server. It fixes a wrong first server (or a coin toss before a deciding set).
 
 ## Vibration
 
