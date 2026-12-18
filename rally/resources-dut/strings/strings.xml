@@ -51,7 +51,7 @@
     <string id="YouWon">GEWONNEN</string>
     <string id="YouLost">VERLOREN</string>
     <string id="MatchesToday">WEDSTR. VANDAAG</string>
-    <string id="NextMatchHint">START · nieuwe wedstr.</string>
+    <string id="NextMatchHint">START · revanche</string>
     <string id="UndoHint">BACK · herstel</string>
 
     <!-- other pages -->
@@ -145,4 +145,11 @@
     <string id="PerPoint">per punt</string>
     <string id="MatchTime">wedstrijd</string>
     <string id="NoPointsYet">Nog geen punten</string>
+    <string id="TooFast">Te snel</string>
+    <string id="Rematch">Revanche</string>
+    <string id="ReplaceAsk">Open sessie wissen?</string>
+    <string id="KeepSession">Nee, bewaren</string>
+    <string id="StartNew">Ja, nieuw starten</string>
+    <string id="ServeHint">Wie serveert eerst?</string>
+    <string id="WhatsNewBadge">NIEUW</string>
 </strings>

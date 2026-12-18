@@ -154,6 +154,11 @@ class ScoreView extends WatchUi.View {
         WatchUi.requestUpdate();
     }
 
+    // The page on screen (0 = Score). The delegate needs it: BACK on another page only goes back.
+    function page() as Number {
+        return _page;
+    }
+
     // ---- drawing ----
 
     function onUpdate(dc as Graphics.Dc) as Void {

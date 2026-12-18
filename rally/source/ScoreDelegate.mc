@@ -5,11 +5,15 @@ import Toybox.WatchUi;
 // Buttons only. The score rows on screen are in the same order as the buttons:
 //   UP    = point for THEM (top row: the far side of the court)
 //   DOWN  = point for US (bottom row: our side)
-//   BACK  = undo the last point (menu when there is nothing to undo)
+//   BACK  = undo the last point (menu when there is nothing to undo); on another page: back to the Score page only
 //   START = menu: resume, fix score, change server, new match, save, discard
-//   swipe left/right = Score / Court / Momentum / Match / Stats pages (view only, the Score page comes back by itself)
+//   hold UP (onMenu) or swipe left/right = Score / Court / Momentum / Match / Stats pages
+//     (view only, the Score page comes back by itself)
 //
-// Touch never scores. The watch turns some touch gestures into the same behaviors as the buttons
+// Touch-only watches (no UP and no DOWN button, like venu3 or vivoactive5): a tap on the Score page scores,
+// top half = THEM, bottom half = US, the same order as the rows. Else there is no way to score.
+//
+// On button watches touch never scores. The watch turns some touch gestures into the same behaviors as the buttons
 // (tap = onSelect, swipe up/down = onNextPage/onPreviousPage, edge swipe = onBack). So a behavior counts only
 // when its button was really pressed (onKeyPressed). If the watch never reports a press for a button,
 // its behavior is trusted, so a button can never stop working.
@@ -21,6 +25,8 @@ class ScoreDelegate extends WatchUi.BehaviorDelegate {
     hidden var _pressAt as Dictionary<Number, Number> = {} as Dictionary<Number, Number>;
     hidden var _pending as Array? = null;   // [action, key, time] of a behavior that came before its key press
     hidden var _lastPointAt as Number = -100000;
+    hidden var _tapScores as Boolean = false;   // touch-only watch: a tap scores
+    hidden var _tooFast as String? = null;      // toast text, loaded on the first blocked press
 
     hidden const PRESS_MS = 1200;    // a behavior must follow its key press within this time
     hidden const PENDING_MS = 400;   // or its key press must follow within this time
@@ -35,6 +41,14 @@ class ScoreDelegate extends WatchUi.BehaviorDelegate {
         BehaviorDelegate.initialize();
         _game = game;
         _view = view;
+        try {
+            var ds = System.getDeviceSettings();
+            if (ds.isTouchScreen && (ds has :inputButtons)) {
+                _tapScores = (ds.inputButtons & (System.BUTTON_INPUT_UP | System.BUTTON_INPUT_DOWN)) == 0;
+            }
+        } catch (e) {
+            dbg("input check failed");
+        }
     }
 
     // ---- raw keys: only to know that a button was really pressed ----
@@ -46,6 +60,10 @@ class ScoreDelegate extends WatchUi.BehaviorDelegate {
             dbg("onKeyPressed " + k);
             _seen.put(k, true);
             _pressAt.put(k, now);
+            if (k == WatchUi.KEY_UP || k == WatchUi.KEY_DOWN) {
+                // A real UP or DOWN button: touch must never score on this watch.
+                _tapScores = false;
+            }
             var p = _pending;
             if (p != null && p[1] == k && now - (p[2] as Number) < PENDING_MS) {
                 _pending = null;
@@ -90,13 +108,18 @@ class ScoreDelegate extends WatchUi.BehaviorDelegate {
         return true;
     }
 
-    // Hold UP: nothing here.
+    // Hold UP: next page, so the pages work without touch too.
     function onMenu() as Boolean {
         dbg("onMenu");
+        try {
+            _view.movePage(1);
+        } catch (e) {
+            dbg("onMenu failed");
+        }
         return true;
     }
 
-    // ---- touch: pages only ----
+    // ---- touch: pages (and the score on touch-only watches) ----
 
     function onSwipe(evt as WatchUi.SwipeEvent) as Boolean {
         try {
@@ -115,6 +138,20 @@ class ScoreDelegate extends WatchUi.BehaviorDelegate {
 
     function onTap(evt as WatchUi.ClickEvent) as Boolean {
         dbg("onTap");
+        if (!_tapScores) {
+            return true;
+        }
+        try {
+            if (_view.page() != 0) {
+                // Another page: the tap only brings the Score page back.
+                _view.changed();
+                return true;
+            }
+            var y = evt.getCoordinates()[1];
+            run(y < System.getDeviceSettings().screenHeight / 2 ? ACT_THEM : ACT_US);
+        } catch (e) {
+            dbg("onTap failed");
+        }
         return true;
     }
 
@@ -160,6 +197,11 @@ class ScoreDelegate extends WatchUi.BehaviorDelegate {
 
     hidden function run(action as Number) as Void {
         try {
+            if (action == ACT_BACK && _view.page() != 0) {
+                // BACK on the Court, Momentum, Match or Stats page: back to the Score page, no undo.
+                _view.changed();
+                return;
+            }
             _view.wake();
             if (action == ACT_US || action == ACT_THEM) {
                 score(action == ACT_US ? US : THEM);
@@ -178,6 +220,13 @@ class ScoreDelegate extends WatchUi.BehaviorDelegate {
         if (now - _lastPointAt < LOCK_MS) {
             dbg("score: too fast, ignored");
             _game.blocked();
+            if (_tooFast == null) {
+                _tooFast = str(Rez.Strings.TooFast);
+            }
+            _game.toastText = _tooFast;
+            _game.toastColor = C_WHITE;
+            _game.toastUntil = now + 1200;
+            WatchUi.requestUpdate();
             return;
         }
         if (_game.point(side) != 0) {
@@ -206,6 +255,7 @@ class ScoreDelegate extends WatchUi.BehaviorDelegate {
         } catch (e) {
             dbg("pause failed");
         }
+        uiVibe(VIBE_PAUSE);
         pushPauseMenu(_game, _view);
     }
 }

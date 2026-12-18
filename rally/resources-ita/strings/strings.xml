@@ -51,7 +51,7 @@
     <string id="YouWon">HAI VINTO</string>
     <string id="YouLost">HAI PERSO</string>
     <string id="MatchesToday">PARTITE OGGI</string>
-    <string id="NextMatchHint">START · nuova partita</string>
+    <string id="NextMatchHint">START · rivincita</string>
     <string id="UndoHint">BACK · annulla</string>
 
     <!-- other pages -->
@@ -145,4 +145,11 @@
     <string id="PerPoint">per punto</string>
     <string id="MatchTime">partita</string>
     <string id="NoPointsYet">Ancora nessun punto</string>
+    <string id="TooFast">Troppo veloce</string>
+    <string id="Rematch">Rivincita</string>
+    <string id="ReplaceAsk">Scartare la sessione aperta?</string>
+    <string id="KeepSession">No, tienila</string>
+    <string id="StartNew">Sì, nuova</string>
+    <string id="ServeHint">Chi serve per primo?</string>
+    <string id="WhatsNewBadge">NUOVO</string>
 </strings>

@@ -178,8 +178,35 @@ function buildSportMenu() as WatchUi.Menu2 {
         menu.addItem(it);
     }
     // Last row: a button cannot focus the footer (onFooter is touch only), so "What's new" is a row.
-    menu.addItem(new RItem(:whatsNew, str(Rez.Strings.WhatsNew), versionText(), IC_ANIM, C_SOFT));
+    // After an update the row says NEW until the card is opened once.
+    var fresh = whatsNewUnseen();
+    menu.addItem(new RItem(:whatsNew, str(Rez.Strings.WhatsNew),
+        fresh ? str(Rez.Strings.WhatsNewBadge) + " · " + versionText() : versionText(), IC_ANIM, fresh ? sportColor(SPORT_PADEL) : C_SOFT));
     return menu;
+}
+
+// True when this version's "What's new" card was not opened yet. A fresh install (no sport picked yet) counts as seen.
+function whatsNewUnseen() as Boolean {
+    try {
+        var seen = Application.Storage.getValue("seenVer");
+        if (seen == null && Application.Storage.getValue("lastSport") == null) {
+            Application.Storage.setValue("seenVer", APP_VERSION);
+            return false;
+        }
+        return !APP_VERSION.equals(seen);
+    } catch (e) {
+        dbg("seenVer failed");
+    }
+    return false;
+}
+
+function pickSport(sport as Number) as Void {
+    try {
+        Application.Storage.setValue("lastSport", sport);
+    } catch (e) {
+        dbg("sportMenu failed");
+    }
+    openSetup(sport, null, null);
 }
 
 class SportMenuDelegate extends WatchUi.Menu2InputDelegate {
@@ -196,26 +223,62 @@ class SportMenuDelegate extends WatchUi.Menu2InputDelegate {
             return;
         }
         if (id == :whatsNew) {
+            var it = item as RItem;
+            it.sub = versionText();
+            it.color = C_SOFT;
             onFooter();
             return;
         }
-        try {
-            Application.Storage.setValue("lastSport", id as Number);
-        } catch (e) {
-            dbg("sportMenu failed");
+        if (savedSession() != null) {
+            // A new session would replace the unfinished one: ask first, No is first.
+            var sport = id as Number;
+            var ask = rmenu(new RTitle(null, str(Rez.Strings.ReplaceAsk), C_WARN));
+            ask.addItem(new RItem(:no, str(Rez.Strings.KeepSession), null, IC_PLAY, sportColor(sport)));
+            ask.addItem(new RItem(:yes, str(Rez.Strings.StartNew), sportName(sport), IC_PLUS, C_WARN));
+            WatchUi.switchToView(ask, new ReplaceAskDelegate(sport), WatchUi.SLIDE_IMMEDIATE);
+            return;
         }
-        openSetup(id as Number, null, null);
+        pickSport(id as Number);
     }
 
     // A tap on the version footer (touch watches) opens the same card as the "What's new" row.
     function onFooter() as Void {
         dbg("sportMenu.whatsNew");
+        try {
+            Application.Storage.setValue("seenVer", APP_VERSION);
+        } catch (e) {
+            dbg("seenVer save failed");
+        }
         WatchUi.pushView(new WhatsNewView(), new WhatsNewDelegate(), WatchUi.SLIDE_IMMEDIATE);
     }
 
     function onBack() as Void {
         dbg("sportMenu.onBack");
         WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
+    }
+}
+
+// "Discard unfinished session?" on the sport menu. It replaces the sport menu; No and BACK bring it back.
+class ReplaceAskDelegate extends WatchUi.Menu2InputDelegate {
+    hidden var _sport as Number;
+
+    function initialize(sport as Number) {
+        Menu2InputDelegate.initialize();
+        _sport = sport;
+    }
+
+    function onSelect(item as WatchUi.MenuItem) as Void {
+        dbg("replaceAsk.onSelect " + item.getId());
+        if (item.getId() == :yes) {
+            // The old session is forgotten only when the new match really starts (serve screen).
+            pickSport(_sport);
+        } else {
+            onBack();
+        }
+    }
+
+    function onBack() as Void {
+        WatchUi.switchToView(buildSportMenu(), new SportMenuDelegate(), WatchUi.SLIDE_IMMEDIATE);
     }
 }
 
@@ -367,15 +430,24 @@ function rulesSummary(sport as Number, rules as Array<Number>) as String {
 // game == null: a new session from the sport menu. Else: the next match of the running session.
 function openSetup(sport as Number, game as Game?, view as ScoreView?) as Void {
     var rules = game != null ? (game as Game).rules : savedRules(sport);
+    WatchUi.switchToView(setupMenu(sport, rules), new SetupDelegate(sport, rules.slice(0, null), game, view), WatchUi.SLIDE_IMMEDIATE);
+}
+
+// True for rule slot i when it means nothing now: "Deciding set" with one set only.
+function ruleHidden(sport as Number, i as Number, rules as Array<Number>) as Boolean {
+    return i == 2 && (sport == SPORT_PADEL || sport == SPORT_TENNIS) && rules[1] == 1;
+}
+
+function setupMenu(sport as Number, rules as Array<Number>) as WatchUi.Menu2 {
     var menu = rmenu(new RTitle(sportUpper(sport), str(Rez.Strings.NewMatch), sportColor(sport)));
     menu.addItem(new RItem(:start, str(Rez.Strings.StartMatch), str(Rez.Strings.ThenServe), IC_PLAY, sportColor(sport)));
     for (var i = 0; i < 4; i++) {
         var o = ruleOption(sport, i);
-        if (o != null) {
+        if (o != null && !ruleHidden(sport, i, rules)) {
             menu.addItem(new RItem(i, str(o[0] as ResourceId), ruleLabel(sport, i, rules[i]), IC_RULE, sportColor(sport)));
         }
     }
-    WatchUi.switchToView(menu, new SetupDelegate(sport, rules.slice(0, null), game, view), WatchUi.SLIDE_IMMEDIATE);
+    return menu;
 }
 
 class SetupDelegate extends WatchUi.Menu2InputDelegate {
@@ -415,6 +487,16 @@ class SetupDelegate extends WatchUi.Menu2InputDelegate {
             var k = values.indexOf(_rules[i]);
             _rules[i] = values[(k + 1) % values.size()];
             _rules = cleanRules(_sport, _rules);
+            if (i == 1 && ruleOption(_sport, 2) != null) {
+                // The number of sets shows or hides "Deciding set": make the menu again, focus stays on Sets.
+                var menu = setupMenu(_sport, _rules);
+                var at = menu.findItemById(1);
+                if (at >= 0) {
+                    menu.setFocus(at);
+                }
+                WatchUi.switchToView(menu, new SetupDelegate(_sport, _rules, _game, _view), WatchUi.SLIDE_IMMEDIATE);
+                return;
+            }
             (item as RItem).sub = ruleLabel(_sport, i, _rules[i]);
             WatchUi.requestUpdate();
         } catch (e) {
@@ -427,6 +509,7 @@ class SetupDelegate extends WatchUi.Menu2InputDelegate {
         if (_game != null) {
             // Back to the running session.
             (_game as Game).resume();
+            uiVibe(VIBE_RESUME);
             if (_view != null) {
                 (_view as ScoreView).changed();
             }
@@ -437,7 +520,7 @@ class SetupDelegate extends WatchUi.Menu2InputDelegate {
     }
 }
 
-// ---- who serves first: UP = us, DOWN = them (the same buttons as the score) ----
+// ---- who serves first: UP = them, DOWN = us (the same buttons as the score) ----
 
 class ServeView extends WatchUi.View {
     hidden var _sport as Number;
@@ -589,7 +672,16 @@ class ServeDelegate extends WatchUi.BehaviorDelegate {
         return true;
     }
 
+    // START does not pick a side (too easy to press by mistake): a short "no" buzz and a hint.
     function onSelect() as Boolean {
+        uiVibe(VIBE_BLOCKED);
+        try {
+            if (WatchUi has :showToast) {
+                WatchUi.showToast(Rez.Strings.ServeHint, null);
+            }
+        } catch (e) {
+            dbg("serve hint failed");
+        }
         return true;
     }
 
@@ -702,6 +794,8 @@ function pushPauseMenu(game as Game, view as ScoreView) as Void {
         m.over != 0 ? tx[PT_OVER] : (m.hasPoints() ? m.liveText() : tx[PT_PAUSED]), sc));
     var saveSub = tx[PT_MATCHES] + " " + t[0] + "-" + t[1];
     if (m.over != 0) {
+        // First row, so "START · rematch" on the result screen is two presses of START.
+        menu.addItem(new RItem(:rematch, str(Rez.Strings.Rematch), summary, IC_PLAY, sc));
         menu.addItem(new RItem(:new, tx[PT_NEW], summary, IC_PLUS, sc));
         menu.addItem(new RItem(:save, tx[PT_SAVE], saveSub, IC_SAVE, sc));
         menu.addItem(new RItem(:resume, tx[PT_TO_RESULT], null, IC_PLAY, sc));
@@ -735,11 +829,16 @@ class PauseMenuDelegate extends WatchUi.Menu2InputDelegate {
         try {
             if (id == :resume) {
                 onBack();
+            } else if (id == :rematch) {
+                // Same rules, straight to "who serves first".
+                WatchUi.switchToView(new ServeView(_game.sport, _game),
+                    new ServeDelegate(_game.sport, _game.rules.slice(0, null), _game, _view), WatchUi.SLIDE_IMMEDIATE);
             } else if (id == :fix) {
                 pushFixMenu(_game);
             } else if (id == :swap) {
                 _game.swapServe();
-                onBack();
+                // No resume buzz here: it would cut the swap pattern.
+                close();
             } else if (id == :new) {
                 if (_game.match.over == 0 && _game.match.hasPoints()) {
                     // Our own small menu (not a Confirmation), so the view stack stays simple: it replaces this menu.
@@ -774,6 +873,11 @@ class PauseMenuDelegate extends WatchUi.Menu2InputDelegate {
 
     function onBack() as Void {
         dbg("pauseMenu.onBack");
+        close();
+        uiVibe(VIBE_RESUME);
+    }
+
+    hidden function close() as Void {
         _game.resume();
         _view.changed();
         WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
@@ -802,6 +906,7 @@ class NewMatchAskDelegate extends WatchUi.Menu2InputDelegate {
 
     function onBack() as Void {
         _game.resume();
+        uiVibe(VIBE_RESUME);
         _view.changed();
         WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
     }
