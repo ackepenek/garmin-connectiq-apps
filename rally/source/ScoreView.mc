@@ -286,6 +286,10 @@ class ScoreView extends WatchUi.View {
                 return;
             }
         }
+        if (wait < FRAME_MS) {
+            // Very short timers are not safe on all watches.
+            wait = FRAME_MS;
+        }
         // A running timer that fires later (e.g. 200 ms pulse) must not hold back a sooner frame.
         var due = now + wait;
         if (_animOn && due >= _animDue) {
@@ -309,6 +313,8 @@ class ScoreView extends WatchUi.View {
         var m = _game.match;
         var key = m.rev * 4 + m.over;
         if (key != _tlKey || m != _tlMatch) {
+            // Free the old timeline first: old and new together can be ~160 KB on a long match.
+            _tl = [] as Array<Array<Number> >;
             _tl = m.timeline();
             _tlKey = key;
             _tlMatch = m;
@@ -578,7 +584,12 @@ class ScoreView extends WatchUi.View {
                 }
             }
             var ref = Graphics.createBufferedBitmap({ :width => x1 - x0 + 1, :height => y1 - y0 + 1 });
-            var bdc = ref.get().getDc();
+            // get() can be null (graphics pool full): a null call would end the app, so check it.
+            var bmp = ref.get();
+            if (!(bmp instanceof Graphics.BufferedBitmap)) {
+                return [];
+            }
+            var bdc = bmp.getDc();
             bdc.setColor(C_BG, C_BG);
             bdc.clear();
             if (bdc has :setAntiAlias) {
