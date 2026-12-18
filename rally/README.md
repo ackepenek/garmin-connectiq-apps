@@ -190,6 +190,6 @@ matches won / lost. They are totals of the whole session.
 - New device: add it to `rally/manifest.xml`, run `tools/setup_ci.sh` again (else the CI build fails),
   then check it: `make build test DEVICE=<id>` and `make screens DEVICE=<id>` (look at every page).
   `tools/screens.sh` finds the watch screen by the bezel of the device picture (`tools/find_screen.py`).
-  Devices with a 60x60 launcher icon use `rally/resources-icon60` (see `rally/monkey.jungle`).
+  Devices with a 60x60 launcher icon use `rally/res/icon60` (see `rally/monkey.jungle`).
 - README GIFs: `make anims` builds `rally/anims.jungle` (animation mode in `source/Screens.mc`, no vibration)
   and `tools/anims.sh` records the simulator with ffmpeg into `rally/docs/anims`. Needs ffmpeg and ImageMagick.
