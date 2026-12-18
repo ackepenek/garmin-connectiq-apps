@@ -386,6 +386,9 @@ class CourtPage {
         var cs = m.serveSide();
         var picks = cs.equals("P");         // squash: the server picks the box; we draw the right one
         var right = !cs.equals("L");
+        // Padel and tennis: "" at a deciding point (golden, star, no-ad), the receivers pick the side.
+        // Then no side is drawn: the target spans both service boxes and the server stands in the middle.
+        var open = live && cs.length() == 0 && (_sport == SPORT_PADEL || _sport == SPORT_TENNIS);
         // Screen x side of the server: our right is the screen right, their right is the screen left.
         // Squash: both sides face the front wall at the top, so the right box is always the screen right.
         var sgn = (right ? 1 : -1) * (srvBottom || squash ? 1 : -1);
@@ -452,6 +455,14 @@ class CourtPage {
             by0 = srvBottom ? TOP : NET;
             by1 = srvBottom ? NET : BOT;
         }
+        if (open) {
+            var in0 = _sport == SPORT_TENNIS ? x0 + ALLEY : x0;
+            var in1 = _sport == SPORT_TENNIS ? x1 - ALLEY : x1;
+            bx0 = in0;
+            bx1 = in1;
+            ox0 = in0;
+            ox1 = in1;
+        }
         var lx = (bx0 + bx1) / 2;
         var ly = (by0 + by1) / 2;
         // Where the serve path ends before it goes on to the receiver. Squash: a point on the front wall,
@@ -485,6 +496,11 @@ class CourtPage {
             srvX = SX + sgn * (_w / 2 - 14);
             srvY = srvBottom ? BOT + 12 : TOP - 12;
             rcvY = NET + toward * 90;
+        }
+
+        if (open) {
+            srvX = SX;
+            rcvX = SX;
         }
 
         // Serve loop phase, camera zoom toward the target box, glow of the box when the ball lands.
