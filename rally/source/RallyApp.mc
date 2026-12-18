@@ -722,8 +722,18 @@ class ServeDelegate extends WatchUi.BehaviorDelegate {
         return true;
     }
 
-    // START does not pick a side (too easy to press by mistake): a short "no" buzz and a hint.
+    // A tap also arrives here first, before onTap. Return false so the tap goes on to onTap,
+    // and a real START press goes on to onKey (checked in the simulator on venu3).
     function onSelect() as Boolean {
+        return false;
+    }
+
+    // START does not pick a side (too easy to press by mistake): a short "no" buzz and a hint.
+    function onKey(evt as WatchUi.KeyEvent) as Boolean {
+        var k = evt.getKey();
+        if (k != WatchUi.KEY_ENTER && k != WatchUi.KEY_START) {
+            return false;
+        }
         uiVibe(VIBE_BLOCKED);
         try {
             if (WatchUi has :showToast) {

@@ -76,9 +76,15 @@ class ScoreDelegate extends WatchUi.BehaviorDelegate {
         return false;
     }
 
+    // Only real buttons arrive here. START comes here (not as onSelect, see there).
     function onKey(evt as WatchUi.KeyEvent) as Boolean {
-        dbg("onKey " + evt.getKey());
-        // The buttons arrive as behaviors below.
+        var k = normKey(evt.getKey());
+        dbg("onKey " + k);
+        if (k == WatchUi.KEY_ENTER) {
+            run(ACT_MENU);
+            return true;
+        }
+        // The other buttons arrive as behaviors below.
         return false;
     }
 
@@ -102,10 +108,11 @@ class ScoreDelegate extends WatchUi.BehaviorDelegate {
         return true;
     }
 
+    // A tap also arrives here first, before onTap. Return false: a tap goes on to onTap,
+    // a real START press goes on to onKey (checked in the simulator on venu3).
     function onSelect() as Boolean {
         dbg("onSelect");
-        gate(ACT_MENU, WatchUi.KEY_ENTER);
-        return true;
+        return false;
     }
 
     // Hold UP: next page, so the pages work without touch too.
