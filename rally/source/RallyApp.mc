@@ -599,9 +599,39 @@ class SetupDelegate extends WatchUi.Menu2InputDelegate {
     }
 }
 
-// ---- who serves first: UP = them, DOWN = us (the same buttons as the score) ----
+// ---- who serves first: UP = them, DOWN = us (the same buttons as the score); touch-only: tap a box ----
 
 const SERVE_ANIM_MS = 14000;   // 10 trips of the ball on the serve screen, then it rests
+// UP and DOWN button angles (0 = 3 o'clock, counter-clockwise). From the simulator.json button
+// positions: every watch of this app with these buttons has UP at 178-182 and DOWN at 206-211.
+const SERVE_ANG_UP = 180;
+const SERVE_ANG_DOWN = 210;
+
+// True when the watch has UP and DOWN buttons (the same test as the score screen).
+// Touch-only watches (Venu, vivoactive) pick by a tap on the box.
+function upDownKeys() as Boolean {
+    try {
+        var ds = System.getDeviceSettings();
+        if (ds.isTouchScreen && (ds has :inputButtons)) {
+            return (ds.inputButtons & (System.BUTTON_INPUT_UP | System.BUTTON_INPUT_DOWN)) != 0;
+        }
+    } catch (e) {
+        dbg("input check failed");
+    }
+    return true;
+}
+
+// [font, text]: the first system font of fonts in which the text fits in maxW (no vector font
+// needed, so it works on every watch), else fitText with the last one (smaller condensed font or "…").
+function fitServe(dc as Graphics.Dc, text as String, fonts as Array, maxW as Number) as Array {
+    var n = fonts.size();
+    for (var i = 0; i < n - 1; i++) {
+        if (dc.getTextWidthInPixels(text, fonts[i] as Graphics.FontType) <= maxW) {
+            return [fonts[i], text];
+        }
+    }
+    return fitText(dc, text, fonts[n - 1] as Graphics.FontType, maxW, 14);
+}
 
 class ServeView extends WatchUi.View {
     hidden var _sport as Number;
@@ -612,13 +642,16 @@ class ServeView extends WatchUi.View {
     hidden var _resting as Boolean = false;
     // Header and the two fitted texts ([font, text]), made once per show: this screen does not change.
     hidden var _head as String? = null;
+    hidden var _headFit as Array? = null;
     hidden var _askFit as Array? = null;
     hidden var _hintFit as Array? = null;
+    hidden var _keys as Boolean;
 
     function initialize(sport as Number, game as Game?) {
         View.initialize();
         _sport = sport;
         _game = game;
+        _keys = upDownKeys();
     }
 
     // A small ball goes back and forth between the two choices (only while this screen shows).
@@ -673,7 +706,7 @@ class ServeView extends WatchUi.View {
             dbg("ServeView draw failed");
             dc.setColor(C_WHITE, C_BG);
             dc.clear();
-            dc.drawText(S(SX), S(SY), Graphics.FONT_SMALL, "UP / DOWN",
+            dc.drawText(S(SX), S(SY), Graphics.FONT_SMALL, str(_keys ? Rez.Strings.UpDown : Rez.Strings.ServeHintTap),
                 Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         }
     }
@@ -693,25 +726,28 @@ class ServeView extends WatchUi.View {
                 head += " · " + str(Rez.Strings.MatchShort) + (_game as Game).matchNumber();
             }
             _head = head;
-            // Same fit as drawFit at y 112 and 400.
-            _askFit = fitText(dc, str(Rez.Strings.WhoServes), Graphics.FONT_SMALL, S(rowWidth(112, 44)), 16);
-            _hintFit = fitText(dc, str(Rez.Strings.ServeHint), Graphics.FONT_XTINY, S(rowWidth(400, 44)), 16);
+            // Each text fits the round screen at its line: a smaller system font first, then a
+            // condensed one or "…" (no vector font on vivoactive5 and others).
+            _headFit = fitServe(dc, head, [Graphics.FONT_XTINY], S(rowWidth(60, 28)));
+            _askFit = fitServe(dc, str(Rez.Strings.WhoServes), [Graphics.FONT_SMALL, Graphics.FONT_TINY], S(rowWidth(112, 44)));
+            _hintFit = fitServe(dc, str(_keys ? Rez.Strings.ServeHintKeys : Rez.Strings.ServeHintTap), [Graphics.FONT_XTINY], S(rowWidth(400, 32)));
         }
+        var head = _headFit as Array;
         var ask = _askFit as Array;
         var hint = _hintFit as Array;
         dc.setColor(sportColor(_sport), Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(cx), S(60), Graphics.FONT_XTINY, _head as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(S(cx), S(60), head[0] as Graphics.FontType, head[1] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(C_WHITE, Graphics.COLOR_TRANSPARENT);
         dc.drawText(S(cx), S(112), ask[0] as Graphics.FontType, ask[1] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
-        // Arcs next to the UP and DOWN buttons, rows at the same height.
-        if (dc has :drawArc) {
+        // Arcs next to the UP and DOWN buttons. A touch-only watch has no such buttons: no arcs.
+        if (_keys && (dc has :drawArc)) {
             dc.setPenWidth(S(8));
             // Same order as the score screen: UP = them (top), DOWN = us (bottom).
             dc.setColor(C_THEM, Graphics.COLOR_TRANSPARENT);
-            dc.drawArc(S(cx), S(cy), S(cx - 5), Graphics.ARC_COUNTER_CLOCKWISE, ANG_UP - 11, ANG_UP + 11);
+            dc.drawArc(S(cx), S(cy), S(cx - 5), Graphics.ARC_COUNTER_CLOCKWISE, SERVE_ANG_UP - 11, SERVE_ANG_UP + 11);
             dc.setColor(C_US, Graphics.COLOR_TRANSPARENT);
-            dc.drawArc(S(cx), S(cy), S(cx - 5), Graphics.ARC_COUNTER_CLOCKWISE, ANG_DOWN - 11, ANG_DOWN + 11);
+            dc.drawArc(S(cx), S(cy), S(cx - 5), Graphics.ARC_COUNTER_CLOCKWISE, SERVE_ANG_DOWN - 11, SERVE_ANG_DOWN + 11);
             dc.setPenWidth(S(1));
         }
         // Ball position: 0 = at the US box, 1 = at the THEM box.
@@ -749,6 +785,15 @@ class ServeDelegate extends WatchUi.BehaviorDelegate {
     hidden var _game as Game?;
     hidden var _view as ScoreView?;
     hidden var _done as Boolean = false;
+    var rematch as Boolean = false;          // opened by Rematch: BACK goes back to the result
+    // Button watches pick only with UP / DOWN: a swipe or a tap alone does nothing there.
+    hidden var _keys as Boolean;
+    hidden var _pressAt as Dictionary<Number, Number> = {} as Dictionary<Number, Number>;
+    hidden var _pending as Array? = null;    // [side, key, ms]: a behavior that waits for its key press
+    hidden var _try as Array? = null;        // [side, ms]: the last behavior without a key press
+    hidden const PRESS_MS = 1200;    // a behavior must follow its key press within this time
+    hidden const PENDING_MS = 400;   // or its key press must follow within this time
+    hidden const AGAIN_MS = 3000;    // the same side twice in this time always picks (never stuck)
 
     function initialize(sport as Number, rules as Array<Number>, game as Game?, view as ScoreView?) {
         BehaviorDelegate.initialize();
@@ -756,26 +801,71 @@ class ServeDelegate extends WatchUi.BehaviorDelegate {
         _rules = rules;
         _game = game;
         _view = view;
+        _keys = upDownKeys();
+    }
+
+    function onKeyPressed(evt as WatchUi.KeyEvent) as Boolean {
+        try {
+            var k = evt.getKey();
+            if (k == WatchUi.KEY_UP || k == WatchUi.KEY_DOWN) {
+                var now = System.getTimer();
+                _pressAt.put(k, now);
+                var p = _pending;
+                if (p != null && p[1] == k && now - (p[2] as Number) < PENDING_MS) {
+                    _pending = null;
+                    choose(p[0] as Number);
+                    return true;
+                }
+            }
+        } catch (e) {
+            dbg("serve key failed");
+        }
+        return false;
     }
 
     function onPreviousPage() as Boolean {
-        choose(THEM);
+        gate(THEM, WatchUi.KEY_UP);
         return true;
     }
 
     function onNextPage() as Boolean {
-        choose(US);
+        gate(US, WatchUi.KEY_DOWN);
         return true;
     }
 
     function onTap(evt as WatchUi.ClickEvent) as Boolean {
         try {
+            // The line between the THEM box (y 206) and the US box (y 316).
             var y = evt.getCoordinates()[1];
-            choose(y < System.getDeviceSettings().screenHeight / 2 + 30 ? THEM : US);
+            gate(y < S(261) ? THEM : US, -1);
         } catch (e) {
             dbg("serve tap failed");
         }
         return true;
+    }
+
+    // Picks at once on touch-only watches. On button watches only after a real UP / DOWN press,
+    // or when the same side comes twice in a short time (in case a watch sends no key press).
+    hidden function gate(side as Number, key as Number) as Void {
+        if (!_keys) {
+            choose(side);
+            return;
+        }
+        var now = System.getTimer();
+        var t = _pressAt.get(key);
+        if (t != null && now - t < PRESS_MS) {
+            _pressAt.put(key, -100000);
+            choose(side);
+            return;
+        }
+        var a = _try;
+        if (a != null && a[0] == side && now - (a[1] as Number) < AGAIN_MS) {
+            _try = null;
+            choose(side);
+            return;
+        }
+        _try = [side, now];
+        _pending = key >= 0 ? [side, key, now] : null;
     }
 
     // A tap also arrives here first, before onTap. Return false so the tap goes on to onTap,
@@ -793,7 +883,7 @@ class ServeDelegate extends WatchUi.BehaviorDelegate {
         uiVibe(VIBE_BLOCKED);
         try {
             if (WatchUi has :showToast) {
-                WatchUi.showToast(Rez.Strings.ServeHint, null);
+                WatchUi.showToast(Rez.Strings.ServeToast, null);
             }
         } catch (e) {
             dbg("serve hint failed");
@@ -807,7 +897,18 @@ class ServeDelegate extends WatchUi.BehaviorDelegate {
 
     function onBack() as Boolean {
         dbg("serve.onBack");
-        if (!_done) {
+        if (_done) {
+            return true;
+        }
+        if (rematch && _game != null) {
+            // Rematch came from the result: BACK goes back there, not to the rules.
+            (_game as Game).resume();
+            uiVibe(VIBE_RESUME);
+            if (_view != null) {
+                (_view as ScoreView).changed();
+            }
+            WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
+        } else {
             openSetup(_sport, _game, _view);
         }
         return true;
@@ -953,8 +1054,9 @@ class PauseMenuDelegate extends WatchUi.Menu2InputDelegate {
                 onBack();
             } else if (id == :rematch) {
                 // Same rules, straight to "who serves first".
-                WatchUi.switchToView(new ServeView(_game.sport, _game),
-                    new ServeDelegate(_game.sport, _game.rules.slice(0, null), _game, _view), WatchUi.SLIDE_IMMEDIATE);
+                var sd = new ServeDelegate(_game.sport, _game.rules.slice(0, null), _game, _view);
+                sd.rematch = true;
+                WatchUi.switchToView(new ServeView(_game.sport, _game), sd, WatchUi.SLIDE_IMMEDIATE);
             } else if (id == :fix) {
                 openFixMenu(_game, _view);
             } else if (id == :swap) {
