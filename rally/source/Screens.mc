@@ -6,7 +6,7 @@ import Toybox.WatchUi;
 // Screenshot mode for the store pictures. Only in the build made with screens.jungle
 // (monkey.jungle excludes the "screens" annotation, screens.jungle excludes "normal").
 // It opens a padel match in the middle of the second set and shows each page in turn,
-// then the score screen of badminton, volleyball, tennis and squash.
+// then the score screen of badminton, volleyball, tennis and squash, then the court page of tennis and squash.
 // Before each page is ready it prints "SHOT <n> <name>" so tools/screens.sh knows when to capture.
 
 const SHOT_STEP_MS = 1000;
@@ -37,8 +37,7 @@ function screensFakeActivity() as Array<Number>? {
 
 (:screens)
 function screensStart() as [WatchUi.Views, WatchUi.InputDelegates]? {
-    var rules = savedRules(SPORT_PADEL);
-    rules[3] = 1;   // point names 15, 30, 40 (clearer in the store than 5, 3, 4)
+    var rules = defaultRules(SPORT_PADEL);   // point names 0-15-30-40, the default
     var game = new Game(SPORT_PADEL, rules, US, screensLog(), null);
     screensFakeTimes(game);
     getApp().game = game;
@@ -51,9 +50,9 @@ function screensStart() as [WatchUi.Views, WatchUi.InputDelegates]? {
 // (93 padel points in 52:40). Without this the stats page shows "0:18" and "--".
 (:screens)
 function screensFakeTimes(game as Game) as Void {
-    var now = System.getTimer();
-    game.matchStartAt = now - (screensFakeActivity() as Array<Number>)[1];
-    game.pointTimes = [now - 34000, now] as Array<Number>;
+    var ms = (screensFakeActivity() as Array<Number>)[1];
+    game.setMatchMs(ms);
+    game.pointTimes = [ms - 34000, ms] as Array<Number>;
 }
 
 // Set 1 won 6-4 by us, set 2 at 3-2, game at 30-15.
@@ -117,13 +116,18 @@ class ScreensDriver {
             getApp().game = game;
             _view = new ScoreView(game);
             WatchUi.switchToView(_view, new ScoreDelegate(game, _view), WatchUi.SLIDE_IMMEDIATE);
+            for (var i = 0; i < (EXTRA_PAGES[extra] as Number); i++) {
+                _view.movePage(1);
+            }
         } else if (t == SHOT_TICKS - 1) {
             System.println("SHOT " + (8 + extra) + " " + EXTRA_NAMES[extra]);
         }
     }
 
-    hidden const EXTRA_SPORTS = [SPORT_BADMINTON, SPORT_VOLLEY, SPORT_TENNIS, SPORT_SQUASH];
-    hidden const EXTRA_NAMES = ["badminton", "volleyball", "tennis", "squash"];
+    // Page of each shot: 0 = score, 1 = court. Names are letters only (tools/screens.sh reads [a-z]+).
+    hidden const EXTRA_SPORTS = [SPORT_BADMINTON, SPORT_VOLLEY, SPORT_TENNIS, SPORT_SQUASH, SPORT_TENNIS, SPORT_SQUASH];
+    hidden const EXTRA_PAGES = [0, 0, 0, 0, 1, 1];
+    hidden const EXTRA_NAMES = ["badminton", "volleyball", "tennis", "squash", "tenniscourt", "squashcourt"];
 }
 
 // Tennis: the same match as padel (set 1 won 6-4, set 2 at 3-2, game at 30-15).
@@ -215,7 +219,7 @@ function animLog(sport as Number) as Array {
 }
 
 // No vibration in the anims build: the haptics timer and the driver timer together
-// pass the timer limit of the watch ("Too Many Timers").
+// pass the timer limit of the watch ("Too Many Timers"). It replaces the shared Haptics (haptics()).
 (:anims)
 class QuietHaptics extends Haptics {
     function initialize() {
@@ -229,8 +233,11 @@ class QuietHaptics extends Haptics {
 (:anims)
 class AnimGame extends Game {
     function initialize(s as Number, r as Array<Number>?, firstServer as Number, savedLog as Array?, savedResults as Array?) {
+        if (!(gHaptics instanceof QuietHaptics)) {
+            gHaptics = new QuietHaptics();
+        }
         Game.initialize(s, r, firstServer, savedLog, savedResults);
-        _haptics = new QuietHaptics();
+        _haptics = gHaptics as Haptics;
     }
 }
 
@@ -248,9 +255,6 @@ class AnimDriver {
     function makeView(i as Number) as [WatchUi.Views, WatchUi.InputDelegates] {
         var sport = (ANIM_PLAN[i] as Array<Number>)[0];
         var rules = defaultRules(sport);
-        if (sport == SPORT_PADEL) {
-            rules[3] = 1;   // point names 15, 30, 40
-        }
         if (_game != null) {
             (_game as Game).discard();
         }

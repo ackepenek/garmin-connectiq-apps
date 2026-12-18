@@ -1002,7 +1002,7 @@ class ScoreView extends WatchUi.View {
                 kcal = (info.calories as Number).toString();
             }
         }
-        var matchMs = now - g.matchStartAt;
+        var matchMs = g.matchMs();
         var fake = screensFakeActivity();
         if (fake != null) {
             hrN = fake[0];
