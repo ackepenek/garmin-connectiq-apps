@@ -5,7 +5,9 @@ import Toybox.Timer;
 // Vibration patterns as [on ms, gap ms, on ms, gap ms, ...].
 // Forerunner watches do not support vibration patterns in one call (SDK doc, Attention.vibrate),
 // so each pulse is its own vibrate() call, started by a timer. Count and length tell the events apart.
-const VIBE_POINT = [50, 0];
+// Point: US one pulse, THEM two short pulses, so the side is clear without looking.
+const VIBE_POINT_US = [80, 0];
+const VIBE_POINT_THEM = [70, 90, 70, 0];
 const VIBE_UNDO = [280, 0];
 const VIBE_SWAP = [60, 120, 60, 0];
 const VIBE_GAME = [130, 140, 130, 0];
@@ -18,14 +20,20 @@ const VIBE_INFO = [90, 0];
 const VIBE_PAUSE = [220, 0];         // the menu opens and the recording stops
 const VIBE_RESUME = [100, 90, 40, 0];  // back to the score, the recording goes on
 
-// Vibrations of menus and screens that have no Game at hand (pause, resume, serve screen).
-var gUiHaptics as Haptics? = null;
+// One Haptics for the whole app (Game, menus, serve screen): it holds one timer only.
+// Two instances could pass the timer limit of the watch with the score view timers ("Too Many Timers").
+var gHaptics as Haptics? = null;
 
-function uiVibe(steps as Array<Number>) as Void {
-    if (gUiHaptics == null) {
-        gUiHaptics = new Haptics();
+function haptics() as Haptics {
+    if (gHaptics == null) {
+        gHaptics = new Haptics();
     }
-    (gUiHaptics as Haptics).play(steps, null);
+    return gHaptics as Haptics;
+}
+
+// Vibrations of menus and screens that have no Game at hand (pause, resume, serve screen).
+function uiVibe(steps as Array<Number>) as Void {
+    haptics().play(steps, null);
 }
 
 class Haptics {

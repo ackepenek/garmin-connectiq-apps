@@ -4,6 +4,7 @@ import Toybox.ActivityRecording;
 import Toybox.FitContributor;
 import Toybox.Lang;
 import Toybox.System;
+import Toybox.Time;
 import Toybox.Math;
 
 const KEY_LIVE = "live";
@@ -33,10 +34,8 @@ class Game {
     // Win animations (game, set, match).
     var fx as Fx;
     var lastPointAt as Number = 0;
-    // Timer value of each point of this match in this run (not saved), for the average point time.
+    // Match clock value (matchMs) of each point of this match in this run (not saved), for the average point time.
     var pointTimes as Array<Number> = [] as Array<Number>;
-    // When the current match started in this run.
-    var matchStartAt as Number = 0;
 
     // False when the FIT recording could not start: the score still works.
     var recordingOk as Boolean = true;
@@ -44,7 +43,10 @@ class Game {
     // or null when no FIT activity was saved.
     var summary as Array? = null;
 
-    hidden var _haptics as Haptics = new Haptics();
+    hidden var _haptics as Haptics = haptics();
+    // Match clock: play time of the current match without pauses. Saved, so Continue goes on from it.
+    hidden var _clockMs as Number = 0;       // time before the current run of the clock
+    hidden var _clockFrom as Number = -1;    // System timer when the clock started to run, -1 = stopped
     // True after Save or Discard: nothing may be written to storage again (onStop runs after exit).
     hidden var _closed as Boolean = false;
     hidden var _session as ActivityRecording.Session?;
@@ -62,7 +64,7 @@ class Game {
         fx = new Fx(s);
         rules = cleanRules(s, r);
         match = new Match(s, rules, firstServer);
-        matchStartAt = System.getTimer();
+        _clockFrom = System.getTimer();
         if (savedLog != null) {
             match.loadLog(savedLog);
         }
@@ -82,6 +84,10 @@ class Game {
     // Returns the event level (EV_*), or 0 when nothing changed.
     function point(side as Number) as Number {
         dbg("game.point " + side);
+        if (_closed) {
+            // Saved or discarded: a score page that is still there must not change anything.
+            return 0;
+        }
         if (match.over != 0) {
             showToast(str(Rez.Strings.MatchOverHint), C_WHITE, 2000);
             _haptics.play(VIBE_BLOCKED, null);
@@ -92,7 +98,7 @@ class Game {
             // so scoring never stops and no point is lost.
             archive();
             match = new Match(sport, rules, match.serve);
-            matchStartAt = System.getTimer();
+            restartClock();
             pointTimes = [] as Array<Number>;
             showToast(str(Rez.Strings.LogFull), C_WARN, 3000);
         }
@@ -106,7 +112,7 @@ class Game {
         // A different flight than the last point.
         popKind = (popKind + 1 + Math.rand() % 3) % 4;
         lastPointAt = now;
-        pointTimes.add(now);
+        pointTimes.add(matchMs());
         if (pointTimes.size() > 400) {
             pointTimes = pointTimes.slice(pointTimes.size() - 400, null);
         }
@@ -128,6 +134,7 @@ class Game {
             showToast(str(Rez.Strings.Interval), C_WHITE, 3500);
         }
         var extra = ends ? VIBE_ENDS : null;
+        var pointVibe = side == US ? VIBE_POINT_US : VIBE_POINT_THEM;
         if (ev == EV_MATCH) {
             _haptics.play(VIBE_MATCH, null);
         } else if (ev == EV_SET) {
@@ -135,9 +142,9 @@ class Game {
         } else if (ev == EV_GAME && match.usesGames()) {
             _haptics.play(VIBE_GAME, extra);
         } else if (ends || match.interval) {
-            _haptics.play(VIBE_POINT, VIBE_ENDS);
+            _haptics.play(pointVibe, VIBE_ENDS);
         } else {
-            _haptics.play(VIBE_POINT, null);
+            _haptics.play(pointVibe, null);
         }
         saved();
         return ev;
@@ -151,7 +158,7 @@ class Game {
     // Removes the last point of one side in the current game (score correction).
     function remove(side as Number) as Boolean {
         dbg("game.remove " + side);
-        if (!match.removeLast(side)) {
+        if (_closed || !match.removeLast(side)) {
             return false;
         }
         // The removed point and the later points that no longer fit.
@@ -163,9 +170,19 @@ class Game {
 
     function undo() as Boolean {
         dbg("game.undo");
-        var last = match.lastEntry();
+        if (_closed) {
+            return false;
+        }
+        // Undo after Fix > Remove point puts that point back (its time is not known: no point time).
+        var back = match.undoRestores();
+        var last = back >= 0 ? LOG_SWAP : match.lastEntry();
         if (!match.undo()) {
             return false;
+        }
+        if (back >= 0) {
+            // No toast: there is no string for "point back" yet; the score shows it.
+            afterCorrection();
+            return true;
         }
         if ((last == US || last == THEM) && pointTimes.size() > 0) {
             pointTimes = pointTimes.slice(0, pointTimes.size() - 1);
@@ -186,7 +203,7 @@ class Game {
 
     function swapServe() as Boolean {
         dbg("game.swapServe");
-        if (!match.swapServe()) {
+        if (_closed || !match.swapServe()) {
             return false;
         }
         showToast(str(Rez.Strings.ServerChanged), C_WHITE, 1800);
@@ -212,7 +229,7 @@ class Game {
         archive();
         rules = cleanRules(sport, r);
         match = new Match(sport, rules, firstServer);
-        matchStartAt = System.getTimer();
+        restartClock();
         pointTimes = [] as Array<Number>;
         popSide = -1;
         overlayEv = 0;
@@ -222,7 +239,26 @@ class Game {
         saved();
     }
 
-    // Average time between points in seconds, without breaks over 3 minutes; -1 when unknown.
+    // Play time of the current match in ms: pauses (menu open, app closed) do not count.
+    function matchMs() as Number {
+        return _clockMs + (_clockFrom >= 0 ? System.getTimer() - _clockFrom : 0);
+    }
+
+    // Sets the match clock, e.g. for the store pictures. The clock keeps its running state.
+    function setMatchMs(ms as Number) as Void {
+        _clockMs = ms > 0 ? ms : 0;
+        if (_clockFrom >= 0) {
+            _clockFrom = System.getTimer();
+        }
+    }
+
+    // A new match: the clock starts at 0 and keeps its running state.
+    hidden function restartClock() as Void {
+        setMatchMs(0);
+    }
+
+    // Average time between points in seconds (match clock, so pauses do not count),
+    // without breaks over 3 minutes; -1 when unknown.
     function avgPointSec() as Number {
         var sum = 0;
         var n = 0;
@@ -338,8 +374,8 @@ class Game {
     }
 
     hidden function saved() as Void {
-        writeFields();
-        // Storage is flash: write on the next 1 s tick or when the view hides, not on every press.
+        // Storage is flash and the FIT fields cost time: write both on the next 1 s tick or when the view hides,
+        // not on every press. Save and onStop write the fields again before the FIT closes.
         _dirty = true;
     }
 
@@ -412,22 +448,8 @@ class Game {
 
     // Session totals: all matches of the session plus the current one.
     hidden function setFields() as Void {
-        var t = totals();
-        for (var i = 0; i < 6; i++) {
-            t[i] = t[i] > _base[i] ? t[i] - _base[i] : 0;
-        }
-        var text = t[4] + "-" + t[5];
-        var cur = match.hasPoints() ? match.scoreText() : "";
-        if (cur.length() == 0 && results.size() > 0) {
-            cur = results[results.size() - 1][1] as String;
-        }
-        if (cur.length() > 0) {
-            text += " | " + cur;
-        }
-        // The FIT string field holds 32 bytes, one is the end byte. Cut by bytes: "·" and Cyrillic take 2.
-        while (text.length() > 0 && text.toUtf8Array().size() > 31) {
-            text = text.substring(0, text.length() - 1) as String;
-        }
+        var t = fitTotals();
+        var text = fitScoreText();
         var values = [text, clampU8(t[0]), clampU8(t[1]), t[2], t[3], clampU8(t[4]), clampU8(t[5])];
         for (var i = 0; i < 7; i++) {
             var f = _fields[i];
@@ -440,6 +462,34 @@ class Game {
                 }
             }
         }
+    }
+
+    // FIT "score" field: "<matches won>-<lost> | <score of the current or last match>", at most 31 bytes.
+    function fitScoreText() as String {
+        var t = fitTotals();
+        var text = t[4] + "-" + t[5];
+        // Finished sets of the current match and, while it runs, its games and points too.
+        var cur = !match.hasPoints() ? "" : (match.over != 0 ? match.scoreText() : match.liveText());
+        if (cur.length() == 0 && results.size() > 0) {
+            cur = results[results.size() - 1][1] as String;
+        }
+        if (cur.length() > 0) {
+            text += " | " + cur;
+        }
+        // The FIT string field holds 32 bytes, one is the end byte. Cut by bytes: "·" and Cyrillic take 2.
+        while (text.length() > 0 && text.toUtf8Array().size() > 31) {
+            text = text.substring(0, text.length() - 1) as String;
+        }
+        return text;
+    }
+
+    // Totals for the FIT now recording: totals() without what a FIT saved before already holds.
+    hidden function fitTotals() as Array<Number> {
+        var t = totals();
+        for (var i = 0; i < 6; i++) {
+            t[i] = t[i] > _base[i] ? t[i] - _base[i] : 0;
+        }
+        return t;
     }
 
     // Session totals [sets won, sets lost, points won, points lost, matches won, matches lost]:
@@ -483,6 +533,7 @@ class Game {
     // Writes the session if a point, undo or swap changed it since the last write.
     function flush() as Void {
         if (_dirty) {
+            writeFields();
             persist();
         }
     }
@@ -500,7 +551,9 @@ class Game {
                 "first" => match.first,
                 "log" => match.log() as Array<Application.Storage.ValueType>,
                 "res" => results as Array<Application.Storage.ValueType>,
-                "fit" => _base as Array<Application.Storage.ValueType>
+                "fit" => _base as Array<Application.Storage.ValueType>,
+                "mt" => matchMs(),
+                "at" => Time.now().value()
             } as Dictionary<Application.Storage.KeyType, Application.Storage.ValueType>);
         } catch (e) {
             dbg("persist failed");
@@ -523,12 +576,16 @@ class Game {
         results = clean;
     }
 
-    // Totals of a FIT that onStop already saved for this session (see _base).
+    // Totals of a FIT that onStop already saved for this session (see _base), and the match clock.
     hidden function loadBase() as Void {
         try {
             var v = Application.Storage.getValue(KEY_LIVE);
             if (!(v instanceof Dictionary)) {
                 return;
+            }
+            var mt = v.get("mt");
+            if (mt instanceof Number && mt > 0) {
+                setMatchMs(mt);
             }
             var b = v.get("fit");
             if (!(b instanceof Array) || b.size() != 6) {
@@ -559,6 +616,12 @@ class Game {
     // Stopping the recording on the pause menu is on purpose, same as native Garmin activities (user decision 2026-12-18).
     function pause() as Void {
         dbg("game.pause");
+        if (_clockFrom >= 0) {
+            _clockMs += System.getTimer() - _clockFrom;
+            _clockFrom = -1;
+        }
+        // The stopped clock is saved on the next flush.
+        _dirty = true;
         try {
             if (isRecording()) {
                 (_session as ActivityRecording.Session).stop();
@@ -570,6 +633,9 @@ class Game {
 
     function resume() as Void {
         dbg("game.resume");
+        if (_clockFrom < 0) {
+            _clockFrom = System.getTimer();
+        }
         try {
             if (_session != null && !isRecording()) {
                 if (!(_session as ActivityRecording.Session).start()) {
@@ -592,16 +658,27 @@ class Game {
             return false;
         }
         summary = _fitSaved ? sum : null;
+        // If the delete below fails, the kept session must not count this FIT again after Continue.
+        if (_fitSaved) {
+            _base = totals();
+        }
+        persist();
         _closed = true;
         clearSaved();
         return true;
     }
 
     // [matches played, won, lost, timer ms, avg heart rate, kcal] for the card after Save; null values are unknown.
+    // Counts only what this FIT holds: matches in a FIT that onStop saved before (Continue) are taken off.
     hidden function makeSummary() as Array {
         var t = tally();
-        var played = results.size() + (match.hasPoints() ? 1 : 0);
-        var out = [played, t[0], t[1], null, null, null] as Array;
+        var won = t[0] > _base[4] ? t[0] - _base[4] : 0;
+        var lost = t[1] > _base[5] ? t[1] - _base[5] : 0;
+        var played = results.size() + (match.hasPoints() ? 1 : 0) - _base[4] - _base[5];
+        if (played < won + lost) {
+            played = won + lost;
+        }
+        var out = [played, won, lost, null, null, null] as Array;
         try {
             var info = Activity.getActivityInfo();
             if (info != null) {
