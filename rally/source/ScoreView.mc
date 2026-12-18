@@ -76,9 +76,9 @@ class ScoreView extends WatchUi.View {
     hidden var _headN as Number = -1;
     hidden var _head as String = "";
     hidden var _hist as String = "";
-    // Activity info of the current frame: read once per frame, not by every part.
+    // Activity info: read at most once per second (the values change once per second), not by every part.
     hidden var _frame as Number = 0;
-    hidden var _infoFrame as Number = -1;
+    hidden var _infoAt as Number = -1;
     hidden var _info as Activity.Info? = null;
     // When the running one-shot anim timer fires (valid while _animOn).
     hidden var _animDue as Number = 0;
@@ -384,7 +384,12 @@ class ScoreView extends WatchUi.View {
         if (_headMatch != m || _headRev != m.rev || _headN != _game.results.size()) {
             var head = _game.results.size() > 0 ? rs(Rez.Strings.MatchShort) + _game.matchNumber() : _upper[_game.sport];
             var setName = setsAreGames(_game.sport) ? Rez.Strings.GameUp : Rez.Strings.SetUp;
-            _head = head + " · " + rs(setName) + " " + m.setNumber();
+            var setPart = rs(setName) + " " + m.setNumber();
+            _head = head + " · " + setPart;
+            if (dc.getTextWidthInPixels(_head, headFont(dc)) > S(rowWidth(54, 44))) {
+                // Still too long in the header font: the set number matters more than the name.
+                _head = setPart;
+            }
             _hist = m.scoreText();
             _headMatch = m;
             _headRev = m.rev;
@@ -392,7 +397,7 @@ class ScoreView extends WatchUi.View {
         }
         var hist = _hist;
         dc.setColor(accent, Graphics.COLOR_TRANSPARENT);
-        fitDraw(dc, cx, 54, Graphics.FONT_XTINY, _head, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        fitDraw(dc, cx, 54, headFont(dc), _head, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
         // Second line: tiebreak rule, or finished sets, or the clock.
         if (m.isTiebreak()) {
@@ -480,6 +485,29 @@ class ScoreView extends WatchUi.View {
 
         // Heart rate and activity time.
         drawFooter(dc, cx, 404, m.isTiebreak() || hist.length() > 0);
+    }
+
+    hidden var _headFont as Graphics.FontType? = null;
+
+    // One header font for all sports on this watch: the font in which the longest header
+    // ("VOLLEYBALL · SET 5") fits, so the header does not change size from sport to sport.
+    hidden function headFont(dc as Graphics.Dc) as Graphics.FontType {
+        var f = _headFont;
+        if (f == null) {
+            var longest = "";
+            var lw = -1;
+            for (var i = 0; i < _upper.size(); i++) {
+                var t = _upper[i] + " · " + rs(setsAreGames(i) ? Rez.Strings.GameUp : Rez.Strings.SetUp) + " 5";
+                var w = dc.getTextWidthInPixels(t, Graphics.FONT_XTINY);
+                if (w > lw) {
+                    lw = w;
+                    longest = t;
+                }
+            }
+            f = fitText(dc, longest, Graphics.FONT_XTINY, S(rowWidth(54, 44)), 16)[0] as Graphics.FontType;
+            _headFont = f;
+        }
+        return f;
     }
 
     // One score row: label and serve at the left, big points, games (padel) or sets at the right.
@@ -713,11 +741,12 @@ class ScoreView extends WatchUi.View {
         dc.drawText(S(x), S(y), e[3] as Graphics.FontType, e[4] as String, justify);
     }
 
-    // Activity info, read once per frame.
+    // Activity info, read at most once per second.
     hidden function actInfo() as Activity.Info? {
-        if (_infoFrame != _frame) {
+        var now = System.getTimer();
+        if (_infoAt < 0 || now - _infoAt >= 1000) {
             _info = Activity.getActivityInfo();
-            _infoFrame = _frame;
+            _infoAt = now;
         }
         return _info;
     }
@@ -918,6 +947,9 @@ class ScoreView extends WatchUi.View {
 
         if (_resMatch != m || _resRev != m.rev || _resN != g.results.size()) {
             _resHead = _upper[g.sport] + " · " + rs(Rez.Strings.MatchShort) + g.matchNumber();
+            if (dc.getTextWidthInPixels(_resHead, headFont(dc)) > S(rowWidth(52, 44))) {
+                _resHead = rs(Rez.Strings.MatchShort) + g.matchNumber();
+            }
             var text = "";
             for (var i = 0; i < m.sets.size(); i++) {
                 var s = m.sets[i];
@@ -930,7 +962,7 @@ class ScoreView extends WatchUi.View {
             _resN = g.results.size();
         }
         dc.setColor(accent, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(cx), S(52), Graphics.FONT_XTINY, _resHead, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        fitDraw(dc, cx, 52, headFont(dc), _resHead, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(won ? C_US : C_THEM, Graphics.COLOR_TRANSPARENT);
         fitDraw(dc, cx, 104, txtFont(50), rs(won ? Rez.Strings.YouWon : Rez.Strings.YouLost),
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
@@ -984,7 +1016,7 @@ class ScoreView extends WatchUi.View {
         var m = g.match;
         var cx = SX;
         dc.setColor(accent, Graphics.COLOR_TRANSPARENT);
-        fitDraw(dc, cx, 64, Graphics.FONT_XTINY, rs(Rez.Strings.MatchUp) + " " + g.matchNumber() + " · " + _upper[g.sport],
+        fitDraw(dc, cx, 64, headFont(dc), rs(Rez.Strings.MatchUp) + " " + g.matchNumber() + " · " + _upper[g.sport],
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
         var setName = rs(setsAreGames(g.sport) ? Rez.Strings.GameWord : Rez.Strings.Set);
@@ -999,7 +1031,13 @@ class ScoreView extends WatchUi.View {
         if (rows.size() > 3) {
             rows = rows.slice(rows.size() - 3, null);
         }
-        var y = 92;
+        // Center the whole block (rows, session tally, last match) between the header and the dots.
+        var n = g.results.size();
+        var top = 255 - (rows.size() * 58 + (n > 0 ? 112 : 68)) / 2;
+        if (top < 92) {
+            top = 92;
+        }
+        var y = top;
         var left = cx - 140;
         for (var i = 0; i < rows.size(); i++) {
             var r = rows[i];
@@ -1014,21 +1052,21 @@ class ScoreView extends WatchUi.View {
         }
 
         // Session: matches won and lost, and the last results.
+        var end = y - 8;
         var t = g.tally();
         dc.setColor(C_GRAY, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(cx), S(284), Graphics.FONT_XTINY, rs(Rez.Strings.MatchesToday), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(S(cx), S(end + 26), Graphics.FONT_XTINY, rs(Rez.Strings.MatchesToday), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(C_US, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(cx - 22), S(322), numFont(52), t[0].toString(), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(S(cx - 22), S(end + 64), numFont(52), t[0].toString(), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(C_CHROME, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(cx), S(322), txtFont(36), "–", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(S(cx), S(end + 64), txtFont(36), "–", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(C_THEM, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(cx + 22), S(322), numFont(52), t[1].toString(), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
-        var n = g.results.size();
+        dc.drawText(S(cx + 22), S(end + 64), numFont(52), t[1].toString(), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
         if (n > 0) {
             var r = g.results[n - 1];
             var res = r[0] as Number;
             dc.setColor(res == 1 ? C_US : (res == 2 ? C_THEM : C_GRAY), Graphics.COLOR_TRANSPARENT);
-            fitDraw(dc, cx, 366, Graphics.FONT_XTINY, rs(Rez.Strings.LastMatch) + " " + (r[1] as String),
+            fitDraw(dc, cx, end + 108, Graphics.FONT_XTINY, rs(Rez.Strings.LastMatch) + " " + (r[1] as String),
                 Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         }
     }
@@ -1077,19 +1115,27 @@ class ScoreView extends WatchUi.View {
             _avgN = g.pointTimes.size();
         }
         var avg = _avg;
-        var last = m.usesGames()
-            ? [_breaks, rs(Rez.Strings.Breaks)]
-            : [[m.wa, m.wb], rs(Rez.Strings.Points)];
-        var pair = last[0] as Array<Number>;
-        // [value, label, color]; a pair value is drawn as us – them in the side colors.
-        var cells = [
-            [hrN > 0 ? hrN.toString() : "--", rs(Rez.Strings.HeartRate), C_HEART],
-            [kcal, rs(Rez.Strings.Kcal), C_WHITE],
-            [duration(matchMs), rs(Rez.Strings.MatchTime), C_WHITE],
-            [avg >= 0 ? avg + "s" : "--", rs(Rez.Strings.PerPoint), C_WHITE],
-            [runs, rs(Rez.Strings.LongestRun), 0],
-            [pair, last[1] as String, 0]
-        ];
+        // The values change at most once per second: no new cells (and strings) on every frame.
+        var cells = _cells;
+        if (cells == null || now - _cellsAt >= 1000 || _cellsGen != _tlGen || _cellsPage != _pageAt) {
+            var last = m.usesGames()
+                ? [_breaks, rs(Rez.Strings.Breaks)]
+                : [[m.wa, m.wb], rs(Rez.Strings.Points)];
+            var pair = last[0] as Array<Number>;
+            // [value, label, color, digits only]; a pair value is drawn as us – them in the side colors.
+            cells = [
+                [hrN > 0 ? hrN.toString() : "--", rs(Rez.Strings.HeartRate), C_HEART, hrN > 0],
+                [kcal, rs(Rez.Strings.Kcal), C_WHITE, !kcal.equals("--")],
+                [duration(matchMs), rs(Rez.Strings.MatchTime), C_WHITE, true],
+                [avg >= 0 ? avg + "s" : "--", rs(Rez.Strings.PerPoint), C_WHITE, false],
+                [runs, rs(Rez.Strings.LongestRun), 0, true],
+                [pair, last[1] as String, 0, true]
+            ];
+            _cells = cells;
+            _cellsAt = now;
+            _cellsGen = _tlGen;
+            _cellsPage = _pageAt;
+        }
         for (var i = 0; i < 6; i++) {
             var k = on ? easeOut(seg(since, 80 * i, 80 * i + 450)) : 1.0;
             if (k <= 0.0) {
@@ -1109,7 +1155,7 @@ class ScoreView extends WatchUi.View {
                 dc.drawText(S(x + 8), S(y), numFont(40), a[1].toString(), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
             } else {
                 dc.setColor(fade(cells[i][2] as Number, fk), Graphics.COLOR_TRANSPARENT);
-                dc.drawText(S(x), S(y), numFont(40), v as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+                dc.drawText(S(x), S(y), (cells[i][3] as Boolean) ? numFont(40) : txtFont(40), v as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
             }
             dc.setColor(fade(C_GRAY, fk), Graphics.COLOR_TRANSPARENT);
             if (i == 0) {
@@ -1119,7 +1165,10 @@ class ScoreView extends WatchUi.View {
                     var ph = (now % (60000 / hrN)).toFloat() / (60000 / hrN);
                     beat = ph < 0.25 ? Math.sin(ph / 0.25 * PI_F).toFloat() : 0.0;
                 }
-                var hx = x - textW(dc, cells[i][1] as String, Graphics.FONT_XTINY) / 2 - 14;
+                if (_hrLabelW < 0) {
+                    _hrLabelW = textW(dc, cells[i][1] as String, Graphics.FONT_XTINY);
+                }
+                var hx = x - _hrLabelW / 2 - 14;
                 var r = 4 + toN(2 * beat);
                 dc.setColor(fade(C_HEART, fk), Graphics.COLOR_TRANSPARENT);
                 dc.fillCircle(S(hx - r + 1), S(y + 32), S(r));
@@ -1135,6 +1184,12 @@ class ScoreView extends WatchUi.View {
         dc.fillRectangle(S(cx - 150), S(274), S(300), S(1));
         dc.fillRectangle(S(cx), S(96), S(1), S(266));
     }
+
+    hidden var _cells as Array<Array>? = null;
+    hidden var _cellsAt as Number = 0;
+    hidden var _cellsGen as Number = -1;
+    hidden var _cellsPage as Number = -1;
+    hidden var _hrLabelW as Number = -1;
 
     // m:ss, or h:mm:ss after an hour.
     hidden function duration(ms as Number) as String {
@@ -1166,6 +1221,10 @@ class ScoreView extends WatchUi.View {
         }
     }
 
+    // Footer heart points, made again only when the heart moves (footer y is always 404).
+    hidden var _heartX as Number = -1;
+    hidden var _heartPts as Array<[Numeric, Numeric]>? = null;
+
     // Heart rate, and the activity time when the second header line does not show it.
     hidden function drawFooter(dc as Graphics.Dc, cx as Number, y as Number, withClock as Boolean) as Void {
         var info = actInfo();
@@ -1191,7 +1250,11 @@ class ScoreView extends WatchUi.View {
         dc.setColor(C_HEART, Graphics.COLOR_TRANSPARENT);
         dc.fillCircle(S(hx - r + 1), S(y - 3), S(r));
         dc.fillCircle(S(hx + r - 1), S(y - 3), S(r));
-        dc.fillPolygon(SP([[hx - 2 * r + 1, y - 1], [hx + 2 * r - 1, y - 1], [hx, y + 2 * r]]));
+        if (_heartX != hx) {
+            _heartPts = SP([[hx - 2 * r + 1, y - 1], [hx + 2 * r - 1, y - 1], [hx, y + 2 * r]]);
+            _heartX = hx;
+        }
+        dc.fillPolygon(_heartPts as Array<[Numeric, Numeric]>);
         dc.setColor(C_SOFT, Graphics.COLOR_TRANSPARENT);
         dc.drawText(S(hx + 17), S(y), Graphics.FONT_TINY, text, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
     }
