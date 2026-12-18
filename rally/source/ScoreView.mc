@@ -231,7 +231,7 @@ class ScoreView extends WatchUi.View {
             if (_court == null) {
                 _court = new CourtPage(_game.sport);
             }
-            (_court as CourtPage).draw(dc, _game, now, _pageAt, numFont(40));
+            (_court as CourtPage).draw(dc, _game, now, _pageAt, txtFont(40));
         } else if (_page == 2) {
             drawMomentum(dc, _game, timeline(), now, _pageAt);
         } else if (_page == 3) {
@@ -492,7 +492,8 @@ class ScoreView extends WatchUi.View {
             }
         }
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(cx), S(y), numFont(size), m.pointLabel(side), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        var label = m.pointLabel(side);
+        dc.drawText(S(cx), S(y), labelFont(label, size), label, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         var small = m.usesGames() ? (side == US ? m.ga : m.gb) : (side == US ? m.sa : m.sb);
         dc.setColor(C_SOFT, Graphics.COLOR_TRANSPARENT);
         dc.drawText(S(cx + 128), S(y), numFont(50), small.toString(), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
@@ -723,7 +724,7 @@ class ScoreView extends WatchUi.View {
         var color = fx.side == US ? C_US : C_THEM;
         var k = easeOut(seg(now - fx.at, 0, 300));
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        drawFitMoving(dc, 1, cx, toN(84 - 20 * (1.0 - k)), numFont(36), info[0] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER, 0);
+        drawFitMoving(dc, 1, cx, toN(84 - 20 * (1.0 - k)), txtFont(36), info[0] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER, 0);
         if (_game.match.over == 0 && _game.overlayEnds) {
             // Change ends must be seen at once, not only after the scene.
             pill(dc, cx, 132, rs(Rez.Strings.ChangeEnds), C_WHITE, true);
@@ -732,7 +733,7 @@ class ScoreView extends WatchUi.View {
         dc.setColor(C_US, Graphics.COLOR_TRANSPARENT);
         dc.drawText(S(cx - 18), S(y), numFont(48), (info[1] as Number).toString(), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(C_CHROME, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(cx), S(y), numFont(34), "–", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(S(cx), S(y), txtFont(34), "–", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(C_THEM, Graphics.COLOR_TRANSPARENT);
         dc.drawText(S(cx + 18), S(y), numFont(48), (info[2] as Number).toString(), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
     }
@@ -840,12 +841,12 @@ class ScoreView extends WatchUi.View {
         // Inside the circle and away from the button arcs.
         dc.drawRoundedRectangle(S(cx - 165), S(122 + dy), S(330), S(228), S(36));
         dc.setPenWidth(S(1));
-        drawFitMoving(dc, 2, cx, 160 + dy, numFont(40), info[0] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER, 300);
+        drawFitMoving(dc, 2, cx, 160 + dy, txtFont(40), info[0] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER, 300);
 
         dc.setColor(fade(C_US, fk), Graphics.COLOR_TRANSPARENT);
         dc.drawText(S(cx - 26), S(238 + dy), numFont(96), (info[1] as Number).toString(), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(fade(C_CHROME, fk), Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(cx), S(238 + dy), numFont(60), "–", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(S(cx), S(238 + dy), txtFont(60), "–", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(fade(C_THEM, fk), Graphics.COLOR_TRANSPARENT);
         dc.drawText(S(cx + 26), S(238 + dy), numFont(96), (info[2] as Number).toString(), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
 
@@ -889,11 +890,11 @@ class ScoreView extends WatchUi.View {
         dc.setColor(accent, Graphics.COLOR_TRANSPARENT);
         dc.drawText(S(cx), S(52), Graphics.FONT_XTINY, _resHead, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(won ? C_US : C_THEM, Graphics.COLOR_TRANSPARENT);
-        fitDraw(dc, cx, 104, numFont(50), rs(won ? Rez.Strings.YouWon : Rez.Strings.YouLost),
+        fitDraw(dc, cx, 104, txtFont(50), rs(won ? Rez.Strings.YouWon : Rez.Strings.YouLost),
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
         dc.setColor(C_WHITE, Graphics.COLOR_TRANSPARENT);
-        fitDraw(dc, cx, 168, numFont(m.sets.size() > 3 ? 40 : 52), _resSets, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        fitDraw(dc, cx, 168, txtFont(m.sets.size() > 3 ? 40 : 52), _resSets, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
         drawBars(dc, cx, 246);
 
@@ -904,7 +905,7 @@ class ScoreView extends WatchUi.View {
         dc.setColor(C_US, Graphics.COLOR_TRANSPARENT);
         dc.drawText(S(cx - 22), S(314), numFont(52), t[0].toString(), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(C_CHROME, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(cx), S(314), numFont(36), "–", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(S(cx), S(314), txtFont(36), "–", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(C_THEM, Graphics.COLOR_TRANSPARENT);
         dc.drawText(S(cx + 22), S(314), numFont(52), t[1].toString(), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
 
@@ -966,7 +967,7 @@ class ScoreView extends WatchUi.View {
             dc.setColor(live ? accent : C_GRAY, Graphics.COLOR_TRANSPARENT);
             dc.drawText(S(left + 20), S(y + 25), Graphics.FONT_XTINY, r[0] as String, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
             dc.setColor(C_WHITE, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(S(left + 260), S(y + 25), numFont(34), r[1] as String, Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+            dc.drawText(S(left + 260), S(y + 25), txtFont(34), r[1] as String, Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
             y += 58;
         }
 
@@ -977,7 +978,7 @@ class ScoreView extends WatchUi.View {
         dc.setColor(C_US, Graphics.COLOR_TRANSPARENT);
         dc.drawText(S(cx - 22), S(322), numFont(52), t[0].toString(), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(C_CHROME, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(cx), S(322), numFont(36), "–", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(S(cx), S(322), txtFont(36), "–", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(C_THEM, Graphics.COLOR_TRANSPARENT);
         dc.drawText(S(cx + 22), S(322), numFont(52), t[1].toString(), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
         var n = g.results.size();
@@ -1061,7 +1062,7 @@ class ScoreView extends WatchUi.View {
                 dc.setColor(fade(C_US, fk), Graphics.COLOR_TRANSPARENT);
                 dc.drawText(S(x - 8), S(y), numFont(40), a[0].toString(), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
                 dc.setColor(fade(C_CHROME, fk), Graphics.COLOR_TRANSPARENT);
-                dc.drawText(S(x), S(y), numFont(28), "–", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+                dc.drawText(S(x), S(y), txtFont(28), "–", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
                 dc.setColor(fade(C_THEM, fk), Graphics.COLOR_TRANSPARENT);
                 dc.drawText(S(x + 8), S(y), numFont(40), a[1].toString(), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
             } else {
@@ -1162,7 +1163,7 @@ class ScoreView extends WatchUi.View {
             room = 300;
         }
         // Fitted only when the text, font or room changes.
-        var base = numFont(30);
+        var base = txtFont(30);
         var pf = _pillFit;
         if (pf == null || !(pf[0] as String).equals(text) || pf[1] != base || pf[2] != room) {
             var ft = fitText(dc, text, base, S(room - 32), 16);
@@ -1208,29 +1209,91 @@ class ScoreView extends WatchUi.View {
         return mm + ":" + ss.format("%02d");
     }
 
-    // Bold condensed vector font of the given pixel size (454 px design, scaled), cached.
-    // Falls back to a built-in font on devices without vector fonts.
+    // Font for digits only ("0".."9", ":"): bold condensed vector font of the given pixel size
+    // (454 px design, scaled), cached. Without vector fonts: the largest built-in font (number fonts too)
+    // that is not taller than the size. Number fonts have no letters: use txtFont for "AD", "–", words.
     hidden function numFont(size as Number) as Graphics.VectorFont or Graphics.FontDefinition {
-        var f = _fonts.get(size);
+        return font(size, true);
+    }
+
+    // Font for any text: like numFont, but the built-in fallback is a text font.
+    hidden function txtFont(size as Number) as Graphics.VectorFont or Graphics.FontDefinition {
+        return font(size, false);
+    }
+
+    // numFont for a score label: "AD" needs a text font.
+    hidden function labelFont(label as String, size as Number) as Graphics.VectorFont or Graphics.FontDefinition {
+        return label.toNumber() != null ? font(size, true) : font(size, false);
+    }
+
+    hidden function font(size as Number, digits as Boolean) as Graphics.VectorFont or Graphics.FontDefinition {
+        var key = digits ? size : -size;
+        var f = _fonts.get(key);
         if (f != null) {
             return f;
         }
+        var px = S(size);
         var font = null;
         if (Graphics has :getVectorFont) {
-            try {
-                font = Graphics.getVectorFont({ :face => ["RobotoCondensedBold", "RobotoRegular"], :size => S(size) });
-            } catch (e) {
-                font = null;
+            if (digits && size >= 80 && !hasBoldFace()) {
+                // Only the thin RobotoRegular (venu3/3s): a built-in number font is bolder for the big score.
+                var b = pickFont(px, true);
+                if (Graphics.getFontHeight(b) >= px * 0.8) {
+                    font = b;
+                }
+            }
+            if (font == null) {
+                try {
+                    font = Graphics.getVectorFont({ :face => ["RobotoCondensedBold", "RobotoRegular"], :size => px });
+                } catch (e) {
+                    font = null;
+                }
             }
         }
         if (font == null) {
-            font = size >= 80 ? Graphics.FONT_NUMBER_THAI_HOT : (size >= 50 ? Graphics.FONT_NUMBER_MEDIUM : (size >= 30 ? Graphics.FONT_SMALL : Graphics.FONT_XTINY));
+            font = pickFont(px, digits);
         }
         // Keep the cache small: the pop animation creates a few sizes.
-        if (_fonts.size() > 24) {
+        if (_fonts.size() > 32) {
             _fonts = {} as Dictionary<Number, Graphics.VectorFont or Graphics.FontDefinition>;
         }
-        _fonts.put(size, font);
+        _fonts.put(key, font);
         return font;
+    }
+
+    // The tallest built-in font with a height of at most px * 1.1 (number fonts only for digits).
+    hidden function pickFont(px as Number, digits as Boolean) as Graphics.FontDefinition {
+        var list = digits
+            ? [Graphics.FONT_NUMBER_THAI_HOT, Graphics.FONT_NUMBER_HOT, Graphics.FONT_NUMBER_MEDIUM, Graphics.FONT_NUMBER_MILD,
+                Graphics.FONT_LARGE, Graphics.FONT_MEDIUM, Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_XTINY]
+            : [Graphics.FONT_LARGE, Graphics.FONT_MEDIUM, Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_XTINY];
+        var cap = px * 1.1;
+        var best = Graphics.FONT_XTINY;
+        var bestH = 0;
+        for (var i = 0; i < list.size(); i++) {
+            var h = Graphics.getFontHeight(list[i]);
+            if (h <= cap && h > bestH) {
+                best = list[i];
+                bestH = h;
+            }
+        }
+        return best;
+    }
+
+    hidden var _bold as Number = -1;   // -1 unknown, 0 no, 1 yes
+
+    // True when the bold condensed face exists (not on venu3/3s, which have only RobotoRegular).
+    hidden function hasBoldFace() as Boolean {
+        if (_bold < 0) {
+            _bold = 0;
+            try {
+                if (Graphics.getVectorFont({ :face => "RobotoCondensedBold", :size => S(40) }) != null) {
+                    _bold = 1;
+                }
+            } catch (e) {
+                _bold = 0;
+            }
+        }
+        return _bold == 1;
     }
 }
