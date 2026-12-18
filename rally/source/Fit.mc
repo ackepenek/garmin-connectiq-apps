@@ -40,23 +40,41 @@ function fitVector(size as Number) as Graphics.VectorFont? {
     }
 }
 
+// Built-in text fonts, large to small: the steps when there is no vector font.
+const FIT_STEPS = [Graphics.FONT_LARGE, Graphics.FONT_MEDIUM, Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_XTINY];
+
 // [font, text]: the given font if the text fits in maxW, else a smaller condensed font
-// (down to minSize), else the text cut with "…".
+// (down to minSize), else (no vector font) a smaller built-in font, else the text cut with "…".
 function fitText(dc as Graphics.Dc, text as String, font as Graphics.FontType, maxW as Number, minSize as Number) as Array {
     if (dc.getTextWidthInPixels(text, font) <= maxW) {
         return [font, text];
     }
     var size = (Graphics.getFontHeight(font) * 0.8).toNumber();
     var best = font;
+    var vector = false;
     while (size > minSize) {
         size -= 2;
         var v = fitVector(size);
         if (v == null) {
             break;
         }
+        vector = true;
         best = v;
         if (dc.getTextWidthInPixels(text, v) <= maxW) {
             return [v, text];
+        }
+    }
+    if (!vector) {
+        // No vector font: step down the built-in fonts (e.g. TINY -> XTINY) before cutting.
+        var h = Graphics.getFontHeight(font);
+        for (var i = 0; i < FIT_STEPS.size(); i++) {
+            var f = FIT_STEPS[i];
+            if (Graphics.getFontHeight(f) < h) {
+                best = f;
+                if (dc.getTextWidthInPixels(text, f) <= maxW) {
+                    return [f, text];
+                }
+            }
         }
     }
     return cutText(dc, text, best, maxW);
