@@ -1,4 +1,5 @@
 import Toybox.Activity;
+import Toybox.Application;
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.Math;
@@ -16,6 +17,7 @@ const C_THEM = 0xE69F00;
 const C_SOFT = 0xC8CDD4;
 const C_GRAY = 0x8A919C;
 const C_CHROME = 0x5A606A;
+const C_HINT = 0x8E949C;   // hint words: brighter than C_CHROME, easy to read
 const C_LINE = 0x262A31;
 const C_TRACK = 0x30343B;
 const C_CARD = 0x111317;
@@ -31,12 +33,15 @@ const CARD_IN_MS = 850;  // the score card slides in after a scene
 const PAGES = 5;   // Score, Court, Momentum, Match, Stats
 const PAGE_BACK_MS = 10000;   // other pages go back to the Score page after this time
 const MP_PULSE_MS = 7778;     // match point pulse: 7 breaths at 0.9 Hz, then it rests (battery)
+const HELP_MS = 3000;         // each first-run help card stays this long
+const KEY_HELP = "helpSeen";  // Storage: true after the first-run help was shown once
 
-// Button angles on the fr965 bezel (0 = 3 o'clock, counter-clockwise).
+// Button angles on the bezel (0 = 3 o'clock, counter-clockwise). From the simulator.json button
+// positions of all supported watches: UP 178-182, DOWN 206-211, BACK 327-340, START 20-33.
 const ANG_UP = 180;
-const ANG_DOWN = 220;
-const ANG_BACK = 320;
-const ANG_START = 32;
+const ANG_DOWN = 210;
+const ANG_BACK = 330;
+const ANG_START = 28;
 
 class ScoreView extends WatchUi.View {
     hidden var _game as Game;
@@ -74,9 +79,9 @@ class ScoreView extends WatchUi.View {
     hidden var _headN as Number = -1;
     hidden var _head as String = "";
     hidden var _hist as String = "";
-    // Activity info of the current frame: read once per frame, not by every part.
+    // Activity info: read at most once per second (the values change once per second), not by every part.
     hidden var _frame as Number = 0;
-    hidden var _infoFrame as Number = -1;
+    hidden var _infoAt as Number = -1;
     hidden var _info as Activity.Info? = null;
     // When the running one-shot anim timer fires (valid while _animOn).
     hidden var _animDue as Number = 0;
@@ -110,10 +115,26 @@ class ScoreView extends WatchUi.View {
         }
         _hintUndo = rs(Rez.Strings.HintUndo);
         _hintMenu = rs(Rez.Strings.HintMenu);
+        // Same test as ScoreDelegate: no UP and DOWN buttons, so a tap scores.
+        try {
+            var ds = System.getDeviceSettings();
+            if (ds.isTouchScreen && (ds has :inputButtons)) {
+                _touchOnly = (ds.inputButtons & (System.BUTTON_INPUT_UP | System.BUTTON_INPUT_DOWN)) == 0;
+            }
+        } catch (e) {
+            dbg("input check failed");
+        }
     }
+
+    // Touch-only watch (Venu, vivoactive): no UP / DOWN arcs, a "TAP" cue in each half instead.
+    hidden var _touchOnly as Boolean = false;
 
     function onShow() as Void {
         dbg("ScoreView.onShow");
+        if (!_helpChecked) {
+            _helpChecked = true;
+            startHelp();
+        }
         prebuildSprites(_game.sport);
         try {
             if (_tick == null) {
@@ -150,13 +171,166 @@ class ScoreView extends WatchUi.View {
         if (!animBusy(now) && now - _game.popAt > 2000) {
             _game.flush();
         }
-        if (_ticks % 30 == 0) {
+        if (DEBUG && _ticks % 30 == 0) {
             dbg("alive tick " + _ticks);
         }
         if (_page != 0 && now - _pageAt > PAGE_BACK_MS) {
             _page = 0;
+            _static = false;
+        }
+        var mode = dispMode();
+        if (mode == DM_OFF) {
+            // Screen off: save only, draw nothing.
+            return;
+        }
+        if (mode == DM_LOW) {
+            // Low power: the score moves a little once a minute (AMOLED burn-in), else it stays.
+            if (System.getClockTime().min == _lpMin) {
+                return;
+            }
+        } else if (_static) {
+            // Nothing on this screen changes by itself (result after confetti, Match page).
+            return;
         }
         WatchUi.requestUpdate();
+    }
+
+    // AMOLED display modes (System.DisplayMode values; numbers, so older watches need no symbol).
+    hidden const DM_LOW = 1;
+    hidden const DM_OFF = 2;
+    // True when the last frame showed a screen that does not change by itself.
+    hidden var _static as Boolean = false;
+    // Minute of the last low power frame.
+    hidden var _lpMin as Number = -1;
+
+    // 0 = on, DM_LOW, DM_OFF. Watches without getDisplayMode are always on.
+    hidden function dispMode() as Number {
+        if (System has :getDisplayMode) {
+            try {
+                return System.getDisplayMode() as Number;
+            } catch (e) {
+                dbg("display mode failed");
+            }
+        }
+        return 0;
+    }
+
+    // Low power (always-on AMOLED): only the score in gray, no arcs, fills or animations.
+    // It moves by 2 px each minute, so the same pixels do not stay lit.
+    hidden function drawLowPower(dc as Graphics.Dc) as Void {
+        var mi = System.getClockTime().min;
+        _lpMin = mi;
+        var dx = (mi % 3 - 1) * 2;
+        var dy = ((mi / 3) % 3 - 1) * 2;
+        var m = _game.match;
+        var just = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
+        for (var i = 0; i < 2; i++) {
+            var side = i == 0 ? US : THEM;
+            var big = m.over != 0 ? (side == US ? m.sa : m.sb).toString() : m.pointLabel(side);
+            var small = m.usesGames() ? (side == US ? m.ga : m.gb) : (side == US ? m.sa : m.sb);
+            dc.setColor(C_GRAY, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(S(SX + dx), S(rowY(side) + dy), labelFont(big, 96), big, just);
+            if (m.over == 0) {
+                dc.setColor(C_CHROME, Graphics.COLOR_TRANSPARENT);
+                dc.drawText(S(SX + 128 + dx), S(rowY(side) + dy), numFont(44), small.toString(), just);
+            }
+        }
+    }
+
+    // ---- first-run help ----
+
+    hidden var _helpChecked as Boolean = false;
+    hidden var _help as String? = null;
+    hidden var _help2 as String? = null;
+    hidden var _helpUntil as Number = 0;
+    // [text, font 1, line 1, font 2 or null, line 2, card width]
+    hidden var _helpFit as Array? = null;
+
+    // The very first time a score page opens: how to score (3 s), then on button watches
+    // "Hold UP: more pages" (3 s). Once per install (Storage KEY_HELP).
+    hidden function startHelp() as Void {
+        if (!firstRunHelpOn()) {
+            return;
+        }
+        try {
+            if (Application.Storage.getValue(KEY_HELP) != null) {
+                return;
+            }
+            Application.Storage.setValue(KEY_HELP, true);
+        } catch (e) {
+            dbg("help storage failed");
+            return;
+        }
+        _help = rs(_touchOnly ? Rez.Strings.HelpTap : Rez.Strings.HelpKeys);
+        _help2 = _touchOnly ? null : rs(Rez.Strings.HoldMorePages);
+        _helpUntil = System.getTimer() + HELP_MS;
+    }
+
+    // The help text to show now, or null. Moves on to the second card when the first ends.
+    hidden function helpNow(now as Number) as String? {
+        if (_help != null && now >= _helpUntil) {
+            _help = _help2;
+            _help2 = null;
+            _helpUntil = now + HELP_MS;
+        }
+        return _help;
+    }
+
+    // The help card: one or two lines (split at the " · " nearest the middle) on a dark card.
+    hidden function drawHelp(dc as Graphics.Dc, cx as Number, y as Number, text as String) as Void {
+        var hf = _helpFit;
+        if (hf == null || !(hf[0] as String).equals(text)) {
+            var lines = splitHelp(text);
+            var room = S(300 - 28);
+            var a = fitText(dc, lines[0], Graphics.FONT_XTINY, room, 14);
+            var w = textW(dc, a[1] as String, a[0] as Graphics.FontType);
+            var b = [null, ""] as Array;
+            if (lines.size() > 1) {
+                b = fitText(dc, lines[1], Graphics.FONT_XTINY, room, 14);
+                var w2 = textW(dc, b[1] as String, b[0] as Graphics.FontType);
+                w = w2 > w ? w2 : w;
+            }
+            hf = [text, a[0], a[1], b[0], b[1], w + 28];
+            _helpFit = hf;
+        }
+        var fh = (Graphics.getFontHeight(Graphics.FONT_XTINY) / gK).toNumber();
+        var two = hf[3] != null;
+        var h = (two ? 2 * fh : fh) + 16;
+        var w = hf[5] as Number;
+        dc.setColor(C_CARD2, Graphics.COLOR_TRANSPARENT);
+        dc.fillRoundedRectangle(S(cx - w / 2), S(y - h / 2), S(w), S(h), S(18));
+        dc.setColor(C_WHITE, Graphics.COLOR_TRANSPARENT);
+        var just = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
+        if (two) {
+            dc.drawText(S(cx), S(y - fh / 2), hf[1] as Graphics.FontType, hf[2] as String, just);
+            dc.drawText(S(cx), S(y + fh / 2), hf[3] as Graphics.FontType, hf[4] as String, just);
+        } else {
+            dc.drawText(S(cx), S(y), hf[1] as Graphics.FontType, hf[2] as String, just);
+        }
+    }
+
+    hidden function splitHelp(text as String) as Array<String> {
+        var best = -1;
+        var bestD = 99999;
+        var off = 0;
+        var n = text.length();
+        while (off < n) {
+            var i = text.substring(off, n).find(" · ");
+            if (i == null) {
+                break;
+            }
+            var pos = off + i;
+            var d = (pos * 2 - n).abs();
+            if (d < bestD) {
+                bestD = d;
+                best = pos;
+            }
+            off = pos + 3;
+        }
+        if (best < 0) {
+            return [text];
+        }
+        return [text.substring(0, best) as String, text.substring(best + 3, n) as String];
     }
 
     function onAnim() as Void {
@@ -211,6 +385,15 @@ class ScoreView extends WatchUi.View {
         _frame += 1;
         dc.setColor(C_WHITE, C_BG);
         dc.clear();
+        var mode = dispMode();
+        if (mode != 0) {
+            // Low power: minimal score; off: nothing. No anim timers in both.
+            if (mode == DM_LOW) {
+                drawLowPower(dc);
+            }
+            _static = false;
+            return;
+        }
         if (dc has :setAntiAlias) {
             dc.setAntiAlias(true);
         }
@@ -231,7 +414,7 @@ class ScoreView extends WatchUi.View {
             if (_court == null) {
                 _court = new CourtPage(_game.sport);
             }
-            (_court as CourtPage).draw(dc, _game, now, _pageAt, numFont(40));
+            (_court as CourtPage).draw(dc, _game, now, _pageAt, txtFont(40));
         } else if (_page == 2) {
             drawMomentum(dc, _game, timeline(), now, _pageAt);
         } else if (_page == 3) {
@@ -240,6 +423,7 @@ class ScoreView extends WatchUi.View {
             drawStats(dc, accent, now);
         }
         drawDots(dc);
+        _static = _page == 3 || (_page == 0 && _game.match.over != 0 && !fx.active(now) && !fx.busy(now) && !fx.confetti(now));
         scheduleAnim(now);
     }
 
@@ -273,6 +457,9 @@ class ScoreView extends WatchUi.View {
             if (_game.overlayEv != 0 && now < _game.overlayUntil) {
                 ends.add(_game.overlayUntil - now);
             }
+            if (_help != null) {
+                ends.add(_helpUntil - now);
+            }
             if (ends.size() == 0) {
                 return;
             }
@@ -285,6 +472,10 @@ class ScoreView extends WatchUi.View {
                 // The 1 s tick will redraw before.
                 return;
             }
+        }
+        if (wait < FRAME_MS) {
+            // Very short timers are not safe on all watches.
+            wait = FRAME_MS;
         }
         // A running timer that fires later (e.g. 200 ms pulse) must not hold back a sooner frame.
         var due = now + wait;
@@ -309,6 +500,8 @@ class ScoreView extends WatchUi.View {
         var m = _game.match;
         var key = m.rev * 4 + m.over;
         if (key != _tlKey || m != _tlMatch) {
+            // Free the old timeline first: old and new together can be ~160 KB on a long match.
+            _tl = [] as Array<Array<Number> >;
             _tl = m.timeline();
             _tlKey = key;
             _tlMatch = m;
@@ -357,14 +550,19 @@ class ScoreView extends WatchUi.View {
         // Hint words first (copied from bitmaps, opaque), then the pulse ring and the arcs on top.
         drawHintTexts(dc);
         drawPulse(dc, now);
-        drawHints(dc, false);
+        drawHints(dc);
 
         // Header: sport, match number in this session, set.
         // From the 2nd match on, the match number takes the place of the sport name (the line is short here).
         if (_headMatch != m || _headRev != m.rev || _headN != _game.results.size()) {
             var head = _game.results.size() > 0 ? rs(Rez.Strings.MatchShort) + _game.matchNumber() : _upper[_game.sport];
             var setName = setsAreGames(_game.sport) ? Rez.Strings.GameUp : Rez.Strings.SetUp;
-            _head = head + " · " + rs(setName) + " " + m.setNumber();
+            var setPart = rs(setName) + " " + m.setNumber();
+            _head = head + " · " + setPart;
+            if (dc.getTextWidthInPixels(_head, headFont(dc)) > S(rowWidth(54, 44))) {
+                // Still too long in the header font: the set number matters more than the name.
+                _head = setPart;
+            }
             _hist = m.scoreText();
             _headMatch = m;
             _headRev = m.rev;
@@ -372,7 +570,7 @@ class ScoreView extends WatchUi.View {
         }
         var hist = _hist;
         dc.setColor(accent, Graphics.COLOR_TRANSPARENT);
-        fitDraw(dc, cx, 54, Graphics.FONT_XTINY, _head, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        fitDraw(dc, cx, 54, headFont(dc), _head, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
         // Second line: tiebreak rule, or finished sets, or the clock.
         if (m.isTiebreak()) {
@@ -385,16 +583,16 @@ class ScoreView extends WatchUi.View {
                 Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         }
 
-        // Toast, else the banner (match point, set point, deuce ...).
-        var pillOn = true;
-        if (_game.toastText != null && now < _game.toastUntil) {
+        // First-run help (drawn after the rows), else the toast, else the banner (match point, set point, deuce ...).
+        var help = helpNow(now);
+        if (help != null) {
+            // drawn below
+        } else if (_game.toastText != null && now < _game.toastUntil) {
             pill(dc, cx, 130, _game.toastText as String, _game.toastColor, false);
         } else {
             var bn = _game.banner();
             if (bn != null) {
                 pill(dc, cx, 130, bn[0] as String, bn[1] as Number, bn[2] as Boolean);
-            } else {
-                pillOn = false;
             }
         }
 
@@ -418,17 +616,18 @@ class ScoreView extends WatchUi.View {
                 // Burst: short rays out of the number.
                 for (var i = 0; i < 10; i++) {
                     var a = i * 0.628;
-                    var r0 = 50 + 40 * e;
-                    var r1 = r0 + 16 * (1.0 - lk);
-                    dc.drawLine(S(cx + r0 * 1.5 * Math.cos(a)), S(ly + r0 * Math.sin(a)),
-                        S(cx + r1 * 1.5 * Math.cos(a)), S(ly + r1 * Math.sin(a)));
+                    var r0 = 50 + 28 * e;
+                    var r1 = r0 + 12 * (1.0 - lk);
+                    dc.drawLine(S(cx + r0 * 1.25 * Math.cos(a)), S(ly + r0 * Math.sin(a)),
+                        S(cx + r1 * 1.25 * Math.cos(a)), S(ly + r1 * Math.sin(a)));
                 }
             } else {
-                dc.drawEllipse(S(cx), S(ly), S(60 + 70 * e), S(36 + 30 * e));
+                // Small enough to stay off the US / THEM label at the left.
+                dc.drawEllipse(S(cx), S(ly), S(60 + 24 * e), S(36 + 18 * e));
                 if (kind == 2 && lk > 0.25) {
                     // Second, later ring: a ripple.
                     var e2 = easeOut((lk - 0.25) / 0.75);
-                    dc.drawEllipse(S(cx), S(ly), S(50 + 60 * e2), S(30 + 26 * e2));
+                    dc.drawEllipse(S(cx), S(ly), S(52 + 28 * e2), S(30 + 18 * e2));
                 }
             }
             dc.setPenWidth(S(1));
@@ -447,19 +646,44 @@ class ScoreView extends WatchUi.View {
         }
         drawRow(dc, cx, rowY(US), US, sizeA, colA);
         drawRow(dc, cx, rowY(THEM), THEM, sizeB, colB);
+        drawCues(dc);
+        if (help != null) {
+            drawHelp(dc, cx, 130, help);
+        }
         drawFly(dc, cx, now);
 
-        // Divider, and the name of the small column above its upper number (hidden while a banner could touch it).
+        // Divider (centered), and the name of the small column under its lower number (no pill can cover it there).
         dc.setColor(C_LINE, Graphics.COLOR_TRANSPARENT);
-        dc.fillRoundedRectangle(S(cx - 150), S(260), S(236), S(3), S(1));
+        dc.fillRoundedRectangle(S(cx - 150), S(260), S(300), S(3), S(1));
         var colName = m.usesGames() || setsAreGames(_game.sport) ? Rez.Strings.GamesSmall : Rez.Strings.SetsSmall;
         dc.setColor(C_GRAY, Graphics.COLOR_TRANSPARENT);
-        if (!pillOn) {
-            dc.drawText(S(cx + 128), S(rowY(THEM) - 40), Graphics.FONT_XTINY, rs(colName), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-        }
+        dc.drawText(S(cx + 128), S(rowY(US) + 44), Graphics.FONT_XTINY, rs(colName), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
         // Heart rate and activity time.
         drawFooter(dc, cx, 404, m.isTiebreak() || hist.length() > 0);
+    }
+
+    hidden var _headFont as Graphics.FontType? = null;
+
+    // One header font for all sports on this watch: the font in which the longest header
+    // ("VOLLEYBALL · SET 5") fits, so the header does not change size from sport to sport.
+    hidden function headFont(dc as Graphics.Dc) as Graphics.FontType {
+        var f = _headFont;
+        if (f == null) {
+            var longest = "";
+            var lw = -1;
+            for (var i = 0; i < _upper.size(); i++) {
+                var t = _upper[i] + " · " + rs(setsAreGames(i) ? Rez.Strings.GameUp : Rez.Strings.SetUp) + " 5";
+                var w = dc.getTextWidthInPixels(t, Graphics.FONT_XTINY);
+                if (w > lw) {
+                    lw = w;
+                    longest = t;
+                }
+            }
+            f = fitText(dc, longest, Graphics.FONT_XTINY, S(rowWidth(54, 44)), 16)[0] as Graphics.FontType;
+            _headFont = f;
+        }
+        return f;
     }
 
     // One score row: label and serve at the left, big points, games (padel) or sets at the right.
@@ -473,6 +697,12 @@ class ScoreView extends WatchUi.View {
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         if (m.serve == side && m.over == 0) {
             var courtSide = m.serveSide();
+            // Match keeps "R" / "L" as codes; the screen shows the word of the language ("" = no side).
+            if (courtSide.equals("R")) {
+                courtSide = rs(Rez.Strings.SideR);
+            } else if (courtSide.equals("L")) {
+                courtSide = rs(Rez.Strings.SideL);
+            }
             if (_game.sport == SPORT_SQUASH) {
                 // Squash: the server picks the box, or the picked box is unknown. No right/left here
                 // (the court page says "server picks" or "switch").
@@ -486,23 +716,22 @@ class ScoreView extends WatchUi.View {
             }
         }
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(cx), S(y), numFont(size), m.pointLabel(side), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        var label = m.pointLabel(side);
+        dc.drawText(S(cx), S(y), labelFont(label, size), label, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         var small = m.usesGames() ? (side == US ? m.ga : m.gb) : (side == US ? m.sa : m.sb);
         dc.setColor(C_SOFT, Graphics.COLOR_TRANSPARENT);
         dc.drawText(S(cx + 128), S(y), numFont(50), small.toString(), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
-    // Arcs on the bezel next to the real buttons, with a short word: what each button does now.
-    // withText false: arcs only (the result screen says in words what START and BACK do).
-    hidden function drawHints(dc as Graphics.Dc, withText as Boolean) as Void {
-        var over = _game.match.over != 0;
-        var back = _game.match.canUndo() ? Rez.Strings.HintUndo : Rez.Strings.HintMenu;
-        if (!over) {
-            hint(dc, ANG_UP, C_THEM, withText ? "+1" : "", Graphics.RADIAL_TEXT_DIRECTION_CLOCKWISE);
-            hint(dc, ANG_DOWN, C_US, withText ? "+1" : "", Graphics.RADIAL_TEXT_DIRECTION_COUNTER_CLOCKWISE);
+    // Arcs on the bezel next to the real buttons (the words come from drawHintTexts).
+    // Touch-only watches have no UP / DOWN buttons: no arcs there.
+    hidden function drawHints(dc as Graphics.Dc) as Void {
+        if (_game.match.over == 0 && !_touchOnly) {
+            hint(dc, ANG_UP, C_THEM);
+            hint(dc, ANG_DOWN, C_US);
         }
-        hint(dc, ANG_BACK, C_CHROME, withText ? rs(back) : "", Graphics.RADIAL_TEXT_DIRECTION_COUNTER_CLOCKWISE);
-        hint(dc, ANG_START, C_CHROME, withText ? rs(Rez.Strings.HintMenu) : "", Graphics.RADIAL_TEXT_DIRECTION_CLOCKWISE);
+        hint(dc, ANG_BACK, C_CHROME);
+        hint(dc, ANG_START, C_CHROME);
     }
 
     // The hint words of drawHints. Radial text with a vector font is slow, and the score page
@@ -511,33 +740,36 @@ class ScoreView extends WatchUi.View {
         if (!(dc has :drawRadialText)) {
             return;
         }
-        var back = _game.match.canUndo() ? _hintUndo : _hintMenu;
-        if (_game.match.over == 0) {
+        if (_game.match.over == 0 && !_touchOnly) {
             hintText(dc, ANG_UP, C_THEM, "+1", Graphics.RADIAL_TEXT_DIRECTION_CLOCKWISE);
             hintText(dc, ANG_DOWN, C_US, "+1", Graphics.RADIAL_TEXT_DIRECTION_COUNTER_CLOCKWISE);
         }
-        hintText(dc, ANG_BACK, C_CHROME, back, Graphics.RADIAL_TEXT_DIRECTION_COUNTER_CLOCKWISE);
-        hintText(dc, ANG_START, C_CHROME, _hintMenu, Graphics.RADIAL_TEXT_DIRECTION_CLOCKWISE);
+        // Nothing to undo: BACK opens the menu, like START. One "MENU" word (at START) is enough.
+        if (_game.match.canUndo()) {
+            hintText(dc, ANG_BACK, C_HINT, _hintUndo, Graphics.RADIAL_TEXT_DIRECTION_COUNTER_CLOCKWISE);
+        }
+        hintText(dc, ANG_START, C_HINT, _hintMenu, Graphics.RADIAL_TEXT_DIRECTION_CLOCKWISE);
     }
 
     hidden var _hintUndo as String = "";
     hidden var _hintMenu as String = "";
-    hidden var _hintBmps as Dictionary<String, Array> = {} as Dictionary<String, Array>;
+    // By angle: [x, y, bitmap, text] (or [text] when no bitmap can be made). No key string per frame.
+    hidden var _hintBmps as Dictionary<Number, Array> = {} as Dictionary<Number, Array>;
 
     hidden function hintText(dc as Graphics.Dc, angle as Number, color as Number, text as String, dir as Graphics.RadialTextDirection) as Void {
-        var key = angle + text;
-        var e = _hintBmps.get(key);
-        if (e == null) {
+        var e = _hintBmps.get(angle);
+        if (e == null || !(e[e.size() - 1] as String).equals(text)) {
             e = makeHintBitmap(dc, angle, color, text, dir);
-            _hintBmps.put(key, e);
+            e.add(text);
+            _hintBmps.put(angle, e);
         }
-        if (e.size() == 3) {
+        if (e.size() == 4) {
             var b = (e[2] as Graphics.BufferedBitmapReference).get();
             if (b != null) {
                 dc.drawBitmap(e[0] as Number, e[1] as Number, b);   // real pixels
                 return;
             }
-            _hintBmps.remove(key);
+            _hintBmps.remove(angle);
         }
         // No bitmap: draw it directly, as before.
         var cx = SX;
@@ -578,7 +810,12 @@ class ScoreView extends WatchUi.View {
                 }
             }
             var ref = Graphics.createBufferedBitmap({ :width => x1 - x0 + 1, :height => y1 - y0 + 1 });
-            var bdc = ref.get().getDc();
+            // get() can be null (graphics pool full): a null call would end the app, so check it.
+            var bmp = ref.get();
+            if (!(bmp instanceof Graphics.BufferedBitmap)) {
+                return [];
+            }
+            var bdc = bmp.getDc();
             bdc.setColor(C_BG, C_BG);
             bdc.clear();
             if (bdc has :setAntiAlias) {
@@ -593,25 +830,46 @@ class ScoreView extends WatchUi.View {
         }
     }
 
-    hidden function hint(dc as Graphics.Dc, angle as Number, color as Number, text as String, dir as Graphics.RadialTextDirection) as Void {
+    hidden function hint(dc as Graphics.Dc, angle as Number, color as Number) as Void {
         var cx = SX;
-        var cy = SY;
-        var r = cx;
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
         if (dc has :drawArc) {
             dc.setPenWidth(S(8));
-            dc.drawArc(S(cx), S(cy), S(r - 5), Graphics.ARC_COUNTER_CLOCKWISE, angle - 11, angle + 11);
+            dc.drawArc(S(cx), S(SY), S(cx - 5), Graphics.ARC_COUNTER_CLOCKWISE, angle - 11, angle + 11);
             dc.setPenWidth(S(1));
         }
-        if (text.length() > 0 && dc has :drawRadialText) {
-            try {
-                var f = numFont(22);
-                if (f instanceof Graphics.VectorFont) {
-                    dc.drawRadialText(S(cx), S(cy), f, text, Graphics.TEXT_JUSTIFY_CENTER, angle, S(r - 26), dir);
-                }
-            } catch (e) {
-                dbg("radial text failed");
-            }
+    }
+
+    // [text, font, fitted text] of the row cue, fitted once.
+    hidden var _cueFit as Array? = null;
+
+    // A faint cue at the left of each score row: "TAP" on touch-only watches, or "+1" where
+    // the "+1" words cannot be drawn on the bezel (no vector font).
+    hidden function drawCues(dc as Graphics.Dc) as Void {
+        if (_game.match.over != 0) {
+            return;
+        }
+        var text;
+        if (_touchOnly) {
+            text = rs(Rez.Strings.TapUp);
+        } else if (!(dc has :drawRadialText) || !(numFont(22) instanceof Graphics.VectorFont)) {
+            text = "+1";
+        } else {
+            return;
+        }
+        var cf = _cueFit;
+        if (cf == null || !(cf[0] as String).equals(text)) {
+            // At most 70 px: it ends left of the US / THEM label and the serve dot.
+            var ft = fitText(dc, text, Graphics.FONT_XTINY, S(70), 14);
+            cf = [text, ft[0], ft[1]];
+            _cueFit = cf;
+        }
+        for (var i = 0; i < 2; i++) {
+            var side = i == 0 ? US : THEM;
+            var y = rowY(side);
+            var x = SX - rowWidth(y, 0) / 2 + 12;
+            dc.setColor(fade(side == US ? C_US : C_THEM, 0.4), Graphics.COLOR_TRANSPARENT);
+            dc.drawText(S(x), S(y), cf[1] as Graphics.FontType, cf[2] as String, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
         }
     }
 
@@ -659,11 +917,12 @@ class ScoreView extends WatchUi.View {
         dc.drawText(S(x), S(y), e[3] as Graphics.FontType, e[4] as String, justify);
     }
 
-    // Activity info, read once per frame.
+    // Activity info, read at most once per second.
     hidden function actInfo() as Activity.Info? {
-        if (_infoFrame != _frame) {
+        var now = System.getTimer();
+        if (_infoAt < 0 || now - _infoAt >= 1000) {
             _info = Activity.getActivityInfo();
-            _infoFrame = _frame;
+            _infoAt = now;
         }
         return _info;
     }
@@ -712,7 +971,7 @@ class ScoreView extends WatchUi.View {
         var color = fx.side == US ? C_US : C_THEM;
         var k = easeOut(seg(now - fx.at, 0, 300));
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        drawFitMoving(dc, 1, cx, toN(84 - 20 * (1.0 - k)), numFont(36), info[0] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER, 0);
+        drawFitMoving(dc, 1, cx, toN(84 - 20 * (1.0 - k)), txtFont(36), info[0] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER, 0);
         if (_game.match.over == 0 && _game.overlayEnds) {
             // Change ends must be seen at once, not only after the scene.
             pill(dc, cx, 132, rs(Rez.Strings.ChangeEnds), C_WHITE, true);
@@ -721,7 +980,7 @@ class ScoreView extends WatchUi.View {
         dc.setColor(C_US, Graphics.COLOR_TRANSPARENT);
         dc.drawText(S(cx - 18), S(y), numFont(48), (info[1] as Number).toString(), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(C_CHROME, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(cx), S(y), numFont(34), "–", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(S(cx), S(y), txtFont(34), "–", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(C_THEM, Graphics.COLOR_TRANSPARENT);
         dc.drawText(S(cx + 18), S(y), numFont(48), (info[2] as Number).toString(), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
     }
@@ -829,12 +1088,12 @@ class ScoreView extends WatchUi.View {
         // Inside the circle and away from the button arcs.
         dc.drawRoundedRectangle(S(cx - 165), S(122 + dy), S(330), S(228), S(36));
         dc.setPenWidth(S(1));
-        drawFitMoving(dc, 2, cx, 160 + dy, numFont(40), info[0] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER, 300);
+        drawFitMoving(dc, 2, cx, 160 + dy, txtFont(40), info[0] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER, 300);
 
         dc.setColor(fade(C_US, fk), Graphics.COLOR_TRANSPARENT);
         dc.drawText(S(cx - 26), S(238 + dy), numFont(96), (info[1] as Number).toString(), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(fade(C_CHROME, fk), Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(cx), S(238 + dy), numFont(60), "–", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(S(cx), S(238 + dy), txtFont(60), "–", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(fade(C_THEM, fk), Graphics.COLOR_TRANSPARENT);
         dc.drawText(S(cx + 26), S(238 + dy), numFont(96), (info[2] as Number).toString(), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
 
@@ -860,10 +1119,13 @@ class ScoreView extends WatchUi.View {
         if (g.fx.confetti(now)) {
             g.fx.drawConfetti(dc, now);
         }
-        drawHints(dc, false);
+        drawHints(dc);
 
         if (_resMatch != m || _resRev != m.rev || _resN != g.results.size()) {
             _resHead = _upper[g.sport] + " · " + rs(Rez.Strings.MatchShort) + g.matchNumber();
+            if (dc.getTextWidthInPixels(_resHead, headFont(dc)) > S(rowWidth(52, 44))) {
+                _resHead = rs(Rez.Strings.MatchShort) + g.matchNumber();
+            }
             var text = "";
             for (var i = 0; i < m.sets.size(); i++) {
                 var s = m.sets[i];
@@ -876,13 +1138,13 @@ class ScoreView extends WatchUi.View {
             _resN = g.results.size();
         }
         dc.setColor(accent, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(cx), S(52), Graphics.FONT_XTINY, _resHead, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        fitDraw(dc, cx, 52, headFont(dc), _resHead, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(won ? C_US : C_THEM, Graphics.COLOR_TRANSPARENT);
-        fitDraw(dc, cx, 104, numFont(50), rs(won ? Rez.Strings.YouWon : Rez.Strings.YouLost),
+        fitDraw(dc, cx, 104, txtFont(50), rs(won ? Rez.Strings.YouWon : Rez.Strings.YouLost),
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
         dc.setColor(C_WHITE, Graphics.COLOR_TRANSPARENT);
-        fitDraw(dc, cx, 168, numFont(m.sets.size() > 3 ? 40 : 52), _resSets, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        fitDraw(dc, cx, 168, txtFont(m.sets.size() > 3 ? 40 : 52), _resSets, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
         drawBars(dc, cx, 246);
 
@@ -893,7 +1155,7 @@ class ScoreView extends WatchUi.View {
         dc.setColor(C_US, Graphics.COLOR_TRANSPARENT);
         dc.drawText(S(cx - 22), S(314), numFont(52), t[0].toString(), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(C_CHROME, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(cx), S(314), numFont(36), "–", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(S(cx), S(314), txtFont(36), "–", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(C_THEM, Graphics.COLOR_TRANSPARENT);
         dc.drawText(S(cx + 22), S(314), numFont(52), t[1].toString(), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
 
@@ -930,7 +1192,7 @@ class ScoreView extends WatchUi.View {
         var m = g.match;
         var cx = SX;
         dc.setColor(accent, Graphics.COLOR_TRANSPARENT);
-        fitDraw(dc, cx, 64, Graphics.FONT_XTINY, rs(Rez.Strings.MatchUp) + " " + g.matchNumber() + " · " + _upper[g.sport],
+        fitDraw(dc, cx, 64, headFont(dc), rs(Rez.Strings.MatchUp) + " " + g.matchNumber() + " · " + _upper[g.sport],
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
         var setName = rs(setsAreGames(g.sport) ? Rez.Strings.GameWord : Rez.Strings.Set);
@@ -945,7 +1207,13 @@ class ScoreView extends WatchUi.View {
         if (rows.size() > 3) {
             rows = rows.slice(rows.size() - 3, null);
         }
-        var y = 92;
+        // Center the whole block (rows, session tally, last match) between the header and the dots.
+        var n = g.results.size();
+        var top = 255 - (rows.size() * 58 + (n > 0 ? 112 : 68)) / 2;
+        if (top < 92) {
+            top = 92;
+        }
+        var y = top;
         var left = cx - 140;
         for (var i = 0; i < rows.size(); i++) {
             var r = rows[i];
@@ -955,26 +1223,26 @@ class ScoreView extends WatchUi.View {
             dc.setColor(live ? accent : C_GRAY, Graphics.COLOR_TRANSPARENT);
             dc.drawText(S(left + 20), S(y + 25), Graphics.FONT_XTINY, r[0] as String, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
             dc.setColor(C_WHITE, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(S(left + 260), S(y + 25), numFont(34), r[1] as String, Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+            dc.drawText(S(left + 260), S(y + 25), txtFont(34), r[1] as String, Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
             y += 58;
         }
 
         // Session: matches won and lost, and the last results.
+        var end = y - 8;
         var t = g.tally();
         dc.setColor(C_GRAY, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(cx), S(284), Graphics.FONT_XTINY, rs(Rez.Strings.MatchesToday), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(S(cx), S(end + 26), Graphics.FONT_XTINY, rs(Rez.Strings.MatchesToday), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(C_US, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(cx - 22), S(322), numFont(52), t[0].toString(), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(S(cx - 22), S(end + 64), numFont(52), t[0].toString(), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(C_CHROME, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(cx), S(322), numFont(36), "–", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(S(cx), S(end + 64), txtFont(36), "–", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(C_THEM, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(cx + 22), S(322), numFont(52), t[1].toString(), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
-        var n = g.results.size();
+        dc.drawText(S(cx + 22), S(end + 64), numFont(52), t[1].toString(), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
         if (n > 0) {
             var r = g.results[n - 1];
             var res = r[0] as Number;
             dc.setColor(res == 1 ? C_US : (res == 2 ? C_THEM : C_GRAY), Graphics.COLOR_TRANSPARENT);
-            fitDraw(dc, cx, 366, Graphics.FONT_XTINY, rs(Rez.Strings.LastMatch) + " " + (r[1] as String),
+            fitDraw(dc, cx, end + 108, Graphics.FONT_XTINY, rs(Rez.Strings.LastMatch) + " " + (r[1] as String),
                 Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         }
     }
@@ -1023,19 +1291,27 @@ class ScoreView extends WatchUi.View {
             _avgN = g.pointTimes.size();
         }
         var avg = _avg;
-        var last = m.usesGames()
-            ? [_breaks, rs(Rez.Strings.Breaks)]
-            : [[m.wa, m.wb], rs(Rez.Strings.Points)];
-        var pair = last[0] as Array<Number>;
-        // [value, label, color]; a pair value is drawn as us – them in the side colors.
-        var cells = [
-            [hrN > 0 ? hrN.toString() : "--", rs(Rez.Strings.HeartRate), C_HEART],
-            [kcal, rs(Rez.Strings.Kcal), C_WHITE],
-            [duration(matchMs), rs(Rez.Strings.MatchTime), C_WHITE],
-            [avg >= 0 ? avg + "s" : "--", rs(Rez.Strings.PerPoint), C_WHITE],
-            [runs, rs(Rez.Strings.LongestRun), 0],
-            [pair, last[1] as String, 0]
-        ];
+        // The values change at most once per second: no new cells (and strings) on every frame.
+        var cells = _cells;
+        if (cells == null || now - _cellsAt >= 1000 || _cellsGen != _tlGen || _cellsPage != _pageAt) {
+            var last = m.usesGames()
+                ? [_breaks, rs(Rez.Strings.Breaks)]
+                : [[m.wa, m.wb], rs(Rez.Strings.Points)];
+            var pair = last[0] as Array<Number>;
+            // [value, label, color, digits only]; a pair value is drawn as us – them in the side colors.
+            cells = [
+                [hrN > 0 ? hrN.toString() : "--", rs(Rez.Strings.HeartRate), C_HEART, hrN > 0],
+                [kcal, rs(Rez.Strings.Kcal), C_WHITE, !kcal.equals("--")],
+                [duration(matchMs), rs(Rez.Strings.MatchTime), C_WHITE, true],
+                [avg >= 0 ? avg + "s" : "--", rs(Rez.Strings.PerPoint), C_WHITE, false],
+                [runs, rs(Rez.Strings.LongestRun), 0, true],
+                [pair, last[1] as String, 0, true]
+            ];
+            _cells = cells;
+            _cellsAt = now;
+            _cellsGen = _tlGen;
+            _cellsPage = _pageAt;
+        }
         for (var i = 0; i < 6; i++) {
             var k = on ? easeOut(seg(since, 80 * i, 80 * i + 450)) : 1.0;
             if (k <= 0.0) {
@@ -1050,12 +1326,12 @@ class ScoreView extends WatchUi.View {
                 dc.setColor(fade(C_US, fk), Graphics.COLOR_TRANSPARENT);
                 dc.drawText(S(x - 8), S(y), numFont(40), a[0].toString(), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
                 dc.setColor(fade(C_CHROME, fk), Graphics.COLOR_TRANSPARENT);
-                dc.drawText(S(x), S(y), numFont(28), "–", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+                dc.drawText(S(x), S(y), txtFont(28), "–", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
                 dc.setColor(fade(C_THEM, fk), Graphics.COLOR_TRANSPARENT);
                 dc.drawText(S(x + 8), S(y), numFont(40), a[1].toString(), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
             } else {
                 dc.setColor(fade(cells[i][2] as Number, fk), Graphics.COLOR_TRANSPARENT);
-                dc.drawText(S(x), S(y), numFont(40), v as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+                dc.drawText(S(x), S(y), (cells[i][3] as Boolean) ? numFont(40) : txtFont(40), v as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
             }
             dc.setColor(fade(C_GRAY, fk), Graphics.COLOR_TRANSPARENT);
             if (i == 0) {
@@ -1065,7 +1341,10 @@ class ScoreView extends WatchUi.View {
                     var ph = (now % (60000 / hrN)).toFloat() / (60000 / hrN);
                     beat = ph < 0.25 ? Math.sin(ph / 0.25 * PI_F).toFloat() : 0.0;
                 }
-                var hx = x - textW(dc, cells[i][1] as String, Graphics.FONT_XTINY) / 2 - 14;
+                if (_hrLabelW < 0) {
+                    _hrLabelW = textW(dc, cells[i][1] as String, Graphics.FONT_XTINY);
+                }
+                var hx = x - _hrLabelW / 2 - 14;
                 var r = 4 + toN(2 * beat);
                 dc.setColor(fade(C_HEART, fk), Graphics.COLOR_TRANSPARENT);
                 dc.fillCircle(S(hx - r + 1), S(y + 32), S(r));
@@ -1081,6 +1360,12 @@ class ScoreView extends WatchUi.View {
         dc.fillRectangle(S(cx - 150), S(274), S(300), S(1));
         dc.fillRectangle(S(cx), S(96), S(1), S(266));
     }
+
+    hidden var _cells as Array<Array>? = null;
+    hidden var _cellsAt as Number = 0;
+    hidden var _cellsGen as Number = -1;
+    hidden var _cellsPage as Number = -1;
+    hidden var _hrLabelW as Number = -1;
 
     // m:ss, or h:mm:ss after an hour.
     hidden function duration(ms as Number) as String {
@@ -1112,6 +1397,10 @@ class ScoreView extends WatchUi.View {
         }
     }
 
+    // Footer heart points, made again only when the heart moves (footer y is always 404).
+    hidden var _heartX as Number = -1;
+    hidden var _heartPts as Array<[Numeric, Numeric]>? = null;
+
     // Heart rate, and the activity time when the second header line does not show it.
     hidden function drawFooter(dc as Graphics.Dc, cx as Number, y as Number, withClock as Boolean) as Void {
         var info = actInfo();
@@ -1137,7 +1426,11 @@ class ScoreView extends WatchUi.View {
         dc.setColor(C_HEART, Graphics.COLOR_TRANSPARENT);
         dc.fillCircle(S(hx - r + 1), S(y - 3), S(r));
         dc.fillCircle(S(hx + r - 1), S(y - 3), S(r));
-        dc.fillPolygon(SP([[hx - 2 * r + 1, y - 1], [hx + 2 * r - 1, y - 1], [hx, y + 2 * r]]));
+        if (_heartX != hx) {
+            _heartPts = SP([[hx - 2 * r + 1, y - 1], [hx + 2 * r - 1, y - 1], [hx, y + 2 * r]]);
+            _heartX = hx;
+        }
+        dc.fillPolygon(_heartPts as Array<[Numeric, Numeric]>);
         dc.setColor(C_SOFT, Graphics.COLOR_TRANSPARENT);
         dc.drawText(S(hx + 17), S(y), Graphics.FONT_TINY, text, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
     }
@@ -1151,7 +1444,7 @@ class ScoreView extends WatchUi.View {
             room = 300;
         }
         // Fitted only when the text, font or room changes.
-        var base = numFont(30);
+        var base = txtFont(30);
         var pf = _pillFit;
         if (pf == null || !(pf[0] as String).equals(text) || pf[1] != base || pf[2] != room) {
             var ft = fitText(dc, text, base, S(room - 32), 16);
@@ -1197,29 +1490,107 @@ class ScoreView extends WatchUi.View {
         return mm + ":" + ss.format("%02d");
     }
 
-    // Bold condensed vector font of the given pixel size (454 px design, scaled), cached.
-    // Falls back to a built-in font on devices without vector fonts.
+    // Font for digits only ("0".."9", ":"): bold condensed vector font of the given pixel size
+    // (454 px design, scaled), cached. Without vector fonts: the largest built-in font (number fonts too)
+    // that is not taller than the size. Number fonts have no letters: use txtFont for "AD", "–", words.
     hidden function numFont(size as Number) as Graphics.VectorFont or Graphics.FontDefinition {
-        var f = _fonts.get(size);
+        return font(size, true);
+    }
+
+    // Font for any text: like numFont, but the built-in fallback is a text font.
+    hidden function txtFont(size as Number) as Graphics.VectorFont or Graphics.FontDefinition {
+        return font(size, false);
+    }
+
+    // numFont for a score label: "AD" needs a text font.
+    hidden function labelFont(label as String, size as Number) as Graphics.VectorFont or Graphics.FontDefinition {
+        return label.toNumber() != null ? font(size, true) : font(size, false);
+    }
+
+    hidden function font(size as Number, digits as Boolean) as Graphics.VectorFont or Graphics.FontDefinition {
+        var key = digits ? size : -size;
+        var f = _fonts.get(key);
         if (f != null) {
             return f;
         }
+        var px = S(size);
         var font = null;
         if (Graphics has :getVectorFont) {
-            try {
-                font = Graphics.getVectorFont({ :face => ["RobotoCondensedBold", "RobotoRegular"], :size => S(size) });
-            } catch (e) {
-                font = null;
+            if (digits && size >= 80 && !hasBoldFace()) {
+                // Only the thin RobotoRegular (venu3/3s): a built-in number font is bolder for the big score.
+                var b = pickFont(px, true);
+                if (Graphics.getFontHeight(b) >= px * 0.8) {
+                    font = b;
+                }
+            }
+            if (font == null) {
+                try {
+                    font = Graphics.getVectorFont({ :face => ["RobotoCondensedBold", "RobotoRegular"], :size => px });
+                } catch (e) {
+                    font = null;
+                }
             }
         }
         if (font == null) {
-            font = size >= 80 ? Graphics.FONT_NUMBER_THAI_HOT : (size >= 50 ? Graphics.FONT_NUMBER_MEDIUM : (size >= 30 ? Graphics.FONT_SMALL : Graphics.FONT_XTINY));
+            font = pickFont(px, digits);
         }
         // Keep the cache small: the pop animation creates a few sizes.
-        if (_fonts.size() > 24) {
+        if (_fonts.size() > 32) {
             _fonts = {} as Dictionary<Number, Graphics.VectorFont or Graphics.FontDefinition>;
         }
-        _fonts.put(size, font);
+        _fonts.put(key, font);
         return font;
     }
+
+    // The tallest built-in font with a height of at most px * 1.1 (number fonts only for digits).
+    hidden function pickFont(px as Number, digits as Boolean) as Graphics.FontDefinition {
+        var list = digits
+            ? [Graphics.FONT_NUMBER_THAI_HOT, Graphics.FONT_NUMBER_HOT, Graphics.FONT_NUMBER_MEDIUM, Graphics.FONT_NUMBER_MILD,
+                Graphics.FONT_LARGE, Graphics.FONT_MEDIUM, Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_XTINY]
+            : [Graphics.FONT_LARGE, Graphics.FONT_MEDIUM, Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_XTINY];
+        var cap = px * 1.1;
+        var best = Graphics.FONT_XTINY;
+        var bestH = 0;
+        for (var i = 0; i < list.size(); i++) {
+            var h = Graphics.getFontHeight(list[i]);
+            if (h <= cap && h > bestH) {
+                best = list[i];
+                bestH = h;
+            }
+        }
+        return best;
+    }
+
+    hidden var _bold as Number = -1;   // -1 unknown, 0 no, 1 yes
+
+    // True when the bold condensed face exists (not on venu3/3s, which have only RobotoRegular).
+    hidden function hasBoldFace() as Boolean {
+        if (_bold < 0) {
+            _bold = 0;
+            try {
+                if (Graphics.getVectorFont({ :face => "RobotoCondensedBold", :size => S(40) }) != null) {
+                    _bold = 1;
+                }
+            } catch (e) {
+                _bold = 0;
+            }
+        }
+        return _bold == 1;
+    }
+}
+
+// First-run help: never in the store picture and animation builds.
+(:normal)
+function firstRunHelpOn() as Boolean {
+    return true;
+}
+
+(:screens)
+function firstRunHelpOn() as Boolean {
+    return false;
+}
+
+(:anims)
+function firstRunHelpOn() as Boolean {
+    return false;
 }
