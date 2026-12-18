@@ -460,7 +460,7 @@ function drawFeather(dc as Graphics.Dc, x as Numeric, y as Numeric, s as Float, 
 
 // Racket of a sport (padel, badminton, tennis, squash); (x, y) is the head center, the handle points along ang + 90°.
 // Volleyball has no racket: nothing is drawn.
-// From s = 0.6 the racket is a cached picture, turned and scaled: made in the brightest form
+// From s = 0.3 the racket is a cached picture, turned and scaled: made in the brightest form
 // of the color, then darkened with a tint to the given color.
 function drawRacket(dc as Graphics.Dc, sport as Number, x as Numeric, y as Numeric, s as Float, ang as Float, color as Number) as Void {
     drawRacketFaded(dc, sport, x, y, s, ang, color, 0.0);
@@ -474,7 +474,7 @@ function drawRacketFaded(dc as Graphics.Dc, sport as Number, x as Numeric, y as 
     if (kind < 0) {
         return;
     }
-    if (s >= 0.6) {
+    if (s >= 0.3) {
         var r = (color >> 16) & 0xFF;
         var g = (color >> 8) & 0xFF;
         var b = color & 0xFF;

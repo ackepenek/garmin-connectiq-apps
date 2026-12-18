@@ -33,6 +33,7 @@ class CourtPage {
     hidden const SQ_BOX_H = 45;
     hidden const SQ_RED = 0xD0342C;
     hidden const SQ_WALL = 0xE8E2D4;
+    hidden const SQ_RIM = 0xB08A5A;     // light wood edge of the dark squash floor
 
     function initialize(sport as Number) {
         _sport = sport;
@@ -59,9 +60,9 @@ class CourtPage {
         if (_sport == SPORT_BADMINTON) {
             return 0x1D5A3E;
         } else if (_sport == SPORT_TENNIS) {
-            return 0xA8502E;    // clay
+            return 0x5A2A1A;    // dark clay: white lines and the side colors stand out
         } else if (_sport == SPORT_SQUASH) {
-            return 0xC8A06A;    // maple
+            return 0x3A2C1C;    // dark maple: red lines stand out; a light rim marks the edge
         } else if (_sport == SPORT_VOLLEY) {
             return 0x6E5630;
         }
@@ -385,6 +386,9 @@ class CourtPage {
         var cs = m.serveSide();
         var picks = cs.equals("P");         // squash: the server picks the box; we draw the right one
         var right = !cs.equals("L");
+        // Padel and tennis: "" at a deciding point (golden, star, no-ad), the receivers pick the side.
+        // Then no side is drawn: the target spans both service boxes and the server stands in the middle.
+        var open = live && cs.length() == 0 && (_sport == SPORT_PADEL || _sport == SPORT_TENNIS);
         // Screen x side of the server: our right is the screen right, their right is the screen left.
         // Squash: both sides face the front wall at the top, so the right box is always the screen right.
         var sgn = (right ? 1 : -1) * (srvBottom || squash ? 1 : -1);
@@ -451,6 +455,14 @@ class CourtPage {
             by0 = srvBottom ? TOP : NET;
             by1 = srvBottom ? NET : BOT;
         }
+        if (open) {
+            var in0 = _sport == SPORT_TENNIS ? x0 + ALLEY : x0;
+            var in1 = _sport == SPORT_TENNIS ? x1 - ALLEY : x1;
+            bx0 = in0;
+            bx1 = in1;
+            ox0 = in0;
+            ox1 = in1;
+        }
         var lx = (bx0 + bx1) / 2;
         var ly = (by0 + by1) / 2;
         // Where the serve path ends before it goes on to the receiver. Squash: a point on the front wall,
@@ -486,6 +498,11 @@ class CourtPage {
             rcvY = NET + toward * 90;
         }
 
+        if (open) {
+            srvX = SX;
+            rcvX = SX;
+        }
+
         // Serve loop phase, camera zoom toward the target box, glow of the box when the ball lands.
         var p = -1.0;
         var glow = 0.0;
@@ -504,6 +521,12 @@ class CourtPage {
         // Floor: the server's half a little brighter (squash: one shared court, no halves).
         dc.setColor(fade(floor, 0.3 + 0.7 * gIn), Graphics.COLOR_TRANSPARENT);
         rect(dc, x0, TOP, x1, BOT, true);
+        if (squash) {
+            dc.setColor(fade(SQ_RIM, 0.3 + 0.7 * gIn), Graphics.COLOR_TRANSPARENT);
+            dc.setPenWidth(S(2));
+            rect(dc, x0 + 1, TOP + 1, x1 - 1, BOT - 1, false);
+            dc.setPenWidth(S(1));
+        }
         if (live && !squash) {
             dc.setColor(fade(mix(floor, C_WHITE, 0.07), 0.3 + 0.7 * gIn), Graphics.COLOR_TRANSPARENT);
             rect(dc, x0, srvBottom ? NET : TOP, x1, srvBottom ? BOT : NET, true);
@@ -588,8 +611,9 @@ class CourtPage {
             }
             // "S" badge: inner side and a bit back (volleyball: outer side, the court end is near the text;
             // tennis: inner side only, the server is already behind the base line).
-            var bdx = _sport == SPORT_VOLLEY ? sgn * 30 : -sgn * 24;
-            var bdy = _sport == SPORT_VOLLEY || _sport == SPORT_TENNIS ? 0 : -toward * 8;
+            // Far enough that the tossed ball does not touch it.
+            var bdx = _sport == SPORT_VOLLEY ? sgn * 30 : -sgn * 30;
+            var bdy = _sport == SPORT_VOLLEY || _sport == SPORT_TENNIS ? 0 : -toward * 12;
             badge(dc, srvX + bdx, srvY + bdy, sc, on ? (seg(since, 900, 1300) <= 0.0 ? 0.0 : easeBack(seg(since, 900, 1300))) : 1.0, breath.toFloat());
         }
         _z = 1.0;
@@ -607,31 +631,44 @@ class CourtPage {
         dc.setColor(fade(sportColor(_sport), fk), Graphics.COLOR_TRANSPARENT);
         dc.drawText(S(SX), S(50), Graphics.FONT_XTINY, str(Rez.Strings.CourtUp), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         var text = str(Rez.Strings.MatchOver);
+        // Shorter text without "Serve:" for when the full text does not fit (small round screens).
+        var shortText = text;
         var tc = C_SOFT;
         if (live) {
             tc = sc;
-            text = str(Rez.Strings.ServeNext) + " " + str(server == US ? Rez.Strings.Us : Rez.Strings.Them);
+            shortText = str(server == US ? Rez.Strings.Us : Rez.Strings.Them);
+            var tail = "";
             if (picks) {
                 // Squash: first serve of a hand, the server chooses the box.
-                text = str(Rez.Strings.ServerPicks);
+                tail = str(Rez.Strings.PickBox);
                 tc = C_GOLD;
             } else if (squash && cs.length() > 0) {
                 // Squash: the engine does not know which box the server picked, so say "switch", not right/left.
-                text += " · " + str(Rez.Strings.SwitchBox);
+                tail = str(Rez.Strings.SwitchBox);
             } else if (cs.length() > 0) {
-                text += " · " + str(right ? Rez.Strings.SideRight : Rez.Strings.SideLeft);
+                tail = str(right ? Rez.Strings.SideRight : Rez.Strings.SideLeft);
             }
+            if (tail.length() > 0) {
+                shortText += " · " + tail;
+            }
+            text = str(Rez.Strings.ServeNext) + " " + shortText;
             if (m.usesGames() && m.isDecidingPoint()) {
                 // Golden point: the receivers choose the side.
                 text = str(Rez.Strings.ReceiverPicks);
+                shortText = text;
                 tc = C_GOLD;
             }
         }
         dc.setColor(fade(tc, fk), Graphics.COLOR_TRANSPARENT);
         var sf = _serveFit;
         if (sf == null || !(sf[0] as String).equals(text)) {
+            // Made once per text: the full text if it fits (smaller font allowed), else the short text, else cut.
             var w = rowWidth(408, 44);
-            var ft = fitText(dc, text, Graphics.FONT_XTINY, S(w < 250 ? w : 250), 16);
+            var maxW = S(w < 250 ? w : 250);
+            var ft = fitText(dc, text, Graphics.FONT_XTINY, maxW, 14);
+            if (!(ft[1] as String).equals(text) && !shortText.equals(text)) {
+                ft = fitText(dc, shortText, Graphics.FONT_XTINY, maxW, 14);
+            }
             sf = [text, ft[0], ft[1]];
             _serveFit = sf;
         }
@@ -655,10 +692,11 @@ function drawMomentum(dc as Graphics.Dc, g as Game, tl as Array<Array<Number> >,
     var right = 384;
     var mid = 206;
     var amp = 74;
-    dc.setColor(C_US, Graphics.COLOR_TRANSPARENT);
-    dc.drawText(S(left), S(mid - amp - 14), Graphics.FONT_XTINY, str(Rez.Strings.Us), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+    // THEM at the top and US at the bottom, like on the match screen.
     dc.setColor(C_THEM, Graphics.COLOR_TRANSPARENT);
-    dc.drawText(S(left), S(mid + amp + 14), Graphics.FONT_XTINY, str(Rez.Strings.Them), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+    dc.drawText(S(left), S(mid - amp - 14), Graphics.FONT_XTINY, str(Rez.Strings.Them), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+    dc.setColor(C_US, Graphics.COLOR_TRANSPARENT);
+    dc.drawText(S(left), S(mid + amp + 14), Graphics.FONT_XTINY, str(Rez.Strings.Us), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
     dc.setColor(C_TRACK, Graphics.COLOR_TRANSPARENT);
     dc.setPenWidth(S(2));
     dc.drawLine(S(left), S(mid), S(right), S(mid));
@@ -761,17 +799,21 @@ function momentumPix(tl as Array<Array<Number> >, games as Boolean, left as Numb
     var cnt = leads.size();
     var out = [] as Array<Array<Number> >;
     var step = (right - left).toFloat() / cnt;
-    var py = mid - lead * amp / peak;
+    // A lead for US goes down (US is at the bottom), a lead for THEM goes up.
+    var py = mid + lead * amp / peak;
     var px = left.toFloat();
     for (var i = 0; i < cnt; i++) {
         var x = left + step * (i + 1);
-        var y = mid - leads[i] * amp / peak;
+        var y = mid + leads[i] * amp / peak;
         var ev = tl[from + i][1];
         var col = leads[i] > 0 ? C_US : (leads[i] < 0 ? C_THEM : C_CHROME);
         var top = y < mid ? y : mid;
         var hh = (y - mid).abs();
         var mk = (games && ev >= EV_GAME) || ev >= EV_SET ? (ev >= EV_SET ? 2 : 1) : 0;
-        out.add([S(px + 1), S(top), S(toN(x - px + 0.5) > 1 ? toN(x - px + 0.5) : 1), S(hh > 0 ? hh : 1),
+        // Column edges are scaled one by one, so the columns touch on 390 and 416 px screens (no stripes).
+        var c0 = S(px);
+        var cw = S(x) - c0;
+        out.add([c0, S(top), cw > 1 ? cw : 1, S(hh > 0 ? hh : 1),
             S(px), S(py), S(x), S(y), mix(col, C_BG, 0.72), mk, leads[i]]);
         px = x;
         py = y;
