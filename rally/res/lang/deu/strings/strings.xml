@@ -106,7 +106,7 @@
     <string id="Resume">Fortsetzen</string>
     <string id="BackToResult">Zum Ergebnis</string>
     <string id="FixScore">Stand ändern</string>
-    <string id="ChangeServer">Aufschlag wechseln</string>
+    <string id="ChangeServer">Aufschlag</string>
     <string id="Serving">jetzt:</string>
     <string id="MatchesShort">Matches</string>
     <string id="Save">Speichern</string>
@@ -130,20 +130,20 @@
     <string id="FitMatchesUs">Matches gewonnen</string>
     <string id="FitMatchesThem">Matches verloren</string>
     <string id="FitNoUnit"> </string>
-    <string id="Animations">Animationen</string>
+    <string id="Animations">Effekte</string>
     <string id="On">An</string>
     <string id="Off">Aus</string>
     <string id="CourtUp">PLATZ</string>
     <string id="SideRight">RECHTS</string>
     <string id="SideLeft">LINKS</string>
     <string id="ReceiverPicks">Rückschläger wählt Seite</string>
-    <string id="ServerPicks">Aufschläger wählt Seite</string>
-    <string id="SwitchBox">Seite wechseln</string>
+    <string id="ServerPicks">Aufschläger wählt Feld</string>
+    <string id="SwitchBox">Feld wechseln</string>
     <string id="WinBy2">MIT 2 GEWINNEN</string>
     <string id="WhatsNew">Neuigkeiten</string>
     <string id="WhatsNew1">Neue Sportart: Tennis</string>
     <string id="WhatsNew2">Neue Sportart: Squash</string>
-    <string id="WhatsNew3">Schnellere Menüs und Anzeige</string>
+    <string id="WhatsNew3">Übersicht nach dem Speichern</string>
     <string id="MomentumUp">MOMENTUM</string>
     <string id="LongestRun">längste Serie</string>
     <string id="Breaks">Breaks</string>
@@ -154,7 +154,7 @@
     <string id="Rematch">Revanche</string>
     <string id="ReplaceAsk">Offene Sitzung verwerfen?</string>
     <string id="KeepSession">Nein, behalten</string>
-    <string id="StartNew">Ja, neu starten</string>
+    <string id="StartNew">Ja, neu</string>
     <string id="ServeHint">Wer schlägt zuerst auf?</string>
     <string id="WhatsNewBadge">NEU</string>
 

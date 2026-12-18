@@ -106,7 +106,7 @@
     <string id="Resume">Hervatten</string>
     <string id="BackToResult">Naar uitslag</string>
     <string id="FixScore">Score corrigeren</string>
-    <string id="ChangeServer">Server wisselen</string>
+    <string id="ChangeServer">Opslag</string>
     <string id="Serving">nu:</string>
     <string id="MatchesShort">Wedstrijden</string>
     <string id="Save">Opslaan</string>
@@ -114,7 +114,7 @@
     <string id="DiscardAsk">Hele sessie verwijderen?</string>
     <string id="NewMatchAsk">Wedstrijd beëindigen?</string>
     <string id="No">Nee, ga door</string>
-    <string id="YesNewMatch">Ja, nieuwe wedstrijd</string>
+    <string id="YesNewMatch">Ja, nieuwe</string>
     <string id="RemoveUs">− punt wij</string>
     <string id="RemoveThem">− punt zij</string>
     <string id="AddUs">+ punt wij</string>
@@ -130,20 +130,20 @@
     <string id="FitMatchesUs">Wedstr. gewonnen</string>
     <string id="FitMatchesThem">Wedstr. verloren</string>
     <string id="FitNoUnit"> </string>
-    <string id="Animations">Animaties</string>
+    <string id="Animations">Effecten</string>
     <string id="On">Aan</string>
     <string id="Off">Uit</string>
     <string id="CourtUp">BAAN</string>
     <string id="SideRight">RECHTS</string>
     <string id="SideLeft">LINKS</string>
     <string id="ReceiverPicks">Ontvanger kiest de kant</string>
-    <string id="ServerPicks">Serveerder kiest de kant</string>
-    <string id="SwitchBox">Wissel van kant</string>
+    <string id="ServerPicks">Serveerder kiest vak</string>
+    <string id="SwitchBox">Wissel van vak</string>
     <string id="WinBy2">MET 2 WINNEN</string>
     <string id="WhatsNew">Wat is er nieuw</string>
     <string id="WhatsNew1">Nieuwe sport: tennis</string>
     <string id="WhatsNew2">Nieuwe sport: squash</string>
-    <string id="WhatsNew3">Snellere menu's en scorescherm</string>
+    <string id="WhatsNew3">Overzicht na opslaan</string>
     <string id="MomentumUp">MOMENTUM</string>
     <string id="LongestRun">langste reeks</string>
     <string id="Breaks">breaks</string>
@@ -154,7 +154,7 @@
     <string id="Rematch">Revanche</string>
     <string id="ReplaceAsk">Open sessie wissen?</string>
     <string id="KeepSession">Nee, bewaren</string>
-    <string id="StartNew">Ja, nieuw starten</string>
+    <string id="StartNew">Ja, nieuw</string>
     <string id="ServeHint">Wie serveert eerst?</string>
     <string id="WhatsNewBadge">NIEUW</string>
 
