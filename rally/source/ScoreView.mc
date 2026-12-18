@@ -16,6 +16,7 @@ const C_THEM = 0xE69F00;
 const C_SOFT = 0xC8CDD4;
 const C_GRAY = 0x8A919C;
 const C_CHROME = 0x5A606A;
+const C_HINT = 0x8E949C;   // hint words: brighter than C_CHROME, easy to read
 const C_LINE = 0x262A31;
 const C_TRACK = 0x30343B;
 const C_CARD = 0x111317;
@@ -32,11 +33,12 @@ const PAGES = 5;   // Score, Court, Momentum, Match, Stats
 const PAGE_BACK_MS = 10000;   // other pages go back to the Score page after this time
 const MP_PULSE_MS = 7778;     // match point pulse: 7 breaths at 0.9 Hz, then it rests (battery)
 
-// Button angles on the fr965 bezel (0 = 3 o'clock, counter-clockwise).
+// Button angles on the bezel (0 = 3 o'clock, counter-clockwise). From the simulator.json button
+// positions of all supported watches: UP 178-182, DOWN 206-211, BACK 327-340, START 20-33.
 const ANG_UP = 180;
-const ANG_DOWN = 220;
-const ANG_BACK = 320;
-const ANG_START = 32;
+const ANG_DOWN = 210;
+const ANG_BACK = 330;
+const ANG_START = 28;
 
 class ScoreView extends WatchUi.View {
     hidden var _game as Game;
@@ -110,7 +112,19 @@ class ScoreView extends WatchUi.View {
         }
         _hintUndo = rs(Rez.Strings.HintUndo);
         _hintMenu = rs(Rez.Strings.HintMenu);
+        // Same test as ScoreDelegate: no UP and DOWN buttons, so a tap scores.
+        try {
+            var ds = System.getDeviceSettings();
+            if (ds.isTouchScreen && (ds has :inputButtons)) {
+                _touchOnly = (ds.inputButtons & (System.BUTTON_INPUT_UP | System.BUTTON_INPUT_DOWN)) == 0;
+            }
+        } catch (e) {
+            dbg("input check failed");
+        }
     }
+
+    // Touch-only watch (Venu, vivoactive): no UP / DOWN arcs, a "TAP" cue in each half instead.
+    hidden var _touchOnly as Boolean = false;
 
     function onShow() as Void {
         dbg("ScoreView.onShow");
@@ -363,7 +377,7 @@ class ScoreView extends WatchUi.View {
         // Hint words first (copied from bitmaps, opaque), then the pulse ring and the arcs on top.
         drawHintTexts(dc);
         drawPulse(dc, now);
-        drawHints(dc, false);
+        drawHints(dc);
 
         // Header: sport, match number in this session, set.
         // From the 2nd match on, the match number takes the place of the sport name (the line is short here).
@@ -424,17 +438,18 @@ class ScoreView extends WatchUi.View {
                 // Burst: short rays out of the number.
                 for (var i = 0; i < 10; i++) {
                     var a = i * 0.628;
-                    var r0 = 50 + 40 * e;
-                    var r1 = r0 + 16 * (1.0 - lk);
-                    dc.drawLine(S(cx + r0 * 1.5 * Math.cos(a)), S(ly + r0 * Math.sin(a)),
-                        S(cx + r1 * 1.5 * Math.cos(a)), S(ly + r1 * Math.sin(a)));
+                    var r0 = 50 + 28 * e;
+                    var r1 = r0 + 12 * (1.0 - lk);
+                    dc.drawLine(S(cx + r0 * 1.25 * Math.cos(a)), S(ly + r0 * Math.sin(a)),
+                        S(cx + r1 * 1.25 * Math.cos(a)), S(ly + r1 * Math.sin(a)));
                 }
             } else {
-                dc.drawEllipse(S(cx), S(ly), S(60 + 70 * e), S(36 + 30 * e));
+                // Small enough to stay off the US / THEM label at the left.
+                dc.drawEllipse(S(cx), S(ly), S(60 + 24 * e), S(36 + 18 * e));
                 if (kind == 2 && lk > 0.25) {
                     // Second, later ring: a ripple.
                     var e2 = easeOut((lk - 0.25) / 0.75);
-                    dc.drawEllipse(S(cx), S(ly), S(50 + 60 * e2), S(30 + 26 * e2));
+                    dc.drawEllipse(S(cx), S(ly), S(52 + 28 * e2), S(30 + 18 * e2));
                 }
             }
             dc.setPenWidth(S(1));
@@ -453,16 +468,15 @@ class ScoreView extends WatchUi.View {
         }
         drawRow(dc, cx, rowY(US), US, sizeA, colA);
         drawRow(dc, cx, rowY(THEM), THEM, sizeB, colB);
+        drawCues(dc);
         drawFly(dc, cx, now);
 
-        // Divider, and the name of the small column above its upper number (hidden while a banner could touch it).
+        // Divider (centered), and the name of the small column under its lower number (no pill can cover it there).
         dc.setColor(C_LINE, Graphics.COLOR_TRANSPARENT);
-        dc.fillRoundedRectangle(S(cx - 150), S(260), S(236), S(3), S(1));
+        dc.fillRoundedRectangle(S(cx - 150), S(260), S(300), S(3), S(1));
         var colName = m.usesGames() || setsAreGames(_game.sport) ? Rez.Strings.GamesSmall : Rez.Strings.SetsSmall;
         dc.setColor(C_GRAY, Graphics.COLOR_TRANSPARENT);
-        if (!pillOn) {
-            dc.drawText(S(cx + 128), S(rowY(THEM) - 40), Graphics.FONT_XTINY, rs(colName), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-        }
+        dc.drawText(S(cx + 128), S(rowY(US) + 44), Graphics.FONT_XTINY, rs(colName), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
         // Heart rate and activity time.
         drawFooter(dc, cx, 404, m.isTiebreak() || hist.length() > 0);
@@ -479,6 +493,12 @@ class ScoreView extends WatchUi.View {
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         if (m.serve == side && m.over == 0) {
             var courtSide = m.serveSide();
+            // Match keeps "R" / "L" as codes; the screen shows the word of the language ("" = no side).
+            if (courtSide.equals("R")) {
+                courtSide = rs(Rez.Strings.SideR);
+            } else if (courtSide.equals("L")) {
+                courtSide = rs(Rez.Strings.SideL);
+            }
             if (_game.sport == SPORT_SQUASH) {
                 // Squash: the server picks the box, or the picked box is unknown. No right/left here
                 // (the court page says "server picks" or "switch").
@@ -499,17 +519,15 @@ class ScoreView extends WatchUi.View {
         dc.drawText(S(cx + 128), S(y), numFont(50), small.toString(), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
-    // Arcs on the bezel next to the real buttons, with a short word: what each button does now.
-    // withText false: arcs only (the result screen says in words what START and BACK do).
-    hidden function drawHints(dc as Graphics.Dc, withText as Boolean) as Void {
-        var over = _game.match.over != 0;
-        var back = _game.match.canUndo() ? Rez.Strings.HintUndo : Rez.Strings.HintMenu;
-        if (!over) {
-            hint(dc, ANG_UP, C_THEM, withText ? "+1" : "", Graphics.RADIAL_TEXT_DIRECTION_CLOCKWISE);
-            hint(dc, ANG_DOWN, C_US, withText ? "+1" : "", Graphics.RADIAL_TEXT_DIRECTION_COUNTER_CLOCKWISE);
+    // Arcs on the bezel next to the real buttons (the words come from drawHintTexts).
+    // Touch-only watches have no UP / DOWN buttons: no arcs there.
+    hidden function drawHints(dc as Graphics.Dc) as Void {
+        if (_game.match.over == 0 && !_touchOnly) {
+            hint(dc, ANG_UP, C_THEM);
+            hint(dc, ANG_DOWN, C_US);
         }
-        hint(dc, ANG_BACK, C_CHROME, withText ? rs(back) : "", Graphics.RADIAL_TEXT_DIRECTION_COUNTER_CLOCKWISE);
-        hint(dc, ANG_START, C_CHROME, withText ? rs(Rez.Strings.HintMenu) : "", Graphics.RADIAL_TEXT_DIRECTION_CLOCKWISE);
+        hint(dc, ANG_BACK, C_CHROME);
+        hint(dc, ANG_START, C_CHROME);
     }
 
     // The hint words of drawHints. Radial text with a vector font is slow, and the score page
@@ -518,33 +536,36 @@ class ScoreView extends WatchUi.View {
         if (!(dc has :drawRadialText)) {
             return;
         }
-        var back = _game.match.canUndo() ? _hintUndo : _hintMenu;
-        if (_game.match.over == 0) {
+        if (_game.match.over == 0 && !_touchOnly) {
             hintText(dc, ANG_UP, C_THEM, "+1", Graphics.RADIAL_TEXT_DIRECTION_CLOCKWISE);
             hintText(dc, ANG_DOWN, C_US, "+1", Graphics.RADIAL_TEXT_DIRECTION_COUNTER_CLOCKWISE);
         }
-        hintText(dc, ANG_BACK, C_CHROME, back, Graphics.RADIAL_TEXT_DIRECTION_COUNTER_CLOCKWISE);
-        hintText(dc, ANG_START, C_CHROME, _hintMenu, Graphics.RADIAL_TEXT_DIRECTION_CLOCKWISE);
+        // Nothing to undo: BACK opens the menu, like START. One "MENU" word (at START) is enough.
+        if (_game.match.canUndo()) {
+            hintText(dc, ANG_BACK, C_HINT, _hintUndo, Graphics.RADIAL_TEXT_DIRECTION_COUNTER_CLOCKWISE);
+        }
+        hintText(dc, ANG_START, C_HINT, _hintMenu, Graphics.RADIAL_TEXT_DIRECTION_CLOCKWISE);
     }
 
     hidden var _hintUndo as String = "";
     hidden var _hintMenu as String = "";
-    hidden var _hintBmps as Dictionary<String, Array> = {} as Dictionary<String, Array>;
+    // By angle: [x, y, bitmap, text] (or [text] when no bitmap can be made). No key string per frame.
+    hidden var _hintBmps as Dictionary<Number, Array> = {} as Dictionary<Number, Array>;
 
     hidden function hintText(dc as Graphics.Dc, angle as Number, color as Number, text as String, dir as Graphics.RadialTextDirection) as Void {
-        var key = angle + text;
-        var e = _hintBmps.get(key);
-        if (e == null) {
+        var e = _hintBmps.get(angle);
+        if (e == null || !(e[e.size() - 1] as String).equals(text)) {
             e = makeHintBitmap(dc, angle, color, text, dir);
-            _hintBmps.put(key, e);
+            e.add(text);
+            _hintBmps.put(angle, e);
         }
-        if (e.size() == 3) {
+        if (e.size() == 4) {
             var b = (e[2] as Graphics.BufferedBitmapReference).get();
             if (b != null) {
                 dc.drawBitmap(e[0] as Number, e[1] as Number, b);   // real pixels
                 return;
             }
-            _hintBmps.remove(key);
+            _hintBmps.remove(angle);
         }
         // No bitmap: draw it directly, as before.
         var cx = SX;
@@ -605,25 +626,46 @@ class ScoreView extends WatchUi.View {
         }
     }
 
-    hidden function hint(dc as Graphics.Dc, angle as Number, color as Number, text as String, dir as Graphics.RadialTextDirection) as Void {
+    hidden function hint(dc as Graphics.Dc, angle as Number, color as Number) as Void {
         var cx = SX;
-        var cy = SY;
-        var r = cx;
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
         if (dc has :drawArc) {
             dc.setPenWidth(S(8));
-            dc.drawArc(S(cx), S(cy), S(r - 5), Graphics.ARC_COUNTER_CLOCKWISE, angle - 11, angle + 11);
+            dc.drawArc(S(cx), S(SY), S(cx - 5), Graphics.ARC_COUNTER_CLOCKWISE, angle - 11, angle + 11);
             dc.setPenWidth(S(1));
         }
-        if (text.length() > 0 && dc has :drawRadialText) {
-            try {
-                var f = numFont(22);
-                if (f instanceof Graphics.VectorFont) {
-                    dc.drawRadialText(S(cx), S(cy), f, text, Graphics.TEXT_JUSTIFY_CENTER, angle, S(r - 26), dir);
-                }
-            } catch (e) {
-                dbg("radial text failed");
-            }
+    }
+
+    // [text, font, fitted text] of the row cue, fitted once.
+    hidden var _cueFit as Array? = null;
+
+    // A faint cue at the left of each score row: "TAP" on touch-only watches, or "+1" where
+    // the "+1" words cannot be drawn on the bezel (no vector font).
+    hidden function drawCues(dc as Graphics.Dc) as Void {
+        if (_game.match.over != 0) {
+            return;
+        }
+        var text;
+        if (_touchOnly) {
+            text = rs(Rez.Strings.TapUp);
+        } else if (!(dc has :drawRadialText) || !(numFont(22) instanceof Graphics.VectorFont)) {
+            text = "+1";
+        } else {
+            return;
+        }
+        var cf = _cueFit;
+        if (cf == null || !(cf[0] as String).equals(text)) {
+            // At most 70 px: it ends left of the US / THEM label and the serve dot.
+            var ft = fitText(dc, text, Graphics.FONT_XTINY, S(70), 14);
+            cf = [text, ft[0], ft[1]];
+            _cueFit = cf;
+        }
+        for (var i = 0; i < 2; i++) {
+            var side = i == 0 ? US : THEM;
+            var y = rowY(side);
+            var x = SX - rowWidth(y, 0) / 2 + 12;
+            dc.setColor(fade(side == US ? C_US : C_THEM, 0.4), Graphics.COLOR_TRANSPARENT);
+            dc.drawText(S(x), S(y), cf[1] as Graphics.FontType, cf[2] as String, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
         }
     }
 
@@ -872,7 +914,7 @@ class ScoreView extends WatchUi.View {
         if (g.fx.confetti(now)) {
             g.fx.drawConfetti(dc, now);
         }
-        drawHints(dc, false);
+        drawHints(dc);
 
         if (_resMatch != m || _resRev != m.rev || _resN != g.results.size()) {
             _resHead = _upper[g.sport] + " · " + rs(Rez.Strings.MatchShort) + g.matchNumber();
