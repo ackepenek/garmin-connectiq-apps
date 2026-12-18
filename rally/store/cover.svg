@@ -13,6 +13,6 @@
   <rect width="500" height="500" fill="url(#bg)"/>
   <circle cx="250" cy="250" r="246" fill="url(#bezel)"/>
   <circle cx="250" cy="250" r="234" fill="#000"/>
-  <!-- slightly zoomed so the numbers read at list size -->
-  <image x="-2" y="-2" width="504" height="504" xlink:href="screens/01-score.png" href="screens/01-score.png" clip-path="url(#screen)"/>
+  <!-- the whole watch screen fits the ring, so no row is cut -->
+  <image x="18" y="18" width="464" height="464" xlink:href="screens/01-score.png" href="screens/01-score.png" clip-path="url(#screen)"/>
 </svg>
