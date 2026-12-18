@@ -59,11 +59,24 @@ class SummaryView extends WatchUi.View {
         dc.setColor(_color, Graphics.COLOR_TRANSPARENT);
         drawFit(dc, SX, 152, Graphics.FONT_MEDIUM, str(Rez.Strings.Saved), just, 300);
 
-        // Matches: won-lost big, then how many were played.
-        dc.setColor(C_WHITE, Graphics.COLOR_TRANSPARENT);
-        drawFit(dc, SX, 214, Graphics.FONT_NUMBER_MILD, (_sum[1] as Number).toString() + "-" + (_sum[2] as Number).toString(), just, 300);
+        // Matches: won (US blue) and lost (THEM orange) big, then how many were played.
+        var won = _sum[1] as Number;
+        var lost = _sum[2] as Number;
+        var played = _sum[0] as Number;
+        dc.setColor(C_US, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(S(SX - 20), S(214), Graphics.FONT_NUMBER_MILD, won.toString(), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(C_GRAY, Graphics.COLOR_TRANSPARENT);
-        drawFit(dc, SX, 262, Graphics.FONT_XTINY, str(Rez.Strings.MatchesShort) + " · " + (_sum[0] as Number).toString(), just, 300);
+        dc.drawText(S(SX), S(214), Graphics.FONT_MEDIUM, "–", just);
+        dc.setColor(C_THEM, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(S(SX + 20), S(214), Graphics.FONT_NUMBER_MILD, lost.toString(), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+        // A match with points but no winner is "unfinished": say it, so "0-0 · 1" is not a riddle.
+        var open = played - won - lost;
+        var line = str(Rez.Strings.MatchesShort) + " · " + played.toString();
+        if (open > 0) {
+            line += open == played ? " " + str(Rez.Strings.Unfinished) : " (" + open + " " + str(Rez.Strings.Unfinished) + ")";
+        }
+        dc.setColor(C_GRAY, Graphics.COLOR_TRANSPARENT);
+        drawFit(dc, SX, 262, Graphics.FONT_XTINY, line, just, 300);
 
         // Time, average heart rate (when known) and kcal (when known) in one row.
         var cells = [[timeText(_sum[3] instanceof Number ? _sum[3] as Number : -1), str(Rez.Strings.Time)]] as Array<Array<String>>;
@@ -103,17 +116,54 @@ class SummaryView extends WatchUi.View {
     }
 }
 
-// Any key or tap closes the app: the activity is already saved.
-class SummaryDelegate extends WatchUi.InputDelegate {
+// Any key, tap or swipe closes the app: the activity is already saved.
+// A BehaviorDelegate, so BACK and the edge swipe never pop to the old score page under the card.
+class SummaryDelegate extends WatchUi.BehaviorDelegate {
+    // Input in the first moment is the release of the key that chose Save: it must not close the card at once.
+    hidden const GUARD_MS = 600;
+    hidden var _at as Number;
+
     function initialize() {
-        InputDelegate.initialize();
+        BehaviorDelegate.initialize();
+        _at = System.getTimer();
+    }
+
+    hidden function close() as Boolean {
+        if (System.getTimer() - _at >= GUARD_MS) {
+            System.exit();
+        }
+        return true;
     }
 
     function onKey(evt as WatchUi.KeyEvent) as Boolean {
-        System.exit();
+        return close();
+    }
+
+    function onBack() as Boolean {
+        return close();
+    }
+
+    function onSelect() as Boolean {
+        return close();
+    }
+
+    function onMenu() as Boolean {
+        return close();
+    }
+
+    function onNextPage() as Boolean {
+        return close();
+    }
+
+    function onPreviousPage() as Boolean {
+        return close();
+    }
+
+    function onSwipe(evt as WatchUi.SwipeEvent) as Boolean {
+        return close();
     }
 
     function onTap(evt as WatchUi.ClickEvent) as Boolean {
-        System.exit();
+        return close();
     }
 }
