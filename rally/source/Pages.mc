@@ -595,8 +595,9 @@ class CourtPage {
             }
             // "S" badge: inner side and a bit back (volleyball: outer side, the court end is near the text;
             // tennis: inner side only, the server is already behind the base line).
-            var bdx = _sport == SPORT_VOLLEY ? sgn * 30 : -sgn * 24;
-            var bdy = _sport == SPORT_VOLLEY || _sport == SPORT_TENNIS ? 0 : -toward * 8;
+            // Far enough that the tossed ball does not touch it.
+            var bdx = _sport == SPORT_VOLLEY ? sgn * 30 : -sgn * 30;
+            var bdy = _sport == SPORT_VOLLEY || _sport == SPORT_TENNIS ? 0 : -toward * 12;
             badge(dc, srvX + bdx, srvY + bdy, sc, on ? (seg(since, 900, 1300) <= 0.0 ? 0.0 : easeBack(seg(since, 900, 1300))) : 1.0, breath.toFloat());
         }
         _z = 1.0;
