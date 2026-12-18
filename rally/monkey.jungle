@@ -9,7 +9,7 @@ base.lang.ita = res/lang/ita
 base.lang.rus = res/lang/rus
 base.lang.spa = res/lang/spa
 base.lang.tur = res/lang/tur
-# Devices with a 60x60 launcher icon: same resources, smaller icon
+# Devices with another launcher icon size (60, 38, 54, 56, 70): same resources, their own icon
 descentmk351mm.resourcePath = $(descentmk351mm.resourcePath);res/icon60
 epix2pro51mm.resourcePath = $(epix2pro51mm.resourcePath);res/icon60
 fr265.resourcePath = $(fr265.resourcePath);res/icon60
@@ -29,3 +29,24 @@ approachs7042mm.resourcePath = $(approachs7042mm.resourcePath);res/icon60
 approachs7243mm.resourcePath = $(approachs7243mm.resourcePath);res/icon60
 instinct3amoled45mm.resourcePath = $(instinct3amoled45mm.resourcePath);res/icon60
 instinct3amoled50mm.resourcePath = $(instinct3amoled50mm.resourcePath);res/icon60
+# 38x38 launcher icon
+instinctcrossoveramoled.resourcePath = $(instinctcrossoveramoled.resourcePath);res/icon38
+# 54x54 launcher icon
+fr165.resourcePath = $(fr165.resourcePath);res/icon54
+fr165m.resourcePath = $(fr165m.resourcePath);res/icon54
+fr170.resourcePath = $(fr170.resourcePath);res/icon54
+fr170m.resourcePath = $(fr170m.resourcePath);res/icon54
+fr57042mm.resourcePath = $(fr57042mm.resourcePath);res/icon54
+fr70.resourcePath = $(fr70.resourcePath);res/icon54
+venu441mm.resourcePath = $(venu441mm.resourcePath);res/icon54
+vivoactive6.resourcePath = $(vivoactive6.resourcePath);res/icon54
+# 56x56 launcher icon
+approachs50.resourcePath = $(approachs50.resourcePath);res/icon56
+vivoactive5.resourcePath = $(vivoactive5.resourcePath);res/icon56
+# 70x70 launcher icon
+approachs7047mm.resourcePath = $(approachs7047mm.resourcePath);res/icon70
+d2airx10.resourcePath = $(d2airx10.resourcePath);res/icon70
+venu2.resourcePath = $(venu2.resourcePath);res/icon70
+venu2plus.resourcePath = $(venu2plus.resourcePath);res/icon70
+venu3.resourcePath = $(venu3.resourcePath);res/icon70
+venu3s.resourcePath = $(venu3s.resourcePath);res/icon70

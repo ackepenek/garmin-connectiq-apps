@@ -20,6 +20,8 @@ Notes for people who build and release Rally. The user guide is in [../README.md
 - New device: add it to `rally/manifest.xml`, run `tools/setup_ci.sh` again (else the CI build fails),
   then check it: `make build test DEVICE=<id>` and `make screens DEVICE=<id>` (look at every page).
   `tools/screens.sh` finds the watch screen by the bezel of the device picture (`tools/find_screen.py`).
-  Devices with a 60x60 launcher icon use `rally/res/icon60` (see `rally/monkey.jungle`).
+  Launcher icon: 65x65 in `rally/res/base`; devices with another size (38, 54, 56, 60, 70: see `launcherIcon`
+  in the device `compiler.json`) use `rally/res/icon<size>`, listed in the three `.jungle` files.
+  `tools/render_store_art.sh` renders all sizes from `rally/store/launcher.svg` (38 without the dots).
 - README GIFs: `make anims` builds `rally/anims.jungle` (animation mode in `source/Screens.mc`, no vibration)
   and `tools/anims.sh` records the simulator with ffmpeg into `rally/docs/anims`. Needs ffmpeg and ImageMagick.

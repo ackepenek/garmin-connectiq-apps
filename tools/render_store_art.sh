@@ -30,7 +30,15 @@ render "$STORE/cover.svg" 500 500 "$STORE/cover.png"
 render "$STORE/hero.svg" 1440 720 "$STORE/hero.png"
 render "$STORE/launcher.svg" 520 520 "$TMP/launcher.png"
 magick "$TMP/launcher.png" -filter Lanczos -resize 65x65 "$ROOT/$APP/res/base/drawables/launcher_icon.png"
-# Some devices want a 60x60 launcher icon (see monkey.jungle)
-mkdir -p "$ROOT/$APP/res/icon60/drawables"
-magick "$TMP/launcher.png" -filter Lanczos -resize 60x60 "$ROOT/$APP/res/icon60/drawables/launcher_icon.png"
-echo "rendered: $APP/store/cover.png $APP/store/hero.png $APP/res/base/drawables/launcher_icon.png $APP/res/icon60/drawables/launcher_icon.png"
+# Devices with another launcher icon size get their own folder res/icon<size> (see monkey.jungle).
+for size in 54 56 60 70; do
+  mkdir -p "$ROOT/$APP/res/icon$size/drawables"
+  magick "$TMP/launcher.png" -filter Lanczos -resize "${size}x${size}" "$ROOT/$APP/res/icon$size/drawables/launcher_icon.png"
+done
+# 38x38 is too small for the dotted shot path: draw the icon without it.
+sed '/<!-- shot path/,/<\/g>/d' "$STORE/launcher.svg" > "$STORE/.launcher-nodots.svg"
+render "$STORE/.launcher-nodots.svg" 520 520 "$TMP/launcher-nodots.png"
+rm -f "$STORE/.launcher-nodots.svg"
+mkdir -p "$ROOT/$APP/res/icon38/drawables"
+magick "$TMP/launcher-nodots.png" -filter Lanczos -resize 38x38 "$ROOT/$APP/res/icon38/drawables/launcher_icon.png"
+echo "rendered: $APP/store/cover.png $APP/store/hero.png $APP/res/base/drawables/launcher_icon.png $APP/res/icon{38,54,56,60,70}/drawables/launcher_icon.png"
