@@ -2,6 +2,8 @@
 
 Connect IQ apps for Garmin watches (SDK 9.3.1). Each app lives in its own folder with its own README.
 
+<a href="rally/README.md"><img src="rally/store/hero.png" width="420" alt="Rally – Score Keeper"></a>
+
 | App | Type | Status |
 |---|---|---|
 | [`rally/`](rally/README.md) | Device app: score keeper for padel, tennis, squash, badminton, volleyball. Records its own activity. 49 watches. | In the [store](https://apps.garmin.com/apps/1584f0df-8dd7-4cbe-99c4-7f12a4d83dba) |
