@@ -1,6 +1,6 @@
 # Contributing
 
-Thank you for your help! Simple English is fine here.
+Thank you for your help! Simple English is fine here. Questions are welcome too.
 
 ## Ways to help
 - **Report a bug**: open an issue with your watch model, the app version and the steps.
