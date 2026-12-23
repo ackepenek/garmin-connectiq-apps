@@ -1,11 +1,13 @@
 # Manual run: sign in to the Connect IQ Store and print the field names of the Rally listing (no values).
 name: store-check
 on: workflow_dispatch
+permissions:
+  contents: read
 jobs:
   show:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - env:
           GARMIN_USERNAME: ${{ secrets.GARMIN_USERNAME }}
           GARMIN_PASSWORD: ${{ secrets.GARMIN_PASSWORD }}

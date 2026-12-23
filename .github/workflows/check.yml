@@ -1,0 +1,33 @@
+# Static checks for every pull request. No secrets and no SDK, so it is safe for pull requests from forks.
+name: check
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]   # labels: see no-changelog below
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 2 }   # 2: the merge commit and its parents
+      - name: Resources
+        run: make check
+      # HEAD is the merge of the pull request into main, so HEAD^1 is main.
+      # After a merge it runs again on main, without the rule for a new line: if a release came while the pull
+      # request was open, git can put its line into the released version, and an old green check does not show it.
+      - name: Changelog
+        env:
+          NO_CHANGELOG: ${{ github.event_name == 'push' || contains(github.event.pull_request.labels.*.name, 'no-changelog') }}
+        run: python3 tools/check_changelog.py HEAD^1
+      - name: Scripts
+        run: |
+          python3 -m compileall -q tools rally/docs
+          shellcheck -S error tools/*.sh
+      - name: No keys, builds or Garmin device files
+        run: |
+          if git ls-files | grep -E '\.(der|pem|prg|iq|gpg)$|(^|/)(compiler|simulator)\.json$'; then
+            echo "::error::These files must not be in git"; exit 1
+          fi

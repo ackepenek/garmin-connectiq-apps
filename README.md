@@ -9,12 +9,16 @@ Connect IQ apps for Garmin watches (SDK 9.3.1). Each app lives in its own folder
 
 ---
 
+## Contributing
+Bug reports, translations, new devices and code are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Setup
 - Connect IQ SDK and the devices of `rally/manifest.xml` through the SDK Manager (at least `fr965`).
-- A developer key at `~/.Garmin/developer_key.der`. Never commit it. Keep a backup: without the same key you cannot update an app in the store.
+- A developer key at `~/.Garmin/developer_key.der` ([how to make one](CONTRIBUTING.md#set-up)). Never commit it. Keep a backup: without the same key you cannot update an app in the store.
 
 ## Commands
 ```
+make check            # static checks, no SDK needed
 make build            # build rally for fr965
 make test             # unit tests (simulator must run: connectiq)
 make run              # run in the simulator
@@ -28,3 +32,6 @@ make build APP=hayalet
 ## License
 
 [MIT](LICENSE)
+
+This project is not affiliated with Garmin. Garmin and Connect IQ are trademarks of Garmin.
+The Connect IQ SDK and the device files are not part of this repo and have their own license.

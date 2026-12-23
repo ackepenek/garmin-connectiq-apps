@@ -1,0 +1,158 @@
+# Compile with the real SDK and run the unit tests in the simulator. The Garmin device files are a secret, and GitHub gives no secrets to pull requests
+# from forks. So main is built after a push, and a maintainer starts the build of a pull request by hand,
+# after reading its diff:  gh workflow run build.yml -f pr=12
+# No script or Makefile of the pull request runs here: scripts come from main/, the pull request is in src/.
+# Keep it that way. The files in src/ are only compiler input. But the test job runs the compiled app in the
+# simulator, so that job has only a read token, no signing key, no other secrets, and no network during the tests.
+# In the diff, look also at paths in .jungle and .xml files: they must not point outside of rally/.
+name: build
+on:
+  push:
+    branches: [main]
+    paths: ['rally/**', 'tools/ci_test.sh', 'tools/gen_version.py', '.github/workflows/build.yml']
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Pull request number
+        required: true
+        type: string
+env:
+  SDK_ZIP: connectiq-sdk-lin-9.3.1-2026-12-07-7ab200325.zip
+  SDK_SHA256: 3547bb543c276a1bdf9a5c28638ebec83cb473cd92174994c2e08297882488f4
+  TEST_DEVICE: approachs50   # the same as in tools/setup_ci.sh
+permissions: {}
+jobs:
+  build:
+    if: github.repository_owner == 'ackepenek'   # not in forks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      sha: ${{ steps.src.outputs.sha }}
+    steps:
+      - name: Commit to build
+        id: src
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ inputs.pr }}
+        run: |
+          sha=$GITHUB_SHA
+          if [ -n "$PR" ]; then
+            [[ $PR =~ ^[0-9]+$ ]] || { echo "::error::pr must be a number"; exit 1; }
+            sha=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .head.sha)
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { path: main, persist-credentials: false }
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.src.outputs.sha }}
+          path: src
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: '17' }
+
+      # The cache holds only the zip, and its checksum is checked: a changed cache can not change the SDK
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with: { path: ~/sdk.zip, key: '${{ env.SDK_ZIP }}' }
+
+      - name: SDK, throwaway key, version file
+        run: |
+          check() { echo "$SDK_SHA256  $HOME/sdk.zip" | sha256sum -c --quiet; }
+          check || { curl -fsSLo ~/sdk.zip "https://developer.garmin.com/downloads/connect-iq/sdks/$SDK_ZIP"; check; }
+          unzip -q ~/sdk.zip -d ~/sdk
+          openssl genrsa 4096 | openssl pkcs8 -topk8 -nocrypt -outform DER -out ~/key.der
+          # A link could point to any file of this machine
+          if find src/rally -type l | grep .; then echo "::error::no symbolic links in rally/"; exit 1; fi
+          python3 -I main/tools/gen_version.py src/rally ci
+
+      - name: Device files
+        env:
+          DEVICES_B64: ${{ secrets.CIQ_DEVICES }}
+        run: |
+          mkdir -p ~/.Garmin/ConnectIQ/Devices
+          printf %s "$DEVICES_B64" | base64 -d | tar -xz -C ~/.Garmin/ConnectIQ/Devices
+
+      - name: Compile the package for all devices
+        run: ~/sdk/bin/monkeyc -f src/rally/monkey.jungle -y ~/key.der -l 2 -e -r -o ~/rally.iq
+
+  test:
+    needs: build
+    runs-on: ubuntu-24.04   # the simulator needs libwebkit2gtk-4.1; tested with this version
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { path: main, persist-credentials: false }
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.build.outputs.sha }}
+          path: src
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: '17' }
+
+      # The cache holds only the zip, and its checksum is checked: a changed cache can not change the SDK
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with: { path: ~/sdk.zip, key: '${{ env.SDK_ZIP }}' }
+
+      - name: SDK, throwaway key, version file
+        run: |
+          check() { echo "$SDK_SHA256  $HOME/sdk.zip" | sha256sum -c --quiet; }
+          check || { curl -fsSLo ~/sdk.zip "https://developer.garmin.com/downloads/connect-iq/sdks/$SDK_ZIP"; check; }
+          unzip -q ~/sdk.zip -d ~/sdk
+          openssl genrsa 4096 | openssl pkcs8 -topk8 -nocrypt -outform DER -out ~/key.der
+          # A link could point to any file of this machine
+          if find src/rally -type l | grep .; then echo "::error::no symbolic links in rally/"; exit 1; fi
+          python3 -I main/tools/gen_version.py src/rally ci
+
+      - name: Libraries for the simulator
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq --no-install-recommends xvfb libwebkit2gtk-4.1-0 libusb-1.0-0 libsecret-1-0 libxxf86vm1 libsm6
+
+      # The compiler needs all devices of monkey.jungle, the simulator needs more files of the test device
+      - name: Device files
+        env:
+          DEVICES_B64: ${{ secrets.CIQ_DEVICES }}
+          SIM_1: ${{ secrets.CIQ_SIM_DEVICE_1 }}
+          SIM_2: ${{ secrets.CIQ_SIM_DEVICE_2 }}
+        run: |
+          [ -n "$SIM_1" ] && [ -n "$SIM_2" ] || { echo "::error::CIQ_SIM_DEVICE_1 or _2 is not set. Run tools/setup_ci.sh"; exit 1; }
+          mkdir -p ~/.Garmin/ConnectIQ/Devices
+          printf %s "$DEVICES_B64" | base64 -d | tar -xz -C ~/.Garmin/ConnectIQ/Devices
+          printf %s "$SIM_1$SIM_2" | base64 -d | tar -xJ -C ~/.Garmin/ConnectIQ/Devices
+
+      - name: Compile the unit tests
+        run: ~/sdk/bin/monkeyc -f src/rally/monkey.jungle -y ~/key.der -l 2 -d "$TEST_DEVICE" -o ~/test.prg --unit-test
+
+      # No network, no sudo, no docker group and no variables of the job for the code of the pull request
+      - name: Run the unit tests
+        run: |
+          sudo unshare --net bash -c 'ip link set lo up && exec setpriv "$@"' _ \
+            --reuid "$(id -u)" --regid "$(id -g)" --clear-groups --no-new-privs \
+            env -i HOME="$HOME" PATH="$PATH" SDK="$HOME/sdk" main/tools/ci_test.sh ~/test.prg "$TEST_DEVICE"
+
+  report:
+    needs: [build, test]
+    if: always() && inputs.pr != '' && needs.build.outputs.sha != ''
+    runs-on: ubuntu-latest
+    permissions:
+      statuses: write
+    steps:
+      - name: Show the result on the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ needs.build.outputs.sha }}
+          STATE: ${{ needs.build.result == 'success' && needs.test.result == 'success' && 'success' || 'failure' }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$SHA" -f state="$STATE" -f context=build --silent \
+            -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"

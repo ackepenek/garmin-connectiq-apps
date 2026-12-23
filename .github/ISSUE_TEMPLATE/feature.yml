@@ -1,0 +1,15 @@
+name: Idea
+description: A new feature, sport or watch
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What do you want to do on the watch?
+      description: The problem first, then your idea.
+    validations: { required: true }
+  - type: textarea
+    id: rules
+    attributes:
+      label: Links
+      description: For a new sport or rule, add a link to the official rules.

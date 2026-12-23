@@ -358,16 +358,21 @@ class ReplaceAskDelegate extends WatchUi.Menu2InputDelegate {
     }
 }
 
-// ---- "What's new": a title and three short lines, BACK closes it ----
+// ---- "What's new": a title and up to three notes, BACK closes it ----
+// The notes come from CHANGELOG.md (tools/gen_version.py), in English for every language.
 
 class WhatsNewView extends WatchUi.View {
-    hidden var _text as Array<String>;      // title, then the three lines (loaded once, when the card opens)
+    hidden var _title as String;
+    hidden var _notes as Array<String> = [] as Array<String>;
     hidden var _fit as Array? = null;       // [y, font, text] per line, measured on the first draw only
 
     function initialize() {
         View.initialize();
-        _text = [str(Rez.Strings.WhatsNew), str(Rez.Strings.WhatsNew1), str(Rez.Strings.WhatsNew2),
-            str(Rez.Strings.WhatsNew3)] as Array<String>;
+        _title = str(Rez.Strings.WhatsNew);
+        _notes.addAll(WHATS_NEW as Array<String>);
+        if (_notes.size() == 0) {
+            _notes.add(versionText());   // no changelog: show at least the version
+        }
     }
 
     function onUpdate(dc as Graphics.Dc) as Void {
@@ -401,21 +406,79 @@ class WhatsNewView extends WatchUi.View {
         dc.fillRoundedRectangle(w / 2 - w / 8, h * 34 / 100, w / 4, 2, 1);
     }
 
-    // The y and the fitted text of the title and the lines, for any round screen size.
+    // The title and the wrapped notes, for any round screen size: the biggest font where all lines fit.
     hidden function layout(dc as Graphics.Dc, w as Number, h as Number) as Array {
+        var y = h * 26 / 100;
+        var ft = fitText(dc, _title, Graphics.FONT_SMALL, freeWidth(w, h, y, 0), 14);
+        var out = [[y, ft[0], ft[1]]] as Array;
+        var fonts = [Graphics.FONT_TINY, Graphics.FONT_XTINY] as Array;
+        for (var px = h * 7 / 100; px > 14; px -= 2) {
+            var v = fitVector(px);
+            if (v == null) {
+                break;
+            }
+            fonts.add(v);
+        }
+        for (var i = 0; i < fonts.size(); i++) {
+            var lines = wrapNotes(dc, fonts[i] as Graphics.FontType, w, h, false);
+            if (lines != null) {
+                return out.addAll(lines);
+            }
+        }
+        // Still too much text: one line per note, cut with "…".
+        return out.addAll(wrapNotes(dc, Graphics.FONT_XTINY, w, h, true) as Array);
+    }
+
+    // [y, font, text] per line, wrapped at spaces. null when the lines do not fit on the screen.
+    // cut = one line per note, always fits.
+    hidden function wrapNotes(dc as Graphics.Dc, font as Graphics.FontType, w as Number, h as Number, cut as Boolean) as Array? {
         var out = [] as Array;
-        var lh = dc.getFontHeight(Graphics.FONT_TINY) * 14 / 10;
-        for (var i = 0; i < _text.size(); i++) {
-            var font = i == 0 ? Graphics.FONT_SMALL : Graphics.FONT_TINY;
-            var y = i == 0 ? h * 26 / 100 : h * 58 / 100 + (i - 2) * lh;
-            // Free width of the round screen at this height, minus a margin for the bezel.
-            var d = y - h / 2;
-            var r = w / 2;
-            var free = r * r > d * d ? toN(2 * Math.sqrt(r * r - d * d)) - w / 8 : w / 2;
-            var ft = fitText(dc, _text[i], font, free, 14);
-            out.add([y, ft[0], ft[1]]);
+        var lh = dc.getFontHeight(font);
+        var y = h * 38 / 100 + lh / 2;
+        for (var i = 0; i < _notes.size(); i++) {
+            var rest = _notes[i] as String?;
+            while (rest != null) {
+                var free = freeWidth(w, h, y, lh);
+                var line = rest as String;
+                rest = null;
+                if (cut) {
+                    line = fitEllipsis(dc, line, font, free)[1] as String;
+                }
+                // Move words to the next line until this one fits.
+                while (dc.getTextWidthInPixels(line, font) > free) {
+                    var at = lastSpace(line);
+                    if (at == null) {
+                        return null;
+                    }
+                    var word = line.substring(at + 1, line.length()) as String;
+                    rest = rest == null ? word : word + " " + rest;
+                    line = line.substring(0, at) as String;
+                }
+                if (!cut && y + lh / 2 > h * 92 / 100) {
+                    return null;
+                }
+                out.add([y, font, line]);
+                y += lh;
+            }
+            y += lh * 3 / 10;   // a gap between two notes
         }
         return out;
+    }
+
+    // Free width of the round screen for a line of height lh at y, minus a margin for the bezel.
+    hidden function freeWidth(w as Number, h as Number, y as Number, lh as Number) as Number {
+        var d = (y - h / 2).abs() + lh / 3;
+        var r = w / 2;
+        return r * r > d * d ? toN(2 * Math.sqrt(r * r - d * d)) - w / 10 : w / 2;
+    }
+
+    hidden function lastSpace(text as String) as Number? {
+        for (var i = text.length() - 1; i > 0; i--) {
+            if (" ".equals(text.substring(i, i + 1))) {
+                return i;
+            }
+        }
+        return null;
     }
 }
 
