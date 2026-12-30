@@ -128,7 +128,9 @@ class Game {
             // No room left in the log: keep this match in the results and go on in a new one,
             // so scoring never stops and no point is lost.
             archive();
+            var who = match.ourServer();
             match = new Match(sport, rules, match.serve);
+            match.setOurServer(who);
             restartClock();
             pointTimes = [] as Array<Number>;
             persist();
@@ -244,6 +246,19 @@ class Game {
         _haptics.play(VIBE_SWAP, null);
         saved();
         return true;
+    }
+
+    // Doubles: who of us serves now or next (0 = me, 1 = my partner). quiet = at the start of a match.
+    function setOurServer(who as Number, quiet as Boolean) as Void {
+        if (_closed) {
+            return;
+        }
+        match.setOurServer(who);
+        if (!quiet) {
+            showToast(str(Rez.Strings.OurServer) + ": " + str(who == 0 ? Rez.Strings.Me : Rez.Strings.Mate), C_US, 1800);
+            _haptics.play(VIBE_SWAP, null);
+        }
+        saved();
     }
 
     // "End the set now": closes the set with the games of this moment. BACK undoes it like a point.
@@ -662,6 +677,7 @@ class Game {
                 "sport" => sport,
                 "rules" => rules as Array<Application.Storage.ValueType>,
                 "first" => match.first,
+                "ours" => match.ours as Array<Application.Storage.ValueType>,
                 "log" => match.log() as Array<Application.Storage.ValueType>,
                 "res" => results as Array<Application.Storage.ValueType>,
                 "fit" => _base as Array<Application.Storage.ValueType>,
@@ -741,6 +757,14 @@ class Game {
             var v = Application.Storage.getValue(KEY_LIVE);
             if (!(v instanceof Dictionary)) {
                 return;
+            }
+            var o = v.get("ours");
+            if (o instanceof Array) {
+                var ours = [] as Array<Number>;
+                for (var i = 0; i < o.size(); i++) {
+                    ours.add(o[i] == 0 ? 0 : (o[i] == 1 ? 1 : -1));
+                }
+                match.ours = ours;
             }
             var mt = v.get("mt");
             if (mt instanceof Number && mt > 0) {

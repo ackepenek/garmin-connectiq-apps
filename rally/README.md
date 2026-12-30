@@ -81,7 +81,7 @@ a spinning ball with sparks, fireworks.
 | **UP** | +1 point for **THEM** (orange, top row: the far side of the court) |
 | **DOWN** | +1 point for **US** (blue, bottom row: our side) |
 | **BACK** | Undo the last point. The screen says what was undone. With nothing to undo: menu. |
-| **START** | Menu: resume, fix score, server, end the set now, new match, save, effects, discard. The match clock stops, the recording goes on. |
+| **START** | Menu: resume, fix score, server, our server (padel, tennis), end the set now, new match, save, effects, discard. The match clock stops, the recording goes on. |
 | Swipe left / right | Court, momentum, match, stats and serve pages. The score page comes back after 10 s. |
 
 Colored arcs on the bezel sit next to each button and show what it does now. On watches with UP and DOWN buttons,
@@ -112,7 +112,7 @@ Real screenshots from the Connect IQ simulator (Forerunner 965). Made with `make
 | Menu (START) | |
 |---|---|
 | ![Pause menu](store/screens/03-pause-menu.png) | |
-| The live score on top. Resume, fix score, server, new match, save, effects, discard. | |
+| The live score on top. Resume, fix score, server, our server, new match, save, effects, discard. | |
 
 ## Rules
 
@@ -127,6 +127,11 @@ Real screenshots from the Connect IQ simulator (Forerunner 965). Made with `make
 **Fix score** in the menu removes or adds a point, but only inside the current game, so older games never change.
 **End the set now** (padel, tennis) closes a set before its end, for example when the court time is over. The team with more games wins it; the set shows a star, e.g. 4-2*.
 **Server** in the menu swaps the server. It fixes a wrong first server (or a coin toss before a deciding set).
+
+**Doubles, who of us serves (padel, tennis):** after "Who serves first?" the watch asks who of you two serves first.
+The score page, the court page and the card after a game (when there is no change of ends) then say ME or MATE when your team serves. Wrong player?
+**Our server** in the menu changes it for the whole set. A new set goes on in turns; change it if you start with the
+other one. **Skip** turns the question off for that sport, **Our server** turns it on again.
 
 ## Vibration
 

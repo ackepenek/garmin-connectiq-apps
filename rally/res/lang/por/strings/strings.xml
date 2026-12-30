@@ -54,7 +54,7 @@
     <string id="Continue">Continuar</string>
     <string id="NewMatch">Nova partida</string>
     <string id="StartMatch">Começar partida</string>
-    <string id="ThenServe">a seguir: quem serve</string>
+    <string id="ThenServe">depois: quem serve</string>
     <string id="RuleDeuce">Aos 40-40</string>
     <string id="Advantage2">Vantagem</string>
     <string id="Golden2">Ponto de ouro</string>
@@ -135,7 +135,6 @@
     <string id="TryAgain">Tentar de novo</string>
     <string id="ExitKeep">Sair, manter</string>
     <string id="Unfinished">Inacabada</string>
-    <string id="TapUp">TOQUE</string>
 
     <!-- recording: tip before the first match, start menu -->
     <string id="WristTitle">Relógio no pulso</string>
@@ -165,4 +164,12 @@
     <string id="GoldenHow">Ouro: 1.º 40-40</string>
     <string id="SilverHow">Prata: 2.º 40-40</string>
     <string id="StarHow">Star: 3.º 40-40</string>
+    <string id="AskPartner">Quem de nós primeiro?</string>
+    <string id="Me">Eu</string>
+    <string id="Mate">Meu parceiro</string>
+    <string id="SkipAsk">Saltar</string>
+    <string id="SkipHow">não perguntar mais</string>
+    <string id="OurServer">Quem de nós serve</string>
+    <string id="MeUp">EU</string>
+    <string id="MateUp">PARC</string>
 </strings>

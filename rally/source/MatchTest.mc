@@ -2513,3 +2513,204 @@ function proSetAfterContinueAndInHistory(logger as Logger) as Boolean {
     Test.assertEqual(m.ga, 7);
     return true;
 }
+
+// ---- doubles: which of us serves ----
+
+(:test)
+function partnerServesInTurns(logger as Logger) as Boolean {
+    // Both cases: our team serves first, their team serves first.
+    for (var first = 0; first < 2; first++) {
+        var m = new Match(SPORT_PADEL, [DEUCE_GOLDEN, 3, 0, 1], first);
+        Test.assertEqual(m.ourServer(), -1);
+        m.setOurServer(1);
+        var want = 1;
+        for (var i = 0; i < 12; i++) {
+            Test.assertEqual(m.ourServer(), want);
+            var ours = m.serve == US;
+            m.point(US);
+            // The same player in the whole game.
+            Test.assertEqual(m.ourServer(), want);
+            for (var k = 0; k < 3; k++) {
+                m.point(i % 2 == 0 ? US : THEM);
+            }
+            if (i % 2 == 1) {
+                m.point(THEM);
+            }
+            Test.assertEqual(m.ga + m.gb, i + 1);
+            if (ours) {
+                want = 1 - want;
+            }
+        }
+        Test.assert(m.isTiebreak());
+        // Tiebreak: 1 point, then 2 each, all four players in turns.
+        for (var i = 0; i < 12; i++) {
+            Test.assertEqual(m.ourServer(), want);
+            var was = m.serve;
+            m.point(i % 2 == 0 ? US : THEM);
+            if (was == US && m.serve == THEM) {
+                want = 1 - want;
+            }
+        }
+        // The tiebreak counts as one game: the next set goes on in turns.
+        var tbFirst = first;
+        m.point(US);
+        m.point(US);
+        Test.assertEqual(m.sets.size(), 1);
+        Test.assertEqual(m.ourServer(), tbFirst == US ? 0 : 1);
+    }
+    return true;
+}
+
+(:test)
+function partnerCorrectionAndUndo(logger as Logger) as Boolean {
+    var m = padel([DEUCE_GOLDEN, 3, 0, 1]);
+    m.setOurServer(0);
+    winGames(m, US, 2);
+    Test.assertEqual(m.ourServer(), 1);
+    // Wrong player: corrected for this set, points and undo stay.
+    m.setOurServer(0);
+    Test.assertEqual(m.ourServer(), 0);
+    m.point(US);
+    Test.assert(m.undo());
+    Test.assertEqual(m.ourServer(), 0);
+    Test.assert(m.undo());
+    // Back in their service game: the next one of us is still me.
+    Test.assertEqual(m.serve, THEM);
+    Test.assertEqual(m.ourServer(), 0);
+    m.point(US);
+    // "Change server": it is their game now, and I serve after it, or I served before it.
+    m.swapServe();
+    Test.assertEqual(m.serve, THEM);
+    // One of our games and one of theirs were played, so the next one of us is me.
+    Test.assertEqual(m.ourServer(), 0);
+    m.undo();
+    Test.assertEqual(m.serve, US);
+    Test.assertEqual(m.ourServer(), 0);
+    // A new set can start with the other one. An undo into the old set and back keeps it.
+    winGames(m, US, 4);
+    Test.assertEqual(m.sets.size(), 1);
+    var who = 1 - m.ourServer();
+    m.setOurServer(who);
+    Test.assertEqual(m.ourServer(), who);
+    m.undo();
+    Test.assertEqual(m.sets.size(), 0);
+    m.point(US);
+    Test.assertEqual(m.ourServer(), who);
+    // The look ahead (peek) and the timeline change nothing.
+    m.peek(US);
+    m.timeline();
+    Test.assertEqual(m.ourServer(), who);
+    // A set closed by hand on equal games.
+    winGames(m, US, 1);
+    winGames(m, THEM, 1);
+    m.endSet();
+    Test.assertEqual(m.sets.size(), 2);
+    Test.assertEqual(m.ourServer(), 1 - who);
+    // Other sports have no partner order here.
+    var v = new Match(SPORT_VOLLEY, null, US);
+    v.setOurServer(1);
+    Test.assertEqual(v.ourServer(), -1);
+    return true;
+}
+
+(:test)
+function partnerStaysAfterContinue(logger as Logger) as Boolean {
+    cleanKeys();
+    var g = new Game(SPORT_PADEL, [DEUCE_GOLDEN, 3, 0, 1], US, null, null);
+    g.setOurServer(1, true);
+    winGames(g.match, US, 2);
+    g.saveIfRecording();
+    g.setOurServer(1, true);
+    g.flush();
+    var s = savedSession() as Array;
+    var g2 = new Game(SPORT_PADEL, s[1] as Array<Number>, US, s[3] as Array, s[4] as Array);
+    Test.assertEqual(g2.match.ourServer(), 1);
+    // A new match asks again.
+    g2.newMatch(g2.rules, US);
+    Test.assertEqual(g2.match.ourServer(), -1);
+    // Skip is remembered for each sport.
+    Application.Storage.deleteValue("partner" + SPORT_PADEL);
+    Test.assert(askPartner(SPORT_PADEL));
+    setAskPartner(SPORT_PADEL, false);
+    Test.assert(!askPartner(SPORT_PADEL));
+    Test.assert(!askPartner(SPORT_SQUASH));
+    Application.Storage.deleteValue("partner" + SPORT_PADEL);
+    g.discard();
+    g2.discard();
+    cleanKeys();
+    return true;
+}
+
+(:test)
+function partnerSpecialCases(logger as Logger) as Boolean {
+    // Swap after one game: that game was theirs, so our first game is still to come.
+    var m = padel([DEUCE_GOLDEN, 3, 0, 1]);
+    m.setOurServer(0);
+    winGames(m, US, 1);
+    Test.assertEqual(m.ourServer(), 1);
+    m.swapServe();
+    Test.assertEqual(m.serve, US);
+    Test.assertEqual(m.ourServer(), 0);
+    // Pro set: 8 service games each, then the tiebreak starts with the first server again.
+    m = padel([DEUCE_GOLDEN, SETS_PRO, 0, 1]);
+    m.setOurServer(1);
+    for (var i = 0; i < 8; i++) {
+        winGames(m, US, 1);
+        winGames(m, THEM, 1);
+    }
+    Test.assert(m.isTiebreak());
+    Test.assertEqual(m.serve, US);
+    Test.assertEqual(m.ourServer(), 1);
+    m.point(US);
+    m.point(THEM);
+    m.point(US);
+    Test.assertEqual(m.serve, US);
+    Test.assertEqual(m.ourServer(), 0);
+    // Super tiebreak after 1-1 in sets: a new set, the choice can be made again.
+    m = padel([DEUCE_GOLDEN, 3, 1, 1]);
+    m.setOurServer(0);
+    winGames(m, US, 6);
+    winGames(m, THEM, 6);
+    Test.assert(m.isSuperTiebreak());
+    // 3 service games of ours in each set of 6 games.
+    Test.assertEqual(m.serve, US);
+    Test.assertEqual(m.ourServer(), 0);
+    m.point(US);
+    m.point(US);
+    m.point(US);
+    Test.assertEqual(m.ourServer(), 1);
+    // A set closed by mistake, a choice in the new set, then undo: the old choice does not come back.
+    m = padel([DEUCE_GOLDEN, SETS_OPEN, 0, 1]);
+    m.setOurServer(0);
+    winGames(m, US, 1);
+    m.point(US);
+    m.endSet();
+    // The game in the middle did not count: they serve again, then my partner.
+    Test.assertEqual(m.serve, THEM);
+    Test.assertEqual(m.ourServer(), 1);
+    m.setOurServer(0);
+    m.undo();
+    Test.assertEqual(m.ours.size(), 1);
+    m.point(US);
+    m.endSet();
+    Test.assertEqual(m.ourServer(), 1);
+    // Bad data in storage.
+    cleanKeys();
+    var g = new Game(SPORT_PADEL, null, US, null, null);
+    g.match.point(US);
+    g.saveIfRecording();
+    var bad = [1, "x", 7] as Array<Application.Storage.ValueType>;
+    var live = Application.Storage.getValue(KEY_LIVE);
+    if (live instanceof Dictionary) {
+        live.put("ours", bad);
+        Application.Storage.setValue(KEY_LIVE, live as Dictionary<Application.Storage.KeyType, Application.Storage.ValueType>);
+        var g2 = new Game(SPORT_PADEL, null, US, g.match.log(), []);
+        Test.assertEqual(g2.match.ours[0], 1);
+        Test.assertEqual(g2.match.ours[1], -1);
+        Test.assertEqual(g2.match.ours[2], -1);
+        g2.discard();
+    }
+    g.discard();
+    cleanKeys();
+    return true;
+}

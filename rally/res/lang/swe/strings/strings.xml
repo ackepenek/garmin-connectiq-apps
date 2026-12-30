@@ -57,7 +57,7 @@
     <string id="Continue">Fortsätt</string>
     <string id="NewMatch">Ny match</string>
     <string id="StartMatch">Starta match</string>
-    <string id="ThenServe">sedan: vem servar först</string>
+    <string id="ThenServe">sedan: vem servar</string>
     <string id="RuleDeuce">Vid 40-40</string>
     <string id="Advantage2">Fördel</string>
     <string id="NoAd">No-ad (nästa avgör)</string>
@@ -140,7 +140,6 @@
     <string id="TryAgain">Försök igen</string>
     <string id="ExitKeep">Avsluta, behåll</string>
     <string id="Unfinished">Oavslutad</string>
-    <string id="TapUp">TRYCK</string>
 
     <!-- recording: tip before the first match, start menu -->
     <string id="WristTitle">Ha klockan på dig</string>
@@ -170,4 +169,12 @@
     <string id="GoldenHow">Golden: 1:a deuce</string>
     <string id="SilverHow">Silver: 2:a deuce</string>
     <string id="StarHow">Star: 3:e deuce</string>
+    <string id="AskPartner">Vem av oss först?</string>
+    <string id="Me">Jag</string>
+    <string id="Mate">Min partner</string>
+    <string id="SkipAsk">Hoppa över</string>
+    <string id="SkipHow">fråga inte igen</string>
+    <string id="OurServer">Vår servare</string>
+    <string id="MeUp">JAG</string>
+    <string id="MateUp">PART</string>
 </strings>

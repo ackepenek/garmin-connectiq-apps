@@ -74,7 +74,7 @@
     <string id="Continue">Continue</string>
     <string id="NewMatch">New match</string>
     <string id="StartMatch">Start match</string>
-    <string id="ThenServe">next: who serves first</string>
+    <string id="ThenServe">next: who serves</string>
     <string id="RuleDeuce">At 40-40</string>
     <string id="Advantage2">Advantage</string>
     <string id="Golden2">Golden point</string>
@@ -167,7 +167,6 @@
     <string id="TryAgain">Try again</string>
     <string id="ExitKeep">Exit, keep for later</string>
     <string id="Unfinished">Unfinished</string>
-    <string id="TapUp">TAP</string>
 
     <!-- recording: tip before the first match, start menu -->
     <string id="WristTitle">Keep the watch on</string>
@@ -198,4 +197,12 @@
     <string id="GoldenHow">Golden: 1st deuce</string>
     <string id="SilverHow">Silver: 2nd deuce</string>
     <string id="StarHow">Star: 3rd deuce</string>
+    <string id="AskPartner">Who of us first?</string>
+    <string id="Me">Me</string>
+    <string id="Mate">My partner</string>
+    <string id="SkipAsk">Skip</string>
+    <string id="SkipHow">do not ask again</string>
+    <string id="OurServer">Our server</string>
+    <string id="MeUp">ME</string>
+    <string id="MateUp">MATE</string>
 </strings>

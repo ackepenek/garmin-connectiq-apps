@@ -160,7 +160,6 @@
     <string id="TryAgain">Повторить</string>
     <string id="ExitKeep">Выйти, сохранить</string>
     <string id="Unfinished">Не завершён</string>
-    <string id="TapUp">КАСАНИЕ</string>
 
     <!-- recording: tip before the first match, start menu -->
     <string id="WristTitle">Не снимайте часы</string>
@@ -190,4 +189,12 @@
     <string id="GoldenHow">Золото: 1-е ровно</string>
     <string id="SilverHow">Silver: 2-е ровно</string>
     <string id="StarHow">Star: 3-е ровно</string>
+    <string id="AskPartner">Кто из нас первый?</string>
+    <string id="Me">Я</string>
+    <string id="Mate">Мой партнёр</string>
+    <string id="SkipAsk">Пропустить</string>
+    <string id="SkipHow">больше не спрашивать</string>
+    <string id="OurServer">Кто из нас подаёт</string>
+    <string id="MeUp">Я</string>
+    <string id="MateUp">ПАРТ</string>
 </strings>

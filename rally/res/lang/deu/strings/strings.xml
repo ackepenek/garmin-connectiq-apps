@@ -142,7 +142,6 @@
     <string id="TryAgain">Erneut versuchen</string>
     <string id="ExitKeep">Beenden, später weiter</string>
     <string id="Unfinished">Nicht beendet</string>
-    <string id="TapUp">TIPPEN</string>
 
     <!-- recording: tip before the first match, start menu -->
     <string id="WristTitle">Uhr anbehalten</string>
@@ -173,4 +172,12 @@
     <string id="GoldenHow">Gold: 1. Einstand</string>
     <string id="SilverHow">Silver: 2. Einstand</string>
     <string id="StarHow">Star: 3. Einstand</string>
+    <string id="AskPartner">Wer von uns zuerst?</string>
+    <string id="Me">Ich</string>
+    <string id="Mate">Mein Partner</string>
+    <string id="SkipAsk">Überspringen</string>
+    <string id="SkipHow">nicht mehr fragen</string>
+    <string id="OurServer">Wer von uns</string>
+    <string id="MeUp">ICH</string>
+    <string id="MateUp">PART</string>
 </strings>

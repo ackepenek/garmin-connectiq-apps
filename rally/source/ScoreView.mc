@@ -126,7 +126,7 @@ class ScoreView extends WatchUi.View {
         }
     }
 
-    // Touch-only watch (Venu, vivoactive): no UP / DOWN arcs, a "TAP" cue in each half instead.
+    // Touch-only watch (Venu, vivoactive): no UP / DOWN arcs, a "+1" cue in each half instead.
     hidden var _touchOnly as Boolean = false;
 
     function onShow() as Void {
@@ -732,7 +732,7 @@ class ScoreView extends WatchUi.View {
         var sideColor = side == US ? C_US : C_THEM;
         var lx = cx - 116;
         dc.setColor(sideColor, Graphics.COLOR_TRANSPARENT);
-        dText(dc, lx, y - 20, Graphics.FONT_XTINY, rs(side == US ? Rez.Strings.Us : Rez.Strings.Them), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dText(dc, lx, y - 20, Graphics.FONT_XTINY, rs(teamName(m, side)), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         if (m.serve == side && m.over == 0) {
             var courtSide = m.serveSide();
             // Match keeps "R" / "L" as codes; the screen shows the word of the language ("" = no side).
@@ -881,20 +881,17 @@ class ScoreView extends WatchUi.View {
     // [text, font, fitted text] of the row cue, fitted once.
     hidden var _cueFit as Array? = null;
 
-    // A faint cue at the left of each score row: "TAP" on touch-only watches, or "+1" where
+    // A faint "+1" at the left of each score row: on touch-only watches (tap the row), or where
     // the "+1" words cannot be drawn on the bezel (no vector font).
     hidden function drawCues(dc as Graphics.Dc) as Void {
         if (_game.match.over != 0) {
             return;
         }
-        var text;
-        if (_touchOnly) {
-            text = rs(Rez.Strings.TapUp);
-        } else if (!(dc has :drawRadialText) || !(numFont(22) instanceof Graphics.VectorFont)) {
-            text = "+1";
-        } else {
+        if (!_touchOnly && (dc has :drawRadialText) && numFont(22) instanceof Graphics.VectorFont) {
             return;
         }
+        // No word like "TAP" here: it does not fit in most languages.
+        var text = "+1";
         var cf = _cueFit;
         if (cf == null || !(cf[0] as String).equals(text)) {
             // At most 70 px: it ends left of the US / THEM label and the serve dot.
@@ -1140,7 +1137,7 @@ class ScoreView extends WatchUi.View {
         } else {
             var server = m.serve;
             dc.setColor(fade(server == US ? C_US : C_THEM, fk), Graphics.COLOR_TRANSPARENT);
-            dText(dc, cx, 316 + dy, Graphics.FONT_TINY, rs(Rez.Strings.ServeNext) + " " + rs(server == US ? Rez.Strings.Us : Rez.Strings.Them), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            dText(dc, cx, 316 + dy, Graphics.FONT_TINY, rs(Rez.Strings.ServeNext) + " " + rs(teamName(m, server)), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         }
         drawFooter(dc, cx, 404, false);
     }

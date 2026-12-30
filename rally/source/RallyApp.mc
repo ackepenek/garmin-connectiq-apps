@@ -1104,23 +1104,121 @@ class ServeDelegate extends WatchUi.BehaviorDelegate {
             (page as ServeView).rest();
         }
         try {
-            if (_game != null) {
-                var g = _game as Game;
-                g.newMatch(_rules, first);
-                g.resume();
-                if (_view != null) {
-                    (_view as ScoreView).changed();
-                }
-                WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
+            if (askPartner(_sport)) {
+                WatchUi.switchToView(partnerMenu(_sport), new PartnerDelegate(_sport, _rules, _game, _view, first, rematch), WatchUi.SLIDE_IMMEDIATE);
             } else {
-                // A new session replaces the unfinished one: the new Game writes its own session
-                // over it. If the start fails, the old session is still there for "Continue".
-                startGame(_sport, _rules, first, null, null);
+                beginMatch(_sport, _rules, _game, _view, first, -1);
             }
         } catch (e) {
             dbg("serve.choose failed");
             _done = false;
         }
+    }
+}
+
+// Starts the match, in the running session or in a new one. who = who of us serves first, -1 = not said.
+function beginMatch(sport as Number, rules as Array<Number>, game as Game?, view as ScoreView?, first as Number, who as Number) as Void {
+    if (game != null) {
+        game.newMatch(rules, first);
+        game.setOurServer(who, true);
+        game.resume();
+        if (view != null) {
+            view.changed();
+        }
+        WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
+        return;
+    }
+    // A new session replaces the unfinished one: the new Game writes its own session
+    // over it. If the start fails, the old session is still there for "Continue".
+    startGame(sport, rules, first, null, null);
+    var g = getApp().game;
+    if (g != null) {
+        g.setOurServer(who, true);
+    }
+}
+
+// ---- doubles: who of us serves first ----
+
+// True when the question comes at the start of a match: padel and tennis, until the user skips it once.
+// "Our server" in the menu of a match turns it on again.
+function askPartner(sport as Number) as Boolean {
+    if (sport != SPORT_PADEL && sport != SPORT_TENNIS) {
+        return false;
+    }
+    try {
+        var v = Application.Storage.getValue("partner" + sport);
+        return !(v instanceof Boolean) || v;
+    } catch (e) {
+        return false;
+    }
+}
+
+function setAskPartner(sport as Number, on as Boolean) as Void {
+    try {
+        Application.Storage.setValue("partner" + sport, on);
+    } catch (e) {
+        dbg("partner setting failed");
+    }
+}
+
+function partnerMenu(sport as Number) as WatchUi.Menu2 {
+    var menu = rmenu(new RTitle(sportUpper(sport), str(Rez.Strings.AskPartner), sportColor(sport)));
+    menu.addItem(new RItem(0, str(Rez.Strings.Me), null, IC_PLAY, C_US));
+    menu.addItem(new RItem(1, str(Rez.Strings.Mate), null, IC_PLAY, C_US));
+    menu.addItem(new RItem(:skip, str(Rez.Strings.SkipAsk), str(Rez.Strings.SkipHow), IC_X, sportColor(sport)));
+    return menu;
+}
+
+class PartnerDelegate extends WatchUi.Menu2InputDelegate {
+    hidden var _sport as Number;
+    hidden var _rules as Array<Number>;
+    hidden var _game as Game?;
+    hidden var _view as ScoreView?;
+    hidden var _first as Number;
+    hidden var _rematch as Boolean;
+    hidden var _done as Boolean = false;
+    hidden var _openAt as Number = System.getTimer();
+
+    function initialize(sport as Number, rules as Array<Number>, game as Game?, view as ScoreView?, first as Number, rematch as Boolean) {
+        Menu2InputDelegate.initialize();
+        _sport = sport;
+        _rules = rules;
+        _game = game;
+        _view = view;
+        _first = first;
+        _rematch = rematch;
+    }
+
+    function onSelect(item as WatchUi.MenuItem) as Void {
+        var id = item.getId();
+        dbg("partner.onSelect " + id);
+        // A double tap on "Who serves first?" must not answer this question too.
+        if (_done || System.getTimer() - _openAt < 400) {
+            return;
+        }
+        _done = true;
+        try {
+            if (id == :skip) {
+                setAskPartner(_sport, false);
+            }
+            beginMatch(_sport, _rules, _game, _view, _first, id == :skip ? -1 : id as Number);
+        } catch (e) {
+            dbg("partner.onSelect failed");
+            _done = false;
+        }
+    }
+
+    // Back to "Who serves first?".
+    function onBack() as Void {
+        dbg("partner.onBack");
+        if (_done) {
+            return;
+        }
+        var sv = new ServeView(_sport, _game);
+        var sd = new ServeDelegate(_sport, _rules, _game, _view);
+        sd.rematch = _rematch;
+        sd.page = sv;
+        WatchUi.switchToView(sv, sd, WatchUi.SLIDE_IMMEDIATE);
     }
 }
 
@@ -1209,6 +1307,10 @@ function pauseMenu(game as Game, view as ScoreView) as WatchUi.Menu2 {
         menu.addItem(new RItem(:resume, tx[PT_RESUME], null, IC_PLAY, sc));
         menu.addItem(new RItem(:fix, tx[PT_FIX], m.hasPoints() ? m.liveText() : null, IC_FIX, sc));
         menu.addItem(new RItem(:swap, tx[PT_SWAP], tx[PT_SERVING] + " " + tx[m.serve == US ? PT_US : PT_THEM], IC_SWAP, sc));
+        if (m.usesGames()) {
+            var who = m.ourServer();
+            menu.addItem(new RItem(:ours, str(Rez.Strings.OurServer), who < 0 ? "–" : str(who == 0 ? Rez.Strings.Me : Rez.Strings.Mate), IC_SWAP, sc));
+        }
         if (m.canEndSet()) {
             menu.addItem(new RItem(:endSet, tx[PT_END_SET], m.ga + "-" + m.gb, IC_FIX, sc));
         }
@@ -1250,6 +1352,11 @@ class PauseMenuDelegate extends WatchUi.Menu2InputDelegate {
             } else if (id == :swap) {
                 _game.swapServe();
                 // No resume buzz here: it would cut the swap pattern.
+                close();
+            } else if (id == :ours) {
+                // The other one of us. The question at the start comes back too.
+                _game.setOurServer(_game.match.ourServer() == 0 ? 1 : 0, false);
+                setAskPartner(_game.sport, true);
                 close();
             } else if (id == :endSet) {
                 _game.endSet();

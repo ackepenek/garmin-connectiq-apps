@@ -150,6 +150,10 @@ class Match {
     hidden var _deuces as Number = 0;    // padel: deuces in the current game
     hidden var _tbFirst as Number = US;  // first server of the current tiebreak
     hidden var _setFirst as Number = US; // first server of the current set
+    // Padel and tennis doubles: which of us serves (0 = me, 1 = my partner). Not in the log: it changes no score.
+    // First of us in each set, -1 = not said. A set without a choice goes on in turns from the set before.
+    var ours as Array<Number> = [] as Array<Number>;
+    hidden var _turns as Array<Number> = [] as Array<Number>;   // serve turns of our team in each finished set
     hidden var _run as Number = 0;       // squash: points the server won in a row since the serve came over
     hidden var _log as Array<Number> = [] as Array<Number>;
     hidden var _gameStart as Number = 0; // log index where the current game (padel) or set (others) started
@@ -304,9 +308,14 @@ class Match {
         if (n == 0) {
             return false;
         }
+        var last = _log[n - 1];
         _log = _log.slice(0, n - 1);
         rev += 1;
         replay();
+        if (last == LOG_END && ours.size() > sets.size() + 1) {
+            // The set was closed by mistake: a choice made for the set after it does not count.
+            ours = ours.slice(0, sets.size() + 1);
+        }
         return true;
     }
 
@@ -345,6 +354,49 @@ class Match {
         return -1;
     }
 
+    // Serve turns our team had in this set before the current one (while they serve: before our next one).
+    // In a set the teams serve in turns, and so do the partners. In a tiebreak a turn is 1 point, then 2 points each.
+    hidden function ourTurn() as Number {
+        var g = ga + gb;
+        if (isTiebreak()) {
+            var k = (a + b + 1) / 2;
+            return g / 2 + (_tbFirst == US ? (k + 1) / 2 : k / 2);
+        }
+        // Did our team serve the first game of this set?
+        var usFirst = (g % 2 == 0) == (serve == US);
+        return usFirst ? (g + 1) / 2 : g / 2;
+    }
+
+    // Who of us serves now, or next while they serve: 0 = me, 1 = my partner, -1 = not known.
+    function ourServer() as Number {
+        if (!usesGames()) {
+            return -1;
+        }
+        var s = -1;
+        for (var i = 0; i <= sets.size(); i++) {
+            if (i < ours.size() && ours[i] >= 0) {
+                s = ours[i];
+            } else if (s >= 0 && i > 0) {
+                s = (s + _turns[i - 1]) % 2;
+            }
+        }
+        return s < 0 ? -1 : (s + ourTurn()) % 2;
+    }
+
+    // Says who of us serves now (or next). The order in a set is fixed, so this corrects the whole set.
+    function setOurServer(who as Number) as Void {
+        if (!usesGames() || (who != 0 && who != 1)) {
+            return;
+        }
+        var n = sets.size();
+        var list = ours.slice(0, ours.size() < n ? ours.size() : n);
+        while (list.size() < n) {
+            list.add(-1);
+        }
+        list.add((who + ourTurn()) % 2);
+        ours = list;
+    }
+
     // Copy of the log, to save the match.
     function log() as Array<Number> {
         return _log.slice(0, null);
@@ -380,6 +432,7 @@ class Match {
         interval = false;
         sets = [] as Array<Array<Number> >;
         winners = [] as Array<Number>;
+        _turns = [] as Array<Number>;
         _gp = 0;
         _deuces = 0;
         _tbFirst = first;
@@ -776,6 +829,7 @@ class Match {
         var res = [ga, gb, SET_CUT] as Array<Number>;
         var ev;
         if (ga == gb) {
+            _turns.add(ourTurn());
             sets.add(res);
             ga = 0;
             gb = 0;
@@ -834,6 +888,7 @@ class Match {
     }
 
     hidden function winSet(side as Number, res as Array<Number>) as Number {
+        _turns.add(usesGames() ? ourTurn() : 0);
         sets.add(res);
         ga = 0;
         gb = 0;
@@ -881,6 +936,7 @@ class Match {
         var nw = s[11] as Number;
         if (sets.size() > ns) {
             sets = sets.slice(0, ns);
+            _turns = _turns.slice(0, ns);
         }
         if (winners.size() > nw) {
             winners = winners.slice(0, nw);

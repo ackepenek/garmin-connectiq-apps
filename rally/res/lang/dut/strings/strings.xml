@@ -55,7 +55,7 @@
     <string id="Continue">Doorgaan</string>
     <string id="NewMatch">Nieuwe wedstrijd</string>
     <string id="StartMatch">Start wedstrijd</string>
-    <string id="ThenServe">daarna: wie serveert</string>
+    <string id="ThenServe">dan: wie serveert</string>
     <string id="RuleDeuce">Bij 40-40</string>
     <string id="Advantage2">Voordeel</string>
     <string id="NoAd">No-ad (beslist)</string>
@@ -130,7 +130,6 @@
     <string id="TryAgain">Opnieuw proberen</string>
     <string id="ExitKeep">Stoppen, later verder</string>
     <string id="Unfinished">Niet af</string>
-    <string id="TapUp">TIK</string>
 
     <!-- recording: tip before the first match, start menu -->
     <string id="WristTitle">Houd je horloge om</string>
@@ -158,4 +157,12 @@
     <string id="GoldenHow">Golden: 1e deuce</string>
     <string id="SilverHow">Silver: 2e deuce</string>
     <string id="StarHow">Star: 3e deuce</string>
+    <string id="AskPartner">Wie van ons eerst?</string>
+    <string id="Me">Ik</string>
+    <string id="Mate">Mijn partner</string>
+    <string id="SkipAsk">Overslaan</string>
+    <string id="SkipHow">niet meer vragen</string>
+    <string id="OurServer">Onze serveerder</string>
+    <string id="MeUp">IK</string>
+    <string id="MateUp">MAAT</string>
 </strings>

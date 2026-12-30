@@ -636,7 +636,7 @@ class CourtPage {
         var tc = C_SOFT;
         if (live) {
             tc = sc;
-            shortText = str(server == US ? Rez.Strings.Us : Rez.Strings.Them);
+            shortText = str(teamName(m, server));
             var tail = "";
             if (picks) {
                 // Squash: first serve of a hand, the server chooses the box.
@@ -674,6 +674,15 @@ class CourtPage {
         }
         dText(dc, SX, 408, sf[1] as Graphics.FontType, sf[2] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
+}
+
+// The name of a side. While our team serves and we know who of us it is: "ME" or the partner.
+function teamName(m as Match, side as Number) as ResourceId {
+    if (side != US) {
+        return Rez.Strings.Them;
+    }
+    var who = m.serve == US && m.over == 0 ? m.ourServer() : -1;
+    return who < 0 ? Rez.Strings.Us : (who == 0 ? Rez.Strings.MeUp : Rez.Strings.MateUp);
 }
 
 // ---- momentum page ----

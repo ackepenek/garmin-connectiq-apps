@@ -64,7 +64,7 @@
     <string id="Continue">Devam et</string>
     <string id="NewMatch">Yeni maç</string>
     <string id="StartMatch">Maçı başlat</string>
-    <string id="ThenServe">sonra: ilk servis kimde</string>
+    <string id="ThenServe">sonra: ilk servis</string>
     <string id="RuleDeuce">40-40'ta</string>
     <string id="Advantage2">Avantaj</string>
     <string id="Golden2">Altın sayı</string>
@@ -150,7 +150,6 @@
     <string id="TryAgain">Tekrar dene</string>
     <string id="ExitKeep">Çık, sonra devam et</string>
     <string id="Unfinished">Bitmedi</string>
-    <string id="TapUp">DOKUN</string>
 
     <!-- recording: tip before the first match, start menu -->
     <string id="WristTitle">Saati çıkarma</string>
@@ -181,4 +180,12 @@
     <string id="GoldenHow">Altın: 1. deuce</string>
     <string id="SilverHow">Gümüş: 2. deuce</string>
     <string id="StarHow">Yıldız: 3. deuce</string>
+    <string id="AskPartner">Bizden ilk kim?</string>
+    <string id="Me">Ben</string>
+    <string id="Mate">Partnerim</string>
+    <string id="SkipAsk">Geç</string>
+    <string id="SkipHow">bir daha sorma</string>
+    <string id="OurServer">Bizim servisçi</string>
+    <string id="MeUp">BEN</string>
+    <string id="MateUp">PART</string>
 </strings>
