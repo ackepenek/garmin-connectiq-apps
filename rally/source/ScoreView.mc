@@ -1006,7 +1006,7 @@ class ScoreView extends WatchUi.View {
         var color = fx.side == US ? C_US : C_THEM;
         var k = easeOut(seg(now - fx.at, 0, 300));
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        drawFitMoving(dc, 1, cx, toN(84 - 20 * (1.0 - k)), txtFont(36), info[0] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER, 0);
+        drawFitMoving(dc, 1, cx, toN(84 - 20 * (1.0 - k)), txtFont(36), fx.title != null ? fx.title as String : info[0] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER, 0);
         if (_game.match.over == 0 && _game.overlayEnds) {
             // Change ends must be seen at once, not only after the scene.
             pill(dc, cx, 132, rs(Rez.Strings.ChangeEnds), C_WHITE, true);

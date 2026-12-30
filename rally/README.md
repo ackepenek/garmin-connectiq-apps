@@ -8,8 +8,9 @@ each button does one thing, and the screen tells you what happens next.
 
 ## Sports
 
-Each sport has its own score screen and its own win animations. A won game or set plays one of 13
-scenes in random order; a won match plays the trophy. If THEM win, a calm scene plays instead.
+Each sport has its own score screen and its own win animations. A won game or set plays one of 14
+scenes in random order; a won match plays the trophy. A comeback, a saved match point and a long run of points
+have their own scene. If THEM win, a calm scene plays instead.
 Win scenes can be turned off in the menu (**Effects**). GIFs from the simulator (`make anims`).
 
 ### Padel

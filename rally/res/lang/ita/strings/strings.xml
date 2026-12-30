@@ -177,4 +177,7 @@
     <string id="OurServer">Chi serve di noi</string>
     <string id="MeUp">IO</string>
     <string id="MateUp">COMP</string>
+    <string id="ComebackUp">RIMONTA!</string>
+    <string id="SavedUp">ANCORA IN GIOCO!</string>
+    <string id="RunUp">$1$ DI FILA</string>
 </strings>

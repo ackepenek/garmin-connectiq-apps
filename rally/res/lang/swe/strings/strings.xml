@@ -177,4 +177,7 @@
     <string id="OurServer">Vår servare</string>
     <string id="MeUp">JAG</string>
     <string id="MateUp">PART</string>
+    <string id="ComebackUp">VÄNDNING!</string>
+    <string id="SavedUp">KVAR I MATCHEN!</string>
+    <string id="RunUp">$1$ I RAD</string>
 </strings>

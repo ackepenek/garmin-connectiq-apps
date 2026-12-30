@@ -186,4 +186,7 @@
     <string id="OurServer">Nuestro saque</string>
     <string id="MeUp">YO</string>
     <string id="MateUp">COMP</string>
+    <string id="ComebackUp">¡REMONTADA!</string>
+    <string id="SavedUp">¡SEGUIMOS!</string>
+    <string id="RunUp">$1$ SEGUIDOS</string>
 </strings>

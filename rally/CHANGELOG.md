@@ -1,6 +1,8 @@
 # Rally changelog
 
 ## Unreleased
+- New win scenes for special moments: a comeback, a saved match point, a long run of points.
+- Every sport has one more win scene.
 - Padel and tennis doubles: say once who of you serves first, and the watch shows whose turn it is. You can skip it.
 - Touch watches: +1 next to the score, because the word TAP was cut in some languages.
 - Padel and tennis: new match type, one long set to 9 games with a tiebreak at 8-8.

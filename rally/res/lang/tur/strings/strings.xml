@@ -188,4 +188,7 @@
     <string id="OurServer">Bizim servisçi</string>
     <string id="MeUp">BEN</string>
     <string id="MateUp">PART</string>
+    <string id="ComebackUp">GERİ DÖNÜŞ!</string>
+    <string id="SavedUp">MAÇ DEVAM!</string>
+    <string id="RunUp">ÜST ÜSTE $1$ SAYI</string>
 </strings>

@@ -197,4 +197,7 @@
     <string id="OurServer">Кто из нас подаёт</string>
     <string id="MeUp">Я</string>
     <string id="MateUp">ПАРТ</string>
+    <string id="ComebackUp">КАМБЭК!</string>
+    <string id="SavedUp">МЫ ЕЩЁ В ИГРЕ!</string>
+    <string id="RunUp">$1$ ПОДРЯД</string>
 </strings>

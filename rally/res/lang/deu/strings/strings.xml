@@ -180,4 +180,7 @@
     <string id="OurServer">Wer von uns</string>
     <string id="MeUp">ICH</string>
     <string id="MateUp">PART</string>
+    <string id="ComebackUp">AUFHOLJAGD!</string>
+    <string id="SavedUp">NOCH DABEI!</string>
+    <string id="RunUp">$1$ IN FOLGE</string>
 </strings>

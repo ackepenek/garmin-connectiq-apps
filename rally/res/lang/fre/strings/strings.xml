@@ -169,4 +169,7 @@
     <string id="OurServer">Notre serveur</string>
     <string id="MeUp">MOI</string>
     <string id="MateUp">PART</string>
+    <string id="ComebackUp">REMONTÉE !</string>
+    <string id="SavedUp">TOUJOURS LÀ !</string>
+    <string id="RunUp">$1$ D'AFFILÉE</string>
 </strings>

@@ -528,6 +528,47 @@ class Match {
         return out;
     }
 
+    // About the last point, when it ended a game or set: [points our team won in a row, lowest lead in that game (points),
+    // lowest lead in that set (games), lowest lead in that set (points)]. Lead = us minus them, 0 when never behind.
+    // One pass like timeline(), but without its big list: Game.point() needs it while a page may hold that list.
+    function lastWin() as Array<Number> {
+        var n = _log.size();
+        var ends = changeEnds;
+        var iv = interval;
+        var run = 0;
+        var d = [0, 0, 0] as Array<Number>;      // lead now: game points, set games, set points
+        var low = [0, 0, 0] as Array<Number>;
+        var out = [0, 0, 0, 0] as Array<Number>;
+        reset();
+        for (var i = 0; i < n && over == 0; i++) {
+            var e = _log[i];
+            var ev = step(i);
+            if (e == US || e == THEM) {
+                var w = e == US ? 1 : -1;
+                run = w > 0 ? run + 1 : 0;
+                d[0] += w;
+                d[1] += ev >= EV_GAME ? w : 0;
+                d[2] += w;
+                for (var j = 0; j < 3; j++) {
+                    low[j] = d[j] < low[j] ? d[j] : low[j];
+                    out[j + 1] = low[j];
+                }
+                out[0] = run;
+            }
+            if (ev >= EV_GAME) {
+                d[0] = 0;
+                low[0] = 0;
+            }
+            if (ev >= EV_SET) {
+                d = [0, 0, 0] as Array<Number>;
+                low = [0, 0, 0] as Array<Number>;
+            }
+        }
+        changeEnds = ends;
+        interval = iv;
+        return out;
+    }
+
     // What one more point for side would cause, without changing the state.
     // Views ask this on every frame: the answer is kept until the log changes.
     hidden var _peekRev as Number = -1;

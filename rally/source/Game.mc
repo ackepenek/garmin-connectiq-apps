@@ -34,6 +34,7 @@ class Game {
     var popSide as Number = -1;
     var popAt as Number = 0;
     var popKind as Number = 0;     // style of the point animation, changes on every point
+    hidden var _savedAt as Number = 0;   // points played when we last saved a match point, 0 = none
     var overlayEv as Number = 0;       // EV_GAME or EV_SET while the "game won" card shows
     var overlaySide as Number = US;
     var overlayEnds as Boolean = false;
@@ -129,6 +130,7 @@ class Game {
             // so scoring never stops and no point is lost.
             archive();
             var who = match.ourServer();
+            _savedAt = 0;
             match = new Match(sport, rules, match.serve);
             match.setOurServer(who);
             restartClock();
@@ -136,9 +138,15 @@ class Game {
             persist();
             showToast(str(Rez.Strings.LogFull), C_WARN, 3000);
         }
+        // Their match point, and our team wins this point: saved.
+        var saves = side == US && match.peek(THEM) == EV_MATCH;
         var ev = match.point(side);
         if (ev == 0) {
             return 0;
+        }
+        var played = match.wa + match.wb;
+        if (saves) {
+            _savedAt = played;
         }
         var now = System.getTimer();
         popSide = side;
@@ -154,6 +162,19 @@ class Game {
         overlayEv = 0;
         var ends = match.changeEnds;
         fx.stop();
+        var wins = side == US && (ev >= EV_SET || (match.usesGames() && ev == EV_GAME));
+        var wasSaved = _savedAt > 0;
+        if (wins) {
+            _savedAt = 0;
+        }
+        if (wins && animEnabled()) {
+            var sp = specialMoment(match, ev, wasSaved);
+            fx.next = sp[0];
+            fx.moments = sp[1];
+            // A won match after a save: its own scene, but the title says "you won".
+            fx.nextTitle = sp[0] == MO_NONE || (sp[0] == MO_SAVED && ev == EV_MATCH) ? null : (sp[0] == MO_RUN ? Lang.format(str(Rez.Strings.RunUp), [sp[1]])
+                : str(sp[0] == MO_SAVED ? Rez.Strings.SavedUp : Rez.Strings.ComebackUp));
+        }
         if ((match.usesGames() && ev == EV_GAME) || ev == EV_SET) {
             overlayEv = ev;
             overlaySide = side;
@@ -166,6 +187,9 @@ class Game {
             showToast(str(Rez.Strings.ChangeEnds), C_WHITE, 3500);
         } else if (match.interval) {
             showToast(str(Rez.Strings.Interval), C_WHITE, 3500);
+        } else if (saves && match.peek(THEM) != EV_MATCH) {
+            // Only when no other match point waits: that banner is more important.
+            showToast(str(Rez.Strings.SavedUp), C_GOLD, 2500);
         }
         var extra = ends ? VIBE_ENDS : null;
         var pointVibe = side == US ? VIBE_POINT_US : VIBE_POINT_THEM;
@@ -195,6 +219,7 @@ class Game {
         if (_closed || !match.removeLast(side)) {
             return false;
         }
+        _savedAt = 0;   // the score before it was wrong, so maybe it was no match point
         // The removed point and the later points that no longer fit.
         var n = pointTimes.size() - 1 - match.dropped;
         pointTimes = pointTimes.slice(0, n > 0 ? n : 0);
@@ -206,6 +231,9 @@ class Game {
         dbg("game.undo");
         if (_closed) {
             return false;
+        }
+        if (_savedAt >= match.wa + match.wb && match.lastEntry() == US && match.undoRestores() < 0) {
+            _savedAt = 0;   // the save itself is undone
         }
         // Undo after Fix > Remove point puts that point back (its time is not known: no point time).
         var back = match.undoRestores();
@@ -299,6 +327,7 @@ class Game {
         dbg("game.newMatch");
         archive();
         rules = cleanRules(sport, r);
+        _savedAt = 0;
         match = new Match(sport, rules, firstServer);
         restartClock();
         // Now, not at the next quiet moment: after a crash the ended match must not be there twice.
