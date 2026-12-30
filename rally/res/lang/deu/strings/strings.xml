@@ -154,6 +154,7 @@
     <string id="RecordIsOff">Aufnahme aus</string>
     <string id="WatchClosed">Uhr hat Rally beendet</string>
     <string id="MatchSaved">Match gespeichert</string>
+    <string id="ProSet">1 Satz, 9 Spiele</string>
     <string id="OpenMatch">Offenes Match</string>
     <string id="EndSet">Satz jetzt beenden</string>
     <string id="SetEnded">Satz beendet</string>

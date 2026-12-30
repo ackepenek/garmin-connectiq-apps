@@ -172,6 +172,7 @@
     <string id="RecordIsOff">Запись выкл.</string>
     <string id="WatchClosed">Часы закрыли Rally</string>
     <string id="MatchSaved">Матч сохранён</string>
+    <string id="ProSet">1 сет, 9 геймов</string>
     <string id="OpenMatch">Без лимита сетов</string>
     <string id="EndSet">Завершить сет</string>
     <string id="SetEnded">Сет завершён</string>

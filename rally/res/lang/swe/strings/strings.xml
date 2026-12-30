@@ -152,6 +152,7 @@
     <string id="RecordIsOff">Inspelning är av</string>
     <string id="WatchClosed">Klockan stängde Rally</string>
     <string id="MatchSaved">Matchen sparad</string>
+    <string id="ProSet">1 set, 9 game</string>
     <string id="OpenMatch">Öppen match</string>
     <string id="EndSet">Avsluta setet nu</string>
     <string id="SetEnded">Set avslutat</string>

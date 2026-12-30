@@ -162,6 +162,7 @@
     <string id="RecordIsOff">Kayıt kapalı</string>
     <string id="WatchClosed">Saat Rally'yi kapattı</string>
     <string id="MatchSaved">Maçın kayıtlı</string>
+    <string id="ProSet">9 oyunluk set</string>
     <string id="OpenMatch">Serbest maç</string>
     <string id="EndSet">Seti şimdi bitir</string>
     <string id="SetEnded">Set bitti</string>

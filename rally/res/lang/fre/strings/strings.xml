@@ -145,6 +145,7 @@
     <string id="RecordIsOff">Enreg. coupé</string>
     <string id="WatchClosed">Fermé par la montre</string>
     <string id="MatchSaved">Match enregistré</string>
+    <string id="ProSet">1 set, 9 jeux</string>
     <string id="OpenMatch">Match libre</string>
     <string id="EndSet">Terminer le set</string>
     <string id="SetEnded">Set terminé</string>

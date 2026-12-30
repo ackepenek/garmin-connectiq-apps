@@ -677,8 +677,8 @@ class ScoreView extends WatchUi.View {
         var colName = m.usesGames() || setsAreGames(_game.sport) ? Rez.Strings.GamesSmall : Rez.Strings.SetsSmall;
         dc.setColor(C_GRAY, Graphics.COLOR_TRANSPARENT);
         // It ends left of the UNDO word and its arc (inner radius about 190 here), and starts right of the big number.
-        // A watch without radial text draws no UNDO word, and it has no small font for "games": it gets the free space.
-        var words = dc has :drawRadialText;
+        // A watch without radial text or vector fonts draws no UNDO word, and has no small font for "games": it gets the free space.
+        var words = (dc has :drawRadialText) && numFont(22) instanceof Graphics.VectorFont;
         drawFit(dc, cx + (words ? 94 : 100), rowY(US) + 44, Graphics.FONT_XTINY, rs(colName), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER, words ? 70 : 118);
 
         // Heart rate and activity time.

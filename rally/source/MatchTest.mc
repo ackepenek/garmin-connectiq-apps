@@ -2396,3 +2396,120 @@ function openMatchWinAfterContinueIsSaved(logger as Logger) as Boolean {
     cleanKeys();
     return true;
 }
+
+// ---- pro set: one set to 9 games, tiebreak at 8-8 ----
+
+(:test)
+function proSetNeedsNineGames(logger as Logger) as Boolean {
+    var m = padel([DEUCE_GOLDEN, SETS_PRO, 0, 1]);
+    // 6-0, 7-0 and 8-0 do not end it.
+    winGames(m, US, 8);
+    Test.assertEqual(m.ga, 8);
+    Test.assertEqual(m.over, 0);
+    winGames(m, THEM, 7);
+    // 6-6 was passed without a tiebreak.
+    Test.assertEqual(m.gb, 7);
+    Test.assert(!m.isTiebreak());
+    m.point(US);
+    m.point(US);
+    Test.assertEqual(m.peek(US), EV_POINT);
+    m.point(US);
+    Test.assertEqual(m.peek(US), EV_MATCH);
+    Test.assertEqual(m.peek(THEM), EV_POINT);
+    Test.assertEqual(m.point(US), EV_MATCH);
+    Test.assertEqual(m.over, 1);
+    Test.assertEqual(m.result(), 1);
+    Test.assertEqual(m.scoreText(), "9-7");
+    Test.assert(m.undo());
+    Test.assertEqual(m.over, 0);
+    Test.assertEqual(m.ga, 8);
+    return true;
+}
+
+(:test)
+function proSetTiebreakAtEightAll(logger as Logger) as Boolean {
+    var m = new Match(SPORT_TENNIS, [DEUCE_GOLDEN, SETS_PRO, 0, 1], US);
+    for (var i = 0; i < 6; i++) {
+        winGames(m, US, 1);
+        winGames(m, THEM, 1);
+    }
+    Test.assert(!m.isTiebreak());
+    winGames(m, US, 2);
+    Test.assertEqual(m.over, 0);
+    winGames(m, THEM, 2);
+    Test.assert(m.isTiebreak());
+    Test.assertEqual(m.tiebreakTarget(), 7);
+    // 16 games were played: the first server serves first in the tiebreak.
+    Test.assertEqual(m.serve, US);
+    for (var i = 0; i < 6; i++) {
+        m.point(THEM);
+    }
+    Test.assertEqual(m.peek(THEM), EV_MATCH);
+    Test.assertEqual(m.point(THEM), EV_MATCH);
+    Test.assertEqual(m.over, 2);
+    Test.assertEqual(m.sets[0][2], SET_TIEBREAK);
+    Test.assertEqual(m.sets[0][1], 9);
+    return true;
+}
+
+(:test)
+function proSetEndByHandAndSavedRules(logger as Logger) as Boolean {
+    var m = padel([DEUCE_GOLDEN, SETS_PRO, 0, 1]);
+    winGames(m, US, 1);
+    winGames(m, THEM, 1);
+    // Equal games would leave no winner.
+    Test.assert(!m.canEndSet());
+    winGames(m, US, 1);
+    Test.assert(m.canEndSet());
+    Test.assertEqual(m.endSet(), EV_MATCH);
+    Test.assertEqual(m.over, 1);
+    Test.assertEqual(m.scoreText(), "2-1*");
+    // The choice is kept for padel and tennis only.
+    Test.assertEqual(cleanRules(SPORT_PADEL, [DEUCE_ADV, SETS_PRO, 0, 1])[1], SETS_PRO);
+    Test.assertEqual(cleanRules(SPORT_TENNIS, [DEUCE_ADV, SETS_PRO, 1, 1])[1], SETS_PRO);
+    Test.assertEqual(cleanRules(SPORT_BADMINTON, [21, SETS_PRO, 0, 0])[1], 3);
+    Test.assert(ruleHidden(SPORT_PADEL, 2, [DEUCE_ADV, SETS_PRO, 0, 1]));
+    return true;
+}
+
+(:test)
+function proSetAfterContinueAndInHistory(logger as Logger) as Boolean {
+    var rules = [DEUCE_GOLDEN, SETS_PRO, 0, 1];
+    var m = padel(rules);
+    for (var i = 0; i < 8; i++) {
+        winGames(m, US, 1);
+        // Change ends after odd games: 1, 3, 5 ...
+        Test.assert(m.changeEnds);
+        winGames(m, THEM, 1);
+        Test.assert(!m.changeEnds);
+    }
+    m.point(US);
+    // Continue: the saved log and rules give the same tiebreak.
+    var copy = padel(cleanRules(SPORT_PADEL, rules));
+    copy.loadLog(m.log());
+    Test.assert(copy.isTiebreak());
+    Test.assertEqual(copy.ga, 8);
+    Test.assertEqual(copy.gb, 8);
+    Test.assertEqual(copy.a, 1);
+    Test.assertEqual(copy.serve, m.serve);
+    for (var i = 0; i < 6; i++) {
+        copy.point(US);
+    }
+    Test.assertEqual(copy.over, 1);
+    // The record of the match opens with the same result.
+    var r = matchRecord(copy, 1000, 5);
+    Test.assert(goodRecord(r));
+    var back = recordMatch(r);
+    Test.assertEqual(back.over, 1);
+    Test.assertEqual(back.finalText(), copy.finalText());
+    Test.assertEqual(back.sets[0][0], 9);
+    // Undo opens a set again that was ended by hand.
+    m = padel(rules);
+    winGames(m, US, 7);
+    m.endSet();
+    Test.assertEqual(m.over, 1);
+    Test.assert(m.undo());
+    Test.assertEqual(m.over, 0);
+    Test.assertEqual(m.ga, 7);
+    return true;
+}

@@ -34,10 +34,11 @@ const SET_SUPER = 2;      // super tiebreak to 10 (stored as points)
 const SET_CUT = 3;        // closed by hand before its end: shown with a "*"
 
 const SETS_OPEN = 0;      // rules[1] of padel and tennis: no set limit, the players decide when to stop
+const SETS_PRO = 9;       // rules[1] of padel and tennis: one long set to 9 games, tiebreak at 8-8 (format D1 of the French federation)
 
 // Rules of a match: 4 numbers, the meaning depends on the sport.
-//   padel:      [deuce mode, sets (1, 3 or SETS_OPEN), deciding set (0 full, 1 super tiebreak), labels (0 = 0-5-3-4, 1 = 0-15-30-40, default)]
-//   tennis:     [deuce mode (advantage or golden = no-ad), sets (1, 3 or SETS_OPEN), deciding set (0 full, 1 super tiebreak), 1]
+//   padel:      [deuce mode, sets (1, 3, SETS_OPEN or SETS_PRO), deciding set (0 full, 1 super tiebreak), labels (0 = 0-5-3-4, 1 = 0-15-30-40, default)]
+//   tennis:     [deuce mode (advantage or golden = no-ad), sets (1, 3, SETS_OPEN or SETS_PRO), deciding set (0 full, 1 super tiebreak), 1]
 //   badminton:  [points per game (21, 15, 11), games (1 or 3), 0, 0]
 //   squash:     [11 (PAR-11, win by 2), games (5 or 3), 0, 0]
 //   volleyball: [sets (5 or 3), 0, 0, 0]
@@ -83,11 +84,11 @@ function cleanRules(sport as Number, v as Object?) as Array<Number> {
     }
     var x = [v[0], v[1], v[2], v[3]] as Array<Number>;
     if (sport == SPORT_PADEL) {
-        if (x[0] >= 0 && x[0] <= DEUCE_SILVER && (x[1] == 1 || x[1] == 3 || x[1] == SETS_OPEN) && x[2] >= 0 && x[2] <= 1 && x[3] >= 0 && x[3] <= 1) {
+        if (x[0] >= 0 && x[0] <= DEUCE_SILVER && (x[1] == 1 || x[1] == 3 || x[1] == SETS_OPEN || x[1] == SETS_PRO) && x[2] >= 0 && x[2] <= 1 && x[3] >= 0 && x[3] <= 1) {
             return x;
         }
     } else if (sport == SPORT_TENNIS) {
-        if ((x[0] == DEUCE_ADV || x[0] == DEUCE_GOLDEN) && (x[1] == 1 || x[1] == 3 || x[1] == SETS_OPEN) && x[2] >= 0 && x[2] <= 1) {
+        if ((x[0] == DEUCE_ADV || x[0] == DEUCE_GOLDEN) && (x[1] == 1 || x[1] == 3 || x[1] == SETS_OPEN || x[1] == SETS_PRO) && x[2] >= 0 && x[2] <= 1) {
             return [x[0], x[1], x[2], 1];
         }
     } else if (sport == SPORT_SQUASH) {
@@ -165,7 +166,7 @@ class Match {
         reset();
     }
 
-    // Padel and tennis: points make games, games make sets (15-30-40, tiebreak at 6-6).
+    // Padel and tennis: points make games, games make sets (15-30-40, tiebreak at 6-6, in a pro set at 8-8).
     function usesGames() as Boolean {
         return sport == SPORT_PADEL || sport == SPORT_TENNIS;
     }
@@ -175,7 +176,8 @@ class Match {
     }
 
     function isTiebreak() as Boolean {
-        return usesGames() && ((ga == 6 && gb == 6) || isSuperTiebreak());
+        var at = rules[1] == SETS_PRO ? 8 : 6;
+        return usesGames() && ((ga == at && gb == at) || isSuperTiebreak());
     }
 
     function tiebreakTarget() as Number {
@@ -192,7 +194,7 @@ class Match {
         if (isOpen()) {
             return 100000;   // never reached: the log is shorter
         }
-        return rules[1] == 1 ? 1 : 2;
+        return rules[1] == 1 || rules[1] == SETS_PRO ? 1 : 2;
     }
 
     // Padel and tennis without a set limit. Such a match never ends by itself.
@@ -269,7 +271,7 @@ class Match {
 
     // Equal games in a match of one set: closing it would leave no winner and start a second set.
     hidden function canCut() as Boolean {
-        return usesGames() && !isSuperTiebreak() && ga + gb > 0 && !(rules[1] == 1 && ga == gb);
+        return usesGames() && !isSuperTiebreak() && ga + gb > 0 && !(ga == gb && setsToWin() == 1);
     }
 
     // Closes the set with the games of this moment, e.g. when the court time ends. The team with more games
@@ -745,7 +747,7 @@ class Match {
         changeEnds = (ga + gb) % 2 == 1;
         var x = side == US ? ga : gb;
         var y = side == US ? gb : ga;
-        if (wasTiebreak || (x >= 6 && x - y >= 2)) {
+        if (wasTiebreak || (x >= (rules[1] == SETS_PRO ? 9 : 6) && x - y >= 2)) {
             var ends = changeEnds;
             var ev = winSet(side, [ga, gb, wasTiebreak ? SET_TIEBREAK : SET_NORMAL]);
             changeEnds = ends;

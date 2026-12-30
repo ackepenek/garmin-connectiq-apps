@@ -1,6 +1,7 @@
 # Rally changelog
 
 ## Unreleased
+- Padel and tennis: new match type, one long set to 9 games with a tiebreak at 8-8.
 - The app is about 9% smaller. No feature was removed.
 - Watches without small fonts: the word under the score (games, sets) is no longer cut.
 

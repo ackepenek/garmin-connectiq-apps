@@ -598,7 +598,7 @@ function ruleOption(sport as Number, i as Number) as Array? {
                 [Rez.Strings.Advantage2, Rez.Strings.Golden2, Rez.Strings.Silver2, Rez.Strings.Star2]];
         }
         if (i == 1) {
-            return [Rez.Strings.RuleSets, [3, 1, SETS_OPEN], [Rez.Strings.BestOf3, Rez.Strings.OneSet, Rez.Strings.OpenMatch]];
+            return [Rez.Strings.RuleSets, [3, 1, SETS_PRO, SETS_OPEN], [Rez.Strings.BestOf3, Rez.Strings.OneSet, Rez.Strings.ProSet, Rez.Strings.OpenMatch]];
         }
         if (i == 2) {
             return [Rez.Strings.RuleDecider, [0, 1], [Rez.Strings.FullSet, Rez.Strings.SuperTb]];
@@ -612,7 +612,7 @@ function ruleOption(sport as Number, i as Number) as Array? {
             return [Rez.Strings.RuleDeuce, [DEUCE_ADV, DEUCE_GOLDEN], [Rez.Strings.Advantage2, Rez.Strings.NoAd]];
         }
         if (i == 1) {
-            return [Rez.Strings.RuleSets, [3, 1, SETS_OPEN], [Rez.Strings.BestOf3, Rez.Strings.OneSet, Rez.Strings.OpenMatch]];
+            return [Rez.Strings.RuleSets, [3, 1, SETS_PRO, SETS_OPEN], [Rez.Strings.BestOf3, Rez.Strings.OneSet, Rez.Strings.ProSet, Rez.Strings.OpenMatch]];
         }
         if (i == 2) {
             return [Rez.Strings.RuleDecider, [1, 0], [Rez.Strings.SuperTb, Rez.Strings.FullSet]];

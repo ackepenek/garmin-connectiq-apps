@@ -152,6 +152,7 @@
     <string id="RecordIsOff">Registraz. off</string>
     <string id="WatchClosed">Chiuso dall'orologio</string>
     <string id="MatchSaved">Partita salvata</string>
+    <string id="ProSet">1 set, 9 game</string>
     <string id="OpenMatch">Partita libera</string>
     <string id="EndSet">Chiudi il set ora</string>
     <string id="SetEnded">Set chiuso</string>

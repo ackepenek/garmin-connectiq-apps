@@ -162,6 +162,7 @@
     <string id="RecordIsOff">Grabación off</string>
     <string id="WatchClosed">El reloj cerró Rally</string>
     <string id="MatchSaved">Partido guardado</string>
+    <string id="ProSet">1 set, 9 juegos</string>
     <string id="OpenMatch">Partido libre</string>
     <string id="EndSet">Terminar el set</string>
     <string id="SetEnded">Set terminado</string>

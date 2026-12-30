@@ -179,6 +179,7 @@
     <string id="RecordIsOff">Recording is off</string>
     <string id="WatchClosed">Watch closed Rally</string>
     <string id="MatchSaved">Match saved</string>
+    <string id="ProSet">1 set, 9 games</string>
     <string id="OpenMatch">Open match</string>
     <string id="EndSet">End the set now</string>
     <string id="SetEnded">Set ended</string>
