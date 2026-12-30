@@ -40,7 +40,6 @@ class Game {
     var overlayUntil as Number = 0;
     // Win animations (game, set, match).
     var fx as Fx;
-    var lastPointAt as Number = 0;
     // Match clock value (matchMs) of each point of this match in this run (not saved), for the average point time.
     var pointTimes as Array<Number> = [] as Array<Number>;
 
@@ -144,7 +143,6 @@ class Game {
         popAt = now;
         // A different flight than the last point.
         popKind = (popKind + 1 + Math.rand() % 3) % 4;
-        lastPointAt = now;
         _newPlay = true;
         pointTimes.add(matchMs());
         if (pointTimes.size() > 400) {

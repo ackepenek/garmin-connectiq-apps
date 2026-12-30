@@ -70,11 +70,6 @@ function setsAreGames(sport as Number) as Boolean {
     return sport == SPORT_BADMINTON || sport == SPORT_SQUASH;
 }
 
-// Rally scoring: every rally is a point (badminton, squash, volleyball).
-function isRallySport(sport as Number) as Boolean {
-    return sport == SPORT_BADMINTON || sport == SPORT_SQUASH || sport == SPORT_VOLLEY;
-}
-
 // Saved rules can be old or broken: returns valid rules, never null.
 function cleanRules(sport as Number, v as Object?) as Array<Number> {
     var r = defaultRules(sport);
@@ -243,10 +238,6 @@ class Match {
 
     function hasPoints() as Boolean {
         return wa + wb > 0;
-    }
-
-    function pointCount(side as Number) as Number {
-        return side == US ? wa : wb;
     }
 
     // Adds a point for side. Returns the highest event (EV_*), or 0 if nothing changed.

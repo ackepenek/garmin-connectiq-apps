@@ -1,5 +1,4 @@
 <strings>
-    <string id="AppName">Rally</string>
     <string id="Padel">Падел</string>
     <string id="Badminton">Бадминтон</string>
     <string id="Volleyball">Волейбол</string>
@@ -23,7 +22,6 @@
     <string id="GamesSmall">геймы</string>
     <string id="SetsSmall">сеты</string>
     <string id="HintUndo">ОТМЕНА</string>
-    <string id="HintMenu">MENU</string>
     <string id="Tiebreak">ТАЙ-БРЕЙК · до 7</string>
     <string id="SuperTiebreak">СУПЕР ТБ · до 10</string>
     <string id="MatchPoint">МАТЧБОЛ</string>
@@ -78,7 +76,6 @@
     <string id="RuleDeuce">При 40-40</string>
     <string id="Advantage2">Больше-меньше</string>
     <string id="Golden2">Золотое очко</string>
-    <string id="Star2">Star point</string>
     <string id="NoAd">Решающее очко</string>
     <string id="RuleSets">Сеты</string>
     <string id="BestOf3">До 2 побед</string>
@@ -89,8 +86,6 @@
     <string id="SuperTb">Супер тай-брейк до 10</string>
     <string id="SuperTbShort">супер ТБ</string>
     <string id="RuleLabels">Вид счёта</string>
-    <string id="Labels0534">0-5-3-4</string>
-    <string id="Labels15">0-15-30-40</string>
     <string id="RulePoints">Очки</string>
     <string id="P21">21 очко</string>
     <string id="P15">15 очков</string>
@@ -111,7 +106,6 @@
     <string id="MatchesShort">Матчи</string>
     <string id="Save">Сохранить</string>
     <string id="Discard">Удалить</string>
-    <string id="DiscardAsk">Удалить всю сессию?</string>
     <string id="NewMatchAsk">Завершить матч?</string>
     <string id="No">Нет, дальше</string>
     <string id="YesNewMatch">Да, новый матч</string>
@@ -129,15 +123,11 @@
     <string id="FitPointsThem">Проиграно очков</string>
     <string id="FitMatchesUs">Выиграно матчей</string>
     <string id="FitMatchesThem">Проиграно матчей</string>
-    <string id="FitNoUnit"> </string>
     <string id="Animations">Эффекты</string>
-    <string id="On">Вкл</string>
-    <string id="Off">Выкл</string>
     <string id="CourtUp">КОРТ</string>
     <string id="SideRight">СПРАВА</string>
     <string id="SideLeft">СЛЕВА</string>
     <string id="ReceiverPicks">Принимающий выбирает</string>
-    <string id="ServerPicks">Подающий выбирает квадрат</string>
     <string id="SwitchBox">Смена квадрата</string>
     <string id="WinBy2">РАЗНИЦА 2</string>
     <string id="WhatsNew">Что нового</string>
@@ -149,10 +139,8 @@
     <string id="NoPointsYet">Очков пока нет</string>
     <string id="TooFast">Слишком быстро</string>
     <string id="Rematch">Реванш</string>
-    <string id="ReplaceAsk">Удалить незавершённую сессию?</string>
     <string id="KeepSession">Нет, оставить</string>
     <string id="StartNew">Да, новая</string>
-    <string id="ServeHint">Кто подаёт первым?</string>
     <string id="WhatsNewBadge">НОВОЕ</string>
 
     <!-- serve picker: hint by input type, toast on START -->
@@ -165,7 +153,6 @@
     <string id="DiscardIt">Удалить?</string>
     <string id="SideR">П</string>
     <string id="SideL">Л</string>
-    <string id="UpDown">UP / DOWN</string>
     <string id="HelpKeys">UP они · DOWN мы · BACK отмена</string>
     <string id="HelpTap">Коснитесь: верх они · низ мы</string>
     <string id="HoldMorePages">Держите UP: ещё страницы</string>
@@ -190,7 +177,6 @@
     <string id="SetEnded">Сет завершён</string>
     <string id="UndoneSet">Отмена: конец сета</string>
     <string id="SilverPoint">SILVER POINT · решающее</string>
-    <string id="Silver2">Silver point</string>
     <string id="LastMatches">Последние матчи</string>
     <string id="DeleteList">Удалить список</string>
     <string id="WonWord">Победа</string>

@@ -1,6 +1,8 @@
 # Rally changelog
 
 ## Unreleased
+- The app is about 9% smaller. No feature was removed.
+- Watches without small fonts: the word under the score (games, sets) is no longer cut.
 
 ## 0.15.0
 - Padel and tennis: open match without a set limit, for when the court time decides.

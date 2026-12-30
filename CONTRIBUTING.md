@@ -38,7 +38,8 @@ To try it on a watch, build it for your model (`make build DEVICE=<id>`), connec
 - Fork the repo, make a branch, and keep one topic per pull request.
 - A change in the scoring rules needs a unit test and a link to the official rule.
 - A new text goes into `res/base` and into every language. If you do not speak a language, use your best
-  translation and say so in the pull request.
+  translation and say so in the pull request. Is the text the same as in English? Then leave it out of that
+  language and add its id to `rally/same_as_english.txt`.
 - A new device needs a screenshot of every page in the simulator.
 - A change in the app needs a changelog line. See below.
 - Do not commit files of the Garmin SDK or device files. Their license does not allow it.

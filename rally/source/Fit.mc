@@ -107,5 +107,5 @@ function drawFit(dc as Graphics.Dc, x as Number, y as Number, font as Graphics.F
         w = maxW;
     }
     var ft = fitText(dc, text, font, S(w), 16);
-    dc.drawText(S(x), S(y), ft[0] as Graphics.FontType, ft[1] as String, justify);
+    dText(dc, x, y, ft[0] as Graphics.FontType, ft[1] as String, justify);
 }

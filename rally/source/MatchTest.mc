@@ -6,6 +6,7 @@ import Toybox.System;
 import Toybox.Time;
 
 // Padel with the 0-5-3-4 labels when rules is null (the default is 0-15-30-40): the older tests use them.
+(:debug)
 function padel(rules as Array<Number>?) as Match {
     return new Match(SPORT_PADEL, rules == null ? [DEUCE_ADV, 3, 0, 0] : rules, US);
 }
@@ -408,12 +409,14 @@ function rulesAreCleaned(logger as Logger) as Boolean {
     return true;
 }
 
+(:debug)
 function winGame(m as Match, side as Number) as Void {
     for (var i = 0; i < 4; i++) {
         m.point(side);
     }
 }
 
+(:debug)
 function winRallySet(m as Match, side as Number, n as Number) as Void {
     for (var i = 0; i < n; i++) {
         m.point(side);
@@ -448,10 +451,12 @@ function timelineKeepsStateAndFindsBreaks(logger as Logger) as Boolean {
     return true;
 }
 
+(:debug)
 function tennis(rules as Array<Number>?) as Match {
     return new Match(SPORT_TENNIS, rules, US);
 }
 
+(:debug)
 function squash(rules as Array<Number>?) as Match {
     return new Match(SPORT_SQUASH, rules, US);
 }
@@ -738,6 +743,7 @@ function tennisAndSquashRulesAreCleaned(logger as Logger) as Boolean {
 // ---- tiebreak, undo and correction tests ----
 
 // Tennis (or padel) to 6-6 in the first set. The first server of the match serves the tiebreak.
+(:debug)
 function toTiebreak(m as Match) as Void {
     for (var g = 0; g < 6; g++) {
         winGame(m, US);
@@ -746,6 +752,7 @@ function toTiebreak(m as Match) as Void {
 }
 
 // Server of tiebreak point n (0 = first point) when tbFirst serves the first point.
+(:debug)
 function tiebreakServer(tbFirst as Number, n as Number) as Number {
     return ((n + 1) / 2) % 2 == 0 ? tbFirst : 1 - tbFirst;
 }
@@ -1075,6 +1082,7 @@ function savedSessionOldFormats(logger as Logger) as Boolean {
 }
 
 // Banner text for a game with the given log. The game is discarded after.
+(:debug)
 function bannerText(sport as Number, rules as Array<Number>?, log as Array<Number>) as String? {
     var g = new Game(sport, rules, US, log, null);
     var bn = g.banner();
@@ -1101,6 +1109,7 @@ function bannerNoAdStarAndWinBy2(logger as Logger) as Boolean {
 }
 
 // Each pair is [US, THEM], n times.
+(:debug)
 function pairs(m as Match, n as Number) as Void {
     for (var i = 0; i < n; i++) {
         m.point(US);
@@ -1109,6 +1118,7 @@ function pairs(m as Match, n as Number) as Void {
 }
 
 // Padel or tennis to 6-4 for US in the first set (games US, THEM, ... then US, US).
+(:debug)
 function toSixFour(m as Match) as Void {
     for (var g = 0; g < 4; g++) {
         winGame(m, US);
@@ -1736,6 +1746,7 @@ function restAlsoAfterSave(logger as Logger) as Boolean {
 // ---- open match, a set closed by hand, silver point ----
 
 // n games for side, 4 points each (no deuce).
+(:debug)
 function winGames(m as Match, side as Number, n as Number) as Void {
     for (var i = 0; i < n * 4; i++) {
         m.point(side);
@@ -2228,6 +2239,7 @@ function serveStatsFullMatches(logger as Logger) as Boolean {
     return true;
 }
 
+(:debug)
 function before4(m as Match, n as Number) as Void {
     for (var i = 0; i < n; i++) {
         m.point(US);

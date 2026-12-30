@@ -124,10 +124,6 @@ function str(id as ResourceId) as String {
     return "";
 }
 
-function sideName(side as Number) as String {
-    return str(side == US ? Rez.Strings.Us : Rez.Strings.Them);
-}
-
 // A session that was not saved or discarded (app closed, crash or watch restart):
 // [sport, rules, first server, log, results, saved at (seconds, null in old saves)] or null.
 function savedSession() as Array? {
@@ -887,8 +883,7 @@ class ServeView extends WatchUi.View {
             dbg("ServeView draw failed");
             dc.setColor(C_WHITE, C_BG);
             dc.clear();
-            dc.drawText(S(SX), S(SY), Graphics.FONT_SMALL, str(_keys ? Rez.Strings.UpDown : Rez.Strings.ServeHintTap),
-                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            dText(dc, SX, SY, Graphics.FONT_SMALL, str(_keys ? Rez.Strings.UpDown : Rez.Strings.ServeHintTap), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         }
     }
 
@@ -917,19 +912,19 @@ class ServeView extends WatchUi.View {
         var ask = _askFit as Array;
         var hint = _hintFit as Array;
         dc.setColor(sportColor(_sport), Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(cx), S(60), head[0] as Graphics.FontType, head[1] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dText(dc, cx, 60, head[0] as Graphics.FontType, head[1] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(C_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(cx), S(112), ask[0] as Graphics.FontType, ask[1] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dText(dc, cx, 112, ask[0] as Graphics.FontType, ask[1] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
         // Arcs next to the UP and DOWN buttons. A touch-only watch has no such buttons: no arcs.
         if (_keys && (dc has :drawArc)) {
-            dc.setPenWidth(S(8));
+            pen(dc, 8);
             // Same order as the score screen: UP = them (top), DOWN = us (bottom).
             dc.setColor(C_THEM, Graphics.COLOR_TRANSPARENT);
             dc.drawArc(S(cx), S(cy), S(cx - 5), Graphics.ARC_COUNTER_CLOCKWISE, SERVE_ANG_UP - 11, SERVE_ANG_UP + 11);
             dc.setColor(C_US, Graphics.COLOR_TRANSPARENT);
             dc.drawArc(S(cx), S(cy), S(cx - 5), Graphics.ARC_COUNTER_CLOCKWISE, SERVE_ANG_DOWN - 11, SERVE_ANG_DOWN + 11);
-            dc.setPenWidth(S(1));
+            pen(dc, 1);
         }
         // Ball position: 0 = at the US box, 1 = at the THEM box.
         var ph = _resting ? 0.0 : ((System.getTimer() - _start) % 1400) / 1400.0;
@@ -943,20 +938,20 @@ class ServeView extends WatchUi.View {
             for (var g = 3; g >= 1; g--) {
                 var vg = clamp01(v + (ph < 0.5 ? -g : g) * 0.05);
                 dc.setColor(fade(C_SOFT, 0.45 + g * 0.15), Graphics.COLOR_TRANSPARENT);
-                dc.fillCircle(S(cx + 104 + 18 * Math.sin(vg * PI_F)), S(206 + 110 * vg), S(7 - g));
+                fCirc(dc, cx + 104 + 18 * Math.sin(vg * PI_F), 206 + 110 * vg, 7 - g);
             }
             drawBall(dc, _sport, bx, by, 11, ph * 12.0, ph < 0.5 ? -PI_F / 2 : PI_F / 2);
         }
         dc.setColor(C_GRAY, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(cx), S(400), hint[0] as Graphics.FontType, hint[1] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dText(dc, cx, 400, hint[0] as Graphics.FontType, hint[1] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     hidden function drawChoice(dc as Graphics.Dc, cx as Number, y as Number, color as Number, text as String) as Void {
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.setPenWidth(S(3));
+        pen(dc, 3);
         dc.drawRoundedRectangle(S(cx - 150), S(y - 38), S(300), S(76), S(38));
-        dc.setPenWidth(S(1));
-        dc.drawText(S(cx), S(y), Graphics.FONT_MEDIUM, text, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        pen(dc, 1);
+        dText(dc, cx, y, Graphics.FONT_MEDIUM, text, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 }
 
@@ -1133,7 +1128,6 @@ class ServeDelegate extends WatchUi.BehaviorDelegate {
 
 // Texts of the pause menu, loaded on the first open only: later opens make no loadResource call.
 const PT_OVER = 0;
-const PT_PAUSED = 1;
 const PT_MATCHES = 2;
 const PT_NEW = 3;
 const PT_SAVE = 4;

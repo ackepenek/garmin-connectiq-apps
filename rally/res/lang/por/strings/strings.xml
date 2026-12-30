@@ -1,35 +1,17 @@
 <strings>
-    <string id="AppName">Rally</string>
-    <string id="Padel">Padel</string>
-    <string id="Badminton">Badminton</string>
     <string id="Volleyball">Voleibol</string>
-    <string id="PadelUp">PADEL</string>
-    <string id="BadmintonUp">BADMINTON</string>
     <string id="VolleyballUp">VOLEIBOL</string>
     <string id="Tennis">Ténis</string>
-    <string id="Squash">Squash</string>
     <string id="TennisUp">TÉNIS</string>
-    <string id="SquashUp">SQUASH</string>
     <string id="Us">NÓS</string>
     <string id="Them">ELES</string>
 
     <!-- score screen -->
-    <string id="SetUp">SET</string>
-    <string id="GameUp">GAME</string>
     <string id="MatchShort">P</string>
-    <string id="Set">Set</string>
-    <string id="GameWord">Game</string>
     <string id="Now">agora</string>
-    <string id="GamesSmall">games</string>
-    <string id="SetsSmall">sets</string>
     <string id="HintUndo">ANULAR</string>
-    <string id="HintMenu">MENU</string>
     <string id="Tiebreak">TIE-BREAK · até 7</string>
     <string id="SuperTiebreak">SUPER TB · até 10</string>
-    <string id="MatchPoint">MATCH POINT</string>
-    <string id="SetPoint">SET POINT</string>
-    <string id="GamePoint">GAME POINT</string>
-    <string id="BreakPoint">BREAK POINT</string>
     <string id="GoldenPoint">PONTO DE OURO · decisivo</string>
     <string id="NoAdPoint">NO-AD · decisivo</string>
     <string id="StarPoint">STAR POINT · decisivo</string>
@@ -65,10 +47,8 @@
     <string id="StatsUp">ESTATÍSTICAS</string>
     <string id="Time">tempo</string>
     <string id="HeartRate">freq. cardíaca</string>
-    <string id="Kcal">kcal</string>
     <string id="Points">pontos</string>
     <string id="PointsWon">pontos ganhos</string>
-    <string id="Percent">$1$%</string>
 
     <!-- sport menu, setup -->
     <string id="Continue">Continuar</string>
@@ -78,25 +58,17 @@
     <string id="RuleDeuce">Aos 40-40</string>
     <string id="Advantage2">Vantagem</string>
     <string id="Golden2">Ponto de ouro</string>
-    <string id="Star2">Star point</string>
     <string id="NoAd">No-ad (decisivo)</string>
-    <string id="RuleSets">Sets</string>
     <string id="BestOf3">Melhor de 3</string>
     <string id="BestOf5">Melhor de 5</string>
-    <string id="OneSet">1 set</string>
     <string id="RuleDecider">Set decisivo</string>
     <string id="FullSet">Set completo</string>
     <string id="SuperTb">Super tie-break até 10</string>
-    <string id="SuperTbShort">super TB</string>
     <string id="RuleLabels">Contagem</string>
-    <string id="Labels0534">0-5-3-4</string>
-    <string id="Labels15">0-15-30-40</string>
     <string id="RulePoints">Pontos</string>
     <string id="P21">21 pontos</string>
     <string id="P15">15 pontos</string>
     <string id="P11">11 pontos</string>
-    <string id="RuleGames">Games</string>
-    <string id="OneGame">1 game</string>
     <string id="WhoServes">Quem serve primeiro?</string>
     <string id="ServeHintKeys">UP = eles · DOWN = nós</string>
 
@@ -111,7 +83,6 @@
     <string id="MatchesShort">Partidas</string>
     <string id="Save">Guardar</string>
     <string id="Discard">Descartar</string>
-    <string id="DiscardAsk">Descartar toda a sessão?</string>
     <string id="NewMatchAsk">Terminar esta partida?</string>
     <string id="No">Não, continuar</string>
     <string id="YesNewMatch">Sim, nova partida</string>
@@ -129,30 +100,22 @@
     <string id="FitPointsThem">Pontos perdidos</string>
     <string id="FitMatchesUs">Partidas ganhas</string>
     <string id="FitMatchesThem">Partidas perdidas</string>
-    <string id="FitNoUnit"> </string>
     <string id="Animations">Efeitos</string>
-    <string id="On">Sim</string>
-    <string id="Off">Não</string>
     <string id="CourtUp">CAMPO</string>
     <string id="SideRight">DIREITA</string>
     <string id="SideLeft">ESQUERDA</string>
     <string id="ReceiverPicks">Recebedor escolhe o lado</string>
-    <string id="ServerPicks">Quem serve escolhe</string>
     <string id="SwitchBox">Trocar de lado</string>
     <string id="WinBy2">DIFERENÇA DE 2</string>
     <string id="WhatsNew">Novidades</string>
-    <string id="MomentumUp">MOMENTUM</string>
     <string id="LongestRun">maior sequência</string>
-    <string id="Breaks">breaks</string>
     <string id="PerPoint">por ponto</string>
     <string id="MatchTime">partida</string>
     <string id="NoPointsYet">Ainda sem pontos</string>
     <string id="TooFast">Muito rápido</string>
     <string id="Rematch">Desforra</string>
-    <string id="ReplaceAsk">Descartar sessão inacabada?</string>
     <string id="KeepSession">Não, manter</string>
     <string id="StartNew">Sim, nova</string>
-    <string id="ServeHint">Quem serve primeiro?</string>
     <string id="WhatsNewBadge">NOVO</string>
 
     <!-- serve picker: hint by input type, toast on START -->
@@ -165,7 +128,6 @@
     <string id="DiscardIt">Descartar?</string>
     <string id="SideR">D</string>
     <string id="SideL">E</string>
-    <string id="UpDown">UP / DOWN</string>
     <string id="HelpKeys">UP eles · DOWN nós · BACK anular</string>
     <string id="HelpTap">Cima: eles · baixo: nós</string>
     <string id="HoldMorePages">Segure UP: mais páginas</string>

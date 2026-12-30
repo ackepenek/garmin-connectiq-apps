@@ -80,6 +80,12 @@ jobs:
       - name: Compile the package for all devices
         run: ~/sdk/bin/monkeyc -f src/rally/monkey.jungle -y ~/key.der -l 2 -e -r -o ~/rally.iq
 
+      # On the summary page of the run, so a big jump is easy to see
+      - name: Show the app size
+        run: |
+          ~/sdk/bin/monkeyc -f src/rally/monkey.jungle -y ~/key.der -l 2 -r -d fr965 -o ~/rally.prg
+          echo "App size: fr965 $(stat -c %s ~/rally.prg) bytes, package for all watches $(stat -c %s ~/rally.iq) bytes" | tee -a "$GITHUB_STEP_SUMMARY"
+
   test:
     needs: build
     runs-on: ubuntu-24.04   # the simulator needs libwebkit2gtk-4.1; tested with this version

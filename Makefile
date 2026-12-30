@@ -19,6 +19,7 @@ version:
 build: version
 	@mkdir -p $(APP)/bin
 	$(MC) -d $(DEVICE) -o $(APP)/bin/$(APP).prg -w
+	@echo "$(DEVICE): $$(stat -c %s $(APP)/bin/$(APP).prg) bytes (debug build, the store build is about half)"
 
 # Static checks, no SDK needed: valid XML, no duplicate string ids, the same ids in every language.
 check:
