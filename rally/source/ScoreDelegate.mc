@@ -285,7 +285,7 @@ class ScoreDelegate extends WatchUi.BehaviorDelegate {
         }
     }
 
-    // The menu pauses the recording on purpose, like native Garmin activities (user decision 2026-12-18).
+    // The menu stops the match clock, not the recording (see Game.pause).
     // PauseMenuDelegate.onBack and the other ways out call resume().
     hidden function openMenu() as Void {
         try {

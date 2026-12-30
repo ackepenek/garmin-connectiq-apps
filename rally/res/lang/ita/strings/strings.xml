@@ -174,4 +174,15 @@
     <string id="ExitKeep">Esci, tieni per dopo</string>
     <string id="Unfinished">non finita</string>
     <string id="TapUp">TOCCA</string>
+
+    <!-- recording: tip before the first match, start menu -->
+    <string id="WristTitle">Orologio al polso</string>
+    <string id="KnownIssues">Problemi noti</string>
+    <string id="WristTip">Se l'orologio chiude Rally all'improvviso e mostra Riprendi / Salva, scegli Salva.</string>
+    <string id="RecordActivity">Registra</string>
+    <string id="TurnRecordOff">Non registrare</string>
+    <string id="NoSaveMenu">senza Riprendi</string>
+    <string id="RecordIsOff">Registraz. off</string>
+    <string id="WatchClosed">Chiuso dall'orologio</string>
+    <string id="MatchSaved">Partita salvata</string>
 </strings>

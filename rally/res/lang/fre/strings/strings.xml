@@ -174,4 +174,15 @@
     <string id="ExitKeep">Quitter, garder</string>
     <string id="Unfinished">inachevé</string>
     <string id="TapUp">TOUCHER</string>
+
+    <!-- recording: tip before the first match, start menu -->
+    <string id="WristTitle">Montre au poignet</string>
+    <string id="KnownIssues">Problèmes connus</string>
+    <string id="WristTip">Si la montre ferme Rally sans prévenir et affiche Reprendre / Enregistrer, choisissez Enregistrer.</string>
+    <string id="RecordActivity">Enregistrer</string>
+    <string id="TurnRecordOff">Couper l'enreg.</string>
+    <string id="NoSaveMenu">sans Reprendre</string>
+    <string id="RecordIsOff">Enreg. coupé</string>
+    <string id="WatchClosed">Fermé par la montre</string>
+    <string id="MatchSaved">Match enregistré</string>
 </strings>

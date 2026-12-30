@@ -45,7 +45,7 @@
     <string id="PointsDropped">$1$ later points removed</string>
     <string id="MatchOverHint">Match over · START</string>
     <string id="LogFull">Too long · new match</string>
-    <string id="NoRecording">Recording off</string>
+    <string id="NoRecording">Not recording</string>
     <string id="SaveFailed">Save failed</string>
     <string id="StorageFailed">Backup failed</string>
     <string id="Saved">Saved</string>
@@ -174,4 +174,15 @@
     <string id="ExitKeep">Exit, keep for later</string>
     <string id="Unfinished">unfinished</string>
     <string id="TapUp">TAP</string>
+
+    <!-- recording: tip before the first match, start menu -->
+    <string id="WristTitle">Keep the watch on</string>
+    <string id="KnownIssues">Known issues</string>
+    <string id="WristTip">If the watch closes Rally unexpectedly and shows Resume / Save, choose Save.</string>
+    <string id="RecordActivity">Recording</string>
+    <string id="TurnRecordOff">Stop recording</string>
+    <string id="NoSaveMenu">no Resume / Save</string>
+    <string id="RecordIsOff">Recording is off</string>
+    <string id="WatchClosed">Watch closed Rally</string>
+    <string id="MatchSaved">Match saved</string>
 </strings>

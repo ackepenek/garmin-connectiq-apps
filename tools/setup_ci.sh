@@ -10,8 +10,9 @@ set -euo pipefail
 MANIFEST=${MANIFEST:-rally/manifest.xml}
 DEV_DIR=${DEV_DIR:-$HOME/.Garmin/ConnectIQ/Devices}
 KEY=${KEY:-$HOME/.Garmin/developer_key.der}
-# The unit tests run in the simulator with this device: it needs the smallest files. The same as in build.yml.
-TEST_DEVICE=approachs50
+# The unit tests run in the simulator with one watch per screen size (device:secret name). The same list as in build.yml.
+# release-rally.yml uses only the first one.
+SIM_DEVICES=(approachs50:CIQ_SIM_DEVICE fr265:CIQ_SIM_FR265 venu3:CIQ_SIM_VENU3 fenix9pro51mm:CIQ_SIM_FENIX9PRO51MM)
 
 die() { echo "ERROR: $*" >&2; exit 1; }
 ask() { local a; read -r -p "$1 [y/N] " a; [[ $a == [yY]* ]]; }
@@ -40,10 +41,12 @@ if want CIQ_DEVICES; then
   echo "OK  CIQ_DEVICES"
 fi
 
-# 2. More files of the test device, only for the simulator: about 52 KB, so two secrets.
+# 2. More files of the test devices, only for the simulator: about 52 KB each, so two secrets per device.
 # The simulator needs a device picture too, but any picture works: use an own 1x1 PNG, not the one of Garmin.
-if want CIQ_SIM_DEVICE_1; then
-  d=$TEST_DEVICE; pic=$(mktemp -d); mkdir "$pic/$d"
+for entry in "${SIM_DEVICES[@]}"; do
+  d=${entry%%:*} name=${entry#*:}
+  want "${name}_1" || continue
+  pic=$(mktemp -d); mkdir "$pic/$d"
   echo iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg== \
     | base64 -d > "$pic/$d/device.png"
   b64=$(tar -cf - -C "$DEV_DIR" "$d/simulator.json" "$d/$d.bin" -C "$pic" "$d/device.png" \
@@ -51,10 +54,10 @@ if want CIQ_SIM_DEVICE_1; then
   rm -r "$pic"
   half=$(((${#b64} + 1) / 2))
   [ "$half" -lt 48000 ] || die "the files of $d are too big for two secrets (${#b64} bytes)"
-  printf %s "${b64:0:half}" | gh secret set CIQ_SIM_DEVICE_1
-  printf %s "${b64:half}" | gh secret set CIQ_SIM_DEVICE_2
-  echo "OK  CIQ_SIM_DEVICE_1, CIQ_SIM_DEVICE_2"
-fi
+  printf %s "${b64:0:half}" | gh secret set "${name}_1"
+  printf %s "${b64:half}" | gh secret set "${name}_2"
+  echo "OK  ${name}_1, ${name}_2 ($d)"
+done
 
 # 3. Developer key (base64, to sign the .iq in CI)
 if want CIQ_DEVELOPER_KEY; then

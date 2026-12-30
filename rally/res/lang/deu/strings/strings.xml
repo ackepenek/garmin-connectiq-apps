@@ -174,4 +174,15 @@
     <string id="ExitKeep">Beenden, später weiter</string>
     <string id="Unfinished">nicht beendet</string>
     <string id="TapUp">TIPPEN</string>
+
+    <!-- recording: tip before the first match, start menu -->
+    <string id="WristTitle">Uhr anbehalten</string>
+    <string id="KnownIssues">Bekannte Probleme</string>
+    <string id="WristTip">Beendet die Uhr Rally unerwartet und zeigt Weiter / Speichern, wähle Speichern.</string>
+    <string id="RecordActivity">Aufnahme</string>
+    <string id="TurnRecordOff">Aufn. stoppen</string>
+    <string id="NoSaveMenu">kein Weiter-Menü</string>
+    <string id="RecordIsOff">Aufnahme aus</string>
+    <string id="WatchClosed">Uhr hat Rally beendet</string>
+    <string id="MatchSaved">Match gespeichert</string>
 </strings>

@@ -29,7 +29,7 @@ Notes for people who build and release Rally. The user guide is in [../README.md
   The result shows as the status `build` on the pull request.
 - If the store upload fails, CI opens an issue: upload the `.iq` from the release by hand.
 - One-time CI setup: run `tools/setup_ci.sh` in your own terminal (needs `gh auth login`). It sets the secrets
-  `CIQ_DEVICES`, `CIQ_SIM_DEVICE_1`, `CIQ_SIM_DEVICE_2` (one device for the unit tests),
+  `CIQ_DEVICES`, `CIQ_SIM_*_1` and `CIQ_SIM_*_2` (one watch per screen size for the unit tests),
   `CIQ_DEVELOPER_KEY`, `GARMIN_USERNAME`, `GARMIN_PASSWORD` (account without two-step
   verification) and the variable `CIQ_STORE_APP_ID` (store app UUID from the dashboard URL; not set means no
   store upload). `CIQ_DEVICES` holds the `compiler.json` of every product in `rally/manifest.xml`: CI only
@@ -41,5 +41,11 @@ Notes for people who build and release Rally. The user guide is in [../README.md
   Launcher icon: 65x65 in `rally/res/base`; devices with another size (38, 54, 56, 60, 70: see `launcherIcon`
   in the device `compiler.json`) use `rally/res/icon<size>`, listed in the three `.jungle` files.
   `tools/render_store_art.sh` renders all sizes from `rally/store/launcher.svg` (38 without the dots).
+- Stress test: `make stress DEVICE=<id>` (start the simulator first). The real app plays all sports by itself
+  for about a minute with random presses. It must print `STRESS end`. Run it after changes in drawing, timers
+  or recording: it finds errors that Monkey C can not catch (null, stack overflow, too many timers).
+  CI does not run it: it needs the Garmin font files.
+- Limits to keep in mind: a watch allows 3 timers at a time and the stack is small. Do not make pictures or
+  call deep vector code inside the score pages (see `gSprDefer` in `Art.mc`).
 - README GIFs: `make anims` builds `rally/anims.jungle` (animation mode in `source/Screens.mc`, no vibration)
   and `tools/anims.sh` records the simulator with ffmpeg into `rally/docs/anims`. Needs ffmpeg and ImageMagick.

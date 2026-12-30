@@ -1887,3 +1887,46 @@ class Fx {
         }
     }
 }
+
+// ---- activity recording on/off ----
+// When it is off, Rally makes no recording: the watch then has nothing to ask about (Resume / Save) when it
+// closes the app on a wrist-off (Garmin bug CIQQA-4693). The score works the same.
+
+function recordEnabled() as Boolean {
+    try {
+        var v = Application.Storage.getValue("record");
+        return !(v instanceof Boolean) || v;
+    } catch (e) {
+        return true;
+    }
+}
+
+function setRecordEnabled(on as Boolean) as Void {
+    try {
+        Application.Storage.setValue("record", on);
+    } catch (e) {
+        dbg("setRecordEnabled failed");
+    }
+}
+
+// The system closed the app during a recording. Written in Game.saveIfRecording(), read once at the next start.
+function setSystemClosed() as Void {
+    try {
+        Application.Storage.setValue("sysEnd", true);
+    } catch (e) {
+        dbg("setSystemClosed failed");
+    }
+}
+
+function takeSystemClosed() as Boolean {
+    try {
+        var v = Application.Storage.getValue("sysEnd");
+        if (v instanceof Boolean && v) {
+            Application.Storage.deleteValue("sysEnd");
+            return true;
+        }
+    } catch (e) {
+        dbg("takeSystemClosed failed");
+    }
+    return false;
+}

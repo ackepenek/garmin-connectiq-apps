@@ -17,8 +17,8 @@ const VIBE_ENDS = [420, 0];          // added after a game/set pattern when the 
 // A press that was ignored (too fast, or match over): three very short ticks, so it never feels like a point.
 const VIBE_BLOCKED = [30, 70, 30, 70, 30, 0];
 const VIBE_INFO = [90, 0];
-const VIBE_PAUSE = [220, 0];         // the menu opens and the recording stops
-const VIBE_RESUME = [100, 90, 40, 0];  // back to the score, the recording goes on
+const VIBE_PAUSE = [220, 0];         // the menu opens and the match clock stops
+const VIBE_RESUME = [100, 90, 40, 0];  // back to the score, the match clock goes on
 
 // One Haptics for the whole app (Game, menus, serve screen): it holds one timer only.
 // Two instances could pass the timer limit of the watch with the score view timers ("Too Many Timers").

@@ -10,6 +10,10 @@ import Toybox.Math;
 const KEY_LIVE = "live";
 const SAVE_VERSION = 2;
 const MAX_RESULTS = 60;
+const FLUSH_MAX_MS = 2500;     // a change is written to storage after this time, also during an animation
+const KEY_REC_END = "recEnd";    // storage: when the app last ended with recording on
+const REC_REST_MS = 10000;     // a new recording soon after a save can freeze some watches: wait this long
+const REC_RETRY_MS = 5000;     // time between two tries to start a recording that the watch refused
 
 // One playing session: one FIT recording, many matches in a row (the current one is `match`).
 // The activity is saved only when the user chooses Save.
@@ -37,16 +41,26 @@ class Game {
     // Match clock value (matchMs) of each point of this match in this run (not saved), for the average point time.
     var pointTimes as Array<Number> = [] as Array<Number>;
 
-    // False when the FIT recording could not start: the score still works.
+    // The user's choice when the game was made. False: this game never makes a recording.
+    var recordOn as Boolean;
+    // False while the FIT recording should run but does not: the score still works, the score page says it.
     var recordingOk as Boolean = true;
-    // Set by save(): [matches played, won, lost, timer ms or null, avg heart rate or null, kcal or null],
-    // or null when no FIT activity was saved.
+    // True while the match is played: false when the menu paused it and after Save or Discard.
+    hidden var _playing as Boolean = true;
+    // True from a start (new session, resume) until the recording was seen running once.
+    hidden var _starting as Boolean = true;
+    hidden var _recTryAt as Number = 0;      // System timer of the last try to start the recording again
+    hidden var _startAt as Number? = null;   // the first start waits for this System timer value (REC_REST_MS)
+    hidden var _dirtyAt as Number = 0;       // System timer of the first change that is not in storage yet
+    // Set by save(): [matches played, won, lost, time ms or null, avg heart rate or null, kcal or null],
+    // or null when a FIT activity was wanted but not saved.
     var summary as Array? = null;
 
     hidden var _haptics as Haptics = haptics();
     // Match clock: play time of the current match without pauses. Saved, so Continue goes on from it.
     hidden var _clockMs as Number = 0;       // time before the current run of the clock
     hidden var _clockFrom as Number = -1;    // System timer when the clock started to run, -1 = stopped
+    hidden var _pastMs as Number = 0;        // play time of the earlier matches of this session
     // True after Save or Discard: nothing may be written to storage again (onStop runs after exit).
     hidden var _closed as Boolean = false;
     hidden var _session as ActivityRecording.Session?;
@@ -61,6 +75,7 @@ class Game {
 
     function initialize(s as Number, r as Array<Number>?, firstServer as Number, savedLog as Array?, savedResults as Array?) {
         sport = s;
+        recordOn = recordEnabled();
         fx = new Fx(s);
         rules = cleanRules(s, r);
         match = new Match(s, rules, firstServer);
@@ -72,7 +87,12 @@ class Game {
             loadResults(savedResults);
             loadBase();
         }
-        startSession();
+        if (recordOn) {
+            checkRest();
+            if (_startAt == null) {
+                startSession();
+            }
+        }
         persist();
         if (!recordingOk) {
             showToast(str(Rez.Strings.NoRecording), C_WARN, 2500);
@@ -112,6 +132,7 @@ class Game {
         // A different flight than the last point.
         popKind = (popKind + 1 + Math.rand() % 3) % 4;
         lastPointAt = now;
+        _newPlay = true;
         pointTimes.add(matchMs());
         if (pointTimes.size() > 400) {
             pointTimes = pointTimes.slice(pointTimes.size() - 400, null);
@@ -254,6 +275,7 @@ class Game {
 
     // A new match: the clock starts at 0 and keeps its running state.
     hidden function restartClock() as Void {
+        _pastMs += matchMs();
         setMatchMs(0);
     }
 
@@ -376,6 +398,9 @@ class Game {
     hidden function saved() as Void {
         // Storage is flash and the FIT fields cost time: write both on the next 1 s tick or when the view hides,
         // not on every press. Save and onStop write the fields again before the FIT closes.
+        if (!_dirty) {
+            _dirtyAt = System.getTimer();
+        }
         _dirty = true;
     }
 
@@ -509,9 +534,24 @@ class Game {
     }
 
     // True when the session has points that are not in a saved FIT yet.
-    hidden function hasNewWork() as Boolean {
+    hidden var _newPlay as Boolean = false;    // a point since the last saved FIT (an undo can lower the totals)
+
+    hidden function hasNewPoints() as Boolean {
         var t = totals();
-        return t[2] + t[3] > _base[2] + _base[3];
+        return _newPlay || t[2] + t[3] > _base[2] + _base[3];
+    }
+
+    hidden function hasNewWork() as Boolean {
+        if (hasNewPoints()) {
+            return true;
+        }
+        // No point, but more than a minute of recording: a warm-up counts too.
+        try {
+            var info = Activity.getActivityInfo();
+            return info != null && info.timerTime != null && (info.timerTime as Number) > 60000;
+        } catch (e) {
+            return false;
+        }
     }
 
     hidden function clampU8(v as Number) as Number {
@@ -530,6 +570,11 @@ class Game {
 
     hidden var _dirty as Boolean = false;
 
+    // True when a change waits too long for a quiet moment: a crash must not lose more than the last seconds.
+    function flushDue(now as Number) as Boolean {
+        return _dirty && now - _dirtyAt > FLUSH_MAX_MS;
+    }
+
     // Writes the session if a point, undo or swap changed it since the last write.
     function flush() as Void {
         if (_dirty) {
@@ -543,6 +588,10 @@ class Game {
         if (_closed) {
             return;
         }
+        if (!recordOn) {
+            // Points played without a recording never count in a later one (Continue with recording on).
+            _base = totals();
+        }
         try {
             Application.Storage.setValue(KEY_LIVE, {
                 "v" => SAVE_VERSION,
@@ -553,6 +602,7 @@ class Game {
                 "res" => results as Array<Application.Storage.ValueType>,
                 "fit" => _base as Array<Application.Storage.ValueType>,
                 "mt" => matchMs(),
+                "pt" => _pastMs,
                 "at" => Time.now().value()
             } as Dictionary<Application.Storage.KeyType, Application.Storage.ValueType>);
         } catch (e) {
@@ -576,7 +626,51 @@ class Game {
         results = clean;
     }
 
-    // Totals of a FIT that onStop already saved for this session (see _base), and the match clock.
+    // Called when the app ends (RallyApp.onStop).
+    function appEnds() as Void {
+        if (!recordOn) {
+            return;
+        }
+        try {
+            Application.Storage.setValue(KEY_REC_END, Time.now().value());
+        } catch (e) {
+            dbg("appEnds failed");
+        }
+    }
+
+    // Time of the whole session from the match clocks (used when there is no recording).
+    function sessionMs() as Number {
+        return _pastMs + matchMs();
+    }
+
+    // The app was closed a moment ago, maybe with a save: the first recording waits (see REC_REST_MS).
+    hidden function checkRest() as Void {
+        if (gSysClosed) {
+            // The user has just answered the Resume / Save menu of the watch: count from now.
+            _startAt = System.getTimer() + REC_REST_MS;
+            return;
+        }
+        try {
+            var v = Application.Storage.getValue(KEY_LIVE);
+            var at = v instanceof Dictionary ? v.get("at") : null;
+            // After Save or Discard the session is gone from storage, but the time of the exit is there.
+            var end = Application.Storage.getValue(KEY_REC_END);
+            if (end instanceof Number && (!(at instanceof Number) || end > at)) {
+                at = end;
+            }
+            if (at instanceof Number) {
+                var age = Time.now().value() - at;
+                // Full seconds: the real age can be almost 1 s less, so wait 1 s more.
+                if (age >= 0 && age <= REC_REST_MS / 1000) {
+                    _startAt = System.getTimer() + REC_REST_MS - age * 1000 + 1000;
+                }
+            }
+        } catch (e) {
+            dbg("checkRest failed");
+        }
+    }
+
+    // Totals of a FIT that onStop already saved for this session (see _base), and the match clocks.
     hidden function loadBase() as Void {
         try {
             var v = Application.Storage.getValue(KEY_LIVE);
@@ -586,6 +680,10 @@ class Game {
             var mt = v.get("mt");
             if (mt instanceof Number && mt > 0) {
                 setMatchMs(mt);
+            }
+            var pt = v.get("pt");
+            if (pt instanceof Number && pt > 0) {
+                _pastMs = pt;
             }
             var b = v.get("fit");
             if (!(b instanceof Array) || b.size() != 6) {
@@ -613,22 +711,17 @@ class Game {
         }
     }
 
-    // Stopping the recording on the pause menu is on purpose, same as native Garmin activities (user decision 2026-12-18).
+    // The menu stops only the match clock. The recording goes on: when the user leaves an app with a stopped
+    // recording, the watch can crash or freeze (Garmin bug CIQQA-4836, user decision 2026-12-29).
     function pause() as Void {
         dbg("game.pause");
+        _playing = false;
         if (_clockFrom >= 0) {
             _clockMs += System.getTimer() - _clockFrom;
             _clockFrom = -1;
         }
         // The stopped clock is saved on the next flush.
-        _dirty = true;
-        try {
-            if (isRecording()) {
-                (_session as ActivityRecording.Session).stop();
-            }
-        } catch (e) {
-            dbg("pause failed");
-        }
+        saved();
     }
 
     function resume() as Void {
@@ -636,15 +729,50 @@ class Game {
         if (_clockFrom < 0) {
             _clockFrom = System.getTimer();
         }
+        _playing = true;
+        _starting = true;
+        startAgain();
+    }
+
+    // Called every second by the score page: makes the start that had to wait, and tries a refused start again.
+    // A recording that ran and then stopped was stopped by the system (e.g. the watch is off the wrist and locked):
+    // never start it from here, that would work against the lock screen. The score page says it, the menu resumes it.
+    function checkRecording(now as Number) as Void {
+        if (_closed || !recordOn || !_playing) {
+            return;
+        }
+        if (_startAt != null) {
+            if (now - (_startAt as Number) >= 0) {
+                _startAt = null;
+                startAgain();
+            }
+            return;
+        }
+        if (isRecording()) {
+            recordingOk = true;
+            _starting = false;
+        } else if (!_starting) {
+            recordingOk = false;
+        } else if (now - _recTryAt >= REC_RETRY_MS) {
+            startAgain();
+        }
+    }
+
+    hidden function startAgain() as Void {
+        if (_closed || !recordOn || _startAt != null) {
+            return;
+        }
+        _recTryAt = System.getTimer();
         try {
-            if (_session != null && !isRecording()) {
-                if (!(_session as ActivityRecording.Session).start()) {
-                    dbg("resume start failed");
-                }
+            if (_session == null) {
+                startSession();
+            } else if (!isRecording()) {
+                (_session as ActivityRecording.Session).start();
             }
         } catch (e) {
-            dbg("resume failed");
+            dbg("start again failed");
         }
+        recordingOk = isRecording();
     }
 
     // User chose Save: close the FIT session and forget the session in storage.
@@ -652,12 +780,24 @@ class Game {
     function save() as Boolean {
         dbg("game.save");
         _haptics.stop();
+        // Points but no recording (rest time after Continue, or it could not be made): try once more now.
+        // If that is not possible, keep the match: "Try again" or Exit, never a silent loss.
+        if (recordOn && _session == null && hasNewPoints()) {
+            if (_startAt == null || System.getTimer() - (_startAt as Number) >= 0) {
+                _startAt = null;
+                startAgain();
+            }
+            if (_session == null) {
+                showToast(str(Rez.Strings.SaveFailed), C_WARN, 3000);
+                return false;
+            }
+        }
         var sum = makeSummary();
         if (!closeSession()) {
             showToast(str(Rez.Strings.SaveFailed), C_WARN, 3000);
             return false;
         }
-        summary = _fitSaved ? sum : null;
+        summary = _fitSaved || !recordOn ? sum : null;
         // If the delete below fails, the kept session must not count this FIT again after Continue.
         if (_fitSaved) {
             _base = totals();
@@ -668,10 +808,14 @@ class Game {
         return true;
     }
 
-    // [matches played, won, lost, timer ms, avg heart rate, kcal] for the card after Save; null values are unknown.
+    // [matches played, won, lost, time ms, avg heart rate, kcal] for the card after Save; null values are unknown.
     // Counts only what this FIT holds: matches in a FIT that onStop saved before (Continue) are taken off.
+    // Without a recording: the whole session, and the time of the match clocks.
     hidden function makeSummary() as Array {
         var t = tally();
+        if (!recordOn) {
+            return [results.size() + (match.hasPoints() ? 1 : 0), t[0], t[1], sessionMs(), null, null] as Array;
+        }
         var won = t[0] > _base[4] ? t[0] - _base[4] : 0;
         var lost = t[1] > _base[5] ? t[1] - _base[5] : 0;
         var played = results.size() + (match.hasPoints() ? 1 : 0) - _base[4] - _base[5];
@@ -699,22 +843,28 @@ class Game {
         if (_session == null) {
             return true;
         }
+        note("close: rec " + isRecording() + " new " + hasNewWork());
         var s = _session as ActivityRecording.Session;
         writeFields();
         var ok = false;
         try {
             if (s.isRecording()) {
-                s.stop();
+                var stopped = s.stop();
+                note("close: stop " + stopped);
             }
             if (hasNewWork()) {
                 ok = s.save();
+                note("close: save " + ok);
                 _fitSaved = ok;
+                if (ok) {
+                    _newPlay = false;
+                }
             } else {
                 s.discard();
                 ok = true;
             }
         } catch (e) {
-            dbg("save failed");
+            note("close: exception");
         }
         if (ok) {
             _session = null;
@@ -730,10 +880,17 @@ class Game {
         if (_closed) {
             return;
         }
-        if (closeSession() && _fitSaved) {
+        // The app ends: nothing may start a recording after this.
+        _playing = false;
+        var ok = closeSession();
+        if (_fitSaved) {
             _base = totals();
         }
         persist();
+        // Not when the user left with Exit after a failed save.
+        if ((_fitSaved || !ok || _startAt != null) && !gQuit) {
+            setSystemClosed();
+        }
     }
 
     function discard() as Void {

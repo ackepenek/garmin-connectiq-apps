@@ -1,6 +1,6 @@
 # Screenshot build for the store pictures (make screens). Same app, with screens mode on.
 project.manifest = manifest.xml
-base.excludeAnnotations = normal;anims
+base.excludeAnnotations = normal;anims;stress
 # All resources live in res/: res/base (default), res/lang/<code> (translations), res/icon60.
 base.resourcePath = res/base
 base.lang.deu = res/lang/deu

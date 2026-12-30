@@ -1,6 +1,6 @@
 # Animation build for the README GIFs (make anims). Same app, with animation mode on.
 project.manifest = manifest.xml
-base.excludeAnnotations = normal;screens
+base.excludeAnnotations = normal;screens;stress
 # All resources live in res/: res/base (default), res/lang/<code> (translations), res/icon60.
 base.resourcePath = res/base
 base.lang.deu = res/lang/deu

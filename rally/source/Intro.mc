@@ -74,13 +74,13 @@ class IntroView extends WatchUi.View {
         stopTimer();
         // The intro fades to black itself, so the menu comes in without a slide.
         try {
-            WatchUi.switchToView(buildSportMenu(), new SportMenuDelegate(), WatchUi.SLIDE_IMMEDIATE);
+            openSportMenu();
         } catch (e) {
             // Any key tries again; a second failure closes the app (storage keeps the session).
             dbg("intro menu failed");
             _fails++;
             if (_fails >= 2) {
-                System.exit();
+                quitApp();
             }
             _done = false;
         }

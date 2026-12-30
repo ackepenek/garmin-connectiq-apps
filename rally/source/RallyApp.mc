@@ -1,3 +1,4 @@
+import Toybox.Activity;
 import Toybox.Application;
 import Toybox.Graphics;
 import Toybox.Lang;
@@ -10,26 +11,31 @@ import Toybox.WatchUi;
 
 // View flow (only one or two views on the stack, so BACK can never get lost):
 //   sport menu -> setup (rules) -> who serves first -> score view
+//   first time only: sport menu -> wrist tip -> setup (each replaces the one before)
 //   score view + START -> menu (pushed) -> new match: setup -> who serves first -> back to the score view
 class RallyApp extends Application.AppBase {
     var game as Game?;
 
     function initialize() {
-        dbg("app.init");
         AppBase.initialize();
+        printNotes();
+        note("app.init " + APP_VERSION);
         initLayout();
     }
 
     function onStop(state as Dictionary?) as Void {
-        dbg("app.onStop");
+        note("app.onStop");
         // App closed by the system while recording: save the activity, keep the session for "Continue".
         try {
             if (game != null) {
                 (game as Game).saveIfRecording();
+                (game as Game).appEnds();
             }
         } catch (e) {
-            dbg("onStop failed");
+            note("onStop failed");
         }
+        note("app.onStop end");
+        releaseAll();
     }
 
     // AMOLED: the display mode changed (on, low power, off). Views read System.getDisplayMode() in onUpdate.
@@ -39,6 +45,8 @@ class RallyApp extends Application.AppBase {
 
     function getInitialView() as [WatchUi.Views] or [WatchUi.Views, WatchUi.InputDelegates] {
         dbg("app.getInitialView");
+        // Always read, so an old flag does not stay.
+        gSysClosed = takeSystemClosed();
         var shots = screensStart();
         if (shots != null) {
             return shots;
@@ -48,8 +56,29 @@ class RallyApp extends Application.AppBase {
             var intro = new IntroView(lastSport());
             return [intro, new IntroDelegate(intro)];
         }
-        return [buildSportMenu(), new SportMenuDelegate()];
+        var menu = buildSportMenu();
+        return [menu, new SportMenuDelegate(menu)];
     }
+}
+
+var gQuit as Boolean = false;
+var gSysClosed as Boolean = false;   // the system closed Rally during the last recording
+
+// The only way out of the app. One press can arrive as more than one event: the app must exit once only.
+function quitApp() as Void {
+    if (gQuit) {
+        return;
+    }
+    gQuit = true;
+    releaseAll();
+    System.exit();
+}
+
+// Nothing of Rally may go on after the exit: no vibration pattern, no pictures in the shared graphics memory.
+function releaseAll() as Void {
+    haptics().stop();
+    gSprites = {} as Dictionary<String, Graphics.BufferedBitmapReference>;
+    gSprWant = {} as Dictionary<String, Array>;
 }
 
 function getApp() as RallyApp {
@@ -153,8 +182,10 @@ function startGame(sport as Number, rules as Array<Number>, first as Number, log
 const STALE_SEC = 12 * 3600;   // an unfinished session older than this is not the first row any more
 
 function buildSportMenu() as WatchUi.Menu2 {
-    var menu = rmenuWithFooter(new RTitle(null, "R A L L Y", C_WHITE));
     var saved = savedSession();
+    var closed = gSysClosed && saved != null;
+    var menu = rmenuWithFooter(closed ? new RTitle(str(Rez.Strings.WatchClosed), str(Rez.Strings.MatchSaved), C_WARN) :
+        new RTitle(null, "R A L L Y", C_WHITE));
     var cont = null;
     var stale = false;
     if (saved != null) {
@@ -172,13 +203,17 @@ function buildSportMenu() as WatchUi.Menu2 {
             if (when.length() > 0) {
                 text += " · " + when;
             }
-            stale = Time.now().value() - at > STALE_SEC;
+            // After a system close "Continue" is always the first row.
+            stale = !closed && Time.now().value() - at > STALE_SEC;
         }
         var c = new RItem(:continue, str(Rez.Strings.Continue), text, IC_PLAY, sportColor(saved[0] as Number));
         c.data = saved;
         cont = c;
         if (!stale) {
             menu.addItem(c);
+        }
+        if (closed) {
+            menu.addItem(new RItem(:recordOff, "", null, IC_X, C_WARN));
         }
     }
     var last = null;
@@ -204,6 +239,9 @@ function buildSportMenu() as WatchUi.Menu2 {
             menu.addItem(cont as RItem);
         }
     }
+    // Read when a match starts, so this switch is not in the pause menu.
+    menu.addItem(new RItem(:record, str(Rez.Strings.RecordActivity), null, IC_SAVE, sportColor(SPORT_PADEL)));
+    showRecord(menu);
     // The animations switch is here too: it also turns off the intro before this menu.
     var anim = new RItem(:anim, str(Rez.Strings.Animations), null, IC_ANIM, sportColor(SPORT_PADEL));
     anim.on = animEnabled();
@@ -214,6 +252,28 @@ function buildSportMenu() as WatchUi.Menu2 {
     menu.addItem(new RItem(:whatsNew, str(Rez.Strings.WhatsNew),
         fresh ? str(Rez.Strings.WhatsNewBadge) + " · " + versionText() : versionText(), IC_ANIM, fresh ? sportColor(SPORT_PADEL) : C_SOFT));
     return menu;
+}
+
+// Replaces the current view with the start menu.
+function openSportMenu() as Void {
+    var menu = buildSportMenu();
+    WatchUi.switchToView(menu, new SportMenuDelegate(menu), WatchUi.SLIDE_IMMEDIATE);
+}
+
+// Shows the recording setting on its rows of the start menu.
+function showRecord(menu as WatchUi.Menu2) as Void {
+    var on = recordEnabled();
+    var i = menu.findItemById(:record);
+    if (i >= 0) {
+        var row = menu.getItem(i) as RItem;
+        row.on = on;
+    }
+    i = menu.findItemById(:recordOff);
+    if (i >= 0) {
+        var it = menu.getItem(i) as RItem;
+        it.label = str(on ? Rez.Strings.TurnRecordOff : Rez.Strings.RecordIsOff);
+        it.sub = str(Rez.Strings.NoSaveMenu);
+    }
 }
 
 // When a session was saved, short and in the watch language: "14:05" today, else "12 Dec".
@@ -260,8 +320,11 @@ function pickSport(sport as Number) as Void {
 }
 
 class SportMenuDelegate extends WatchUi.Menu2InputDelegate {
-    function initialize() {
+    hidden var _menu as WatchUi.Menu2;
+
+    function initialize(menu as WatchUi.Menu2) {
         Menu2InputDelegate.initialize();
+        _menu = menu;
     }
 
     function onSelect(item as WatchUi.MenuItem) as Void {
@@ -295,6 +358,12 @@ class SportMenuDelegate extends WatchUi.Menu2InputDelegate {
             var a = item as RItem;
             a.on = !animEnabled();
             setAnimEnabled(a.on as Boolean);
+            WatchUi.requestUpdate();
+            return;
+        }
+        if (id == :record || id == :recordOff) {
+            setRecordEnabled(id == :record && !recordEnabled());
+            showRecord(_menu);
             WatchUi.requestUpdate();
             return;
         }
@@ -354,17 +423,19 @@ class ReplaceAskDelegate extends WatchUi.Menu2InputDelegate {
     }
 
     function onBack() as Void {
-        WatchUi.switchToView(buildSportMenu(), new SportMenuDelegate(), WatchUi.SLIDE_IMMEDIATE);
+        openSportMenu();
     }
 }
 
-// ---- "What's new": a title and up to three notes, BACK closes it ----
+// ---- "What's new": a title, two notes and the known issues, BACK closes it ----
 // The notes come from CHANGELOG.md (tools/gen_version.py), in English for every language.
+// The known issues are translated and stay in every version, until the watch software is fixed (CIQQA-4693).
 
 class WhatsNewView extends WatchUi.View {
     hidden var _title as String;
     hidden var _notes as Array<String> = [] as Array<String>;
-    hidden var _fit as Array? = null;       // [y, font, text] per line, measured on the first draw only
+    hidden var _head as Number;             // index of the "Known issues" line in _notes
+    hidden var _fit as Array? = null;       // [y, font, text, color] per line, measured on the first draw only
 
     function initialize() {
         View.initialize();
@@ -373,6 +444,12 @@ class WhatsNewView extends WatchUi.View {
         if (_notes.size() == 0) {
             _notes.add(versionText());   // no changelog: show at least the version
         }
+        if (_notes.size() > 2) {
+            _notes = _notes.slice(0, 2) as Array<String>;   // room for the known issues
+        }
+        _head = _notes.size();
+        _notes.add(str(Rez.Strings.KnownIssues));
+        _notes.add(str(Rez.Strings.WristTitle) + ". " + str(Rez.Strings.WristTip));
     }
 
     function onUpdate(dc as Graphics.Dc) as Void {
@@ -398,7 +475,7 @@ class WhatsNewView extends WatchUi.View {
         var just = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
         for (var i = 0; i < fit.size(); i++) {
             var f = fit[i] as Array;
-            dc.setColor(i == 0 ? sportColor(SPORT_PADEL) : C_WHITE, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(f[3] as Number, Graphics.COLOR_TRANSPARENT);
             dc.drawText(w / 2, f[0] as Number, f[1] as Graphics.FontType, f[2] as String, just);
         }
         // Thin rule under the title.
@@ -410,7 +487,7 @@ class WhatsNewView extends WatchUi.View {
     hidden function layout(dc as Graphics.Dc, w as Number, h as Number) as Array {
         var y = h * 26 / 100;
         var ft = fitText(dc, _title, Graphics.FONT_SMALL, freeWidth(w, h, y, 0), 14);
-        var out = [[y, ft[0], ft[1]]] as Array;
+        var out = [[y, ft[0], ft[1], sportColor(SPORT_PADEL)]] as Array;
         var fonts = [Graphics.FONT_TINY, Graphics.FONT_XTINY] as Array;
         for (var px = h * 7 / 100; px > 14; px -= 2) {
             var v = fitVector(px);
@@ -429,7 +506,7 @@ class WhatsNewView extends WatchUi.View {
         return out.addAll(wrapNotes(dc, Graphics.FONT_XTINY, w, h, true) as Array);
     }
 
-    // [y, font, text] per line, wrapped at spaces. null when the lines do not fit on the screen.
+    // [y, font, text, color] per line, wrapped at spaces. null when the lines do not fit on the screen.
     // cut = one line per note, always fits.
     hidden function wrapNotes(dc as Graphics.Dc, font as Graphics.FontType, w as Number, h as Number, cut as Boolean) as Array? {
         var out = [] as Array;
@@ -457,10 +534,10 @@ class WhatsNewView extends WatchUi.View {
                 if (!cut && y + lh / 2 > h * 92 / 100) {
                     return null;
                 }
-                out.add([y, font, line]);
+                out.add([y, font, line, i == _head ? C_WARN : C_WHITE]);
                 y += lh;
             }
-            y += lh * 3 / 10;   // a gap between two notes
+            y += i == _head ? 0 : lh * 3 / 10;   // a gap between two notes
         }
         return out;
     }
@@ -621,7 +698,9 @@ class SetupDelegate extends WatchUi.Menu2InputDelegate {
                 dbg("rules save failed");
             }
             var view = new ServeView(_sport, _game);
-            WatchUi.switchToView(view, new ServeDelegate(_sport, _rules, _game, _view), WatchUi.SLIDE_IMMEDIATE);
+            var sd = new ServeDelegate(_sport, _rules, _game, _view);
+            sd.page = view;
+            WatchUi.switchToView(view, sd, WatchUi.SLIDE_IMMEDIATE);
             return;
         }
         try {
@@ -662,7 +741,7 @@ class SetupDelegate extends WatchUi.Menu2InputDelegate {
             }
             WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
         } else {
-            WatchUi.switchToView(buildSportMenu(), new SportMenuDelegate(), WatchUi.SLIDE_IMMEDIATE);
+            openSportMenu();
         }
     }
 }
@@ -745,6 +824,12 @@ class ServeView extends WatchUi.View {
     }
 
     function onHide() as Void {
+        rest();
+    }
+
+    // Stops the ball. The delegate calls it before the next page comes: that page starts its own timers,
+    // and a fourth timer would stop the app (a watch allows only 3, and that error can not be caught).
+    function rest() as Void {
         try {
             if (_timer != null) {
                 (_timer as Timer.Timer).stop();
@@ -853,6 +938,7 @@ class ServeDelegate extends WatchUi.BehaviorDelegate {
     hidden var _game as Game?;
     hidden var _view as ScoreView?;
     hidden var _done as Boolean = false;
+    var page as ServeView?;                  // the page of this delegate, to stop its timer in time
     var rematch as Boolean = false;          // opened by Rematch: BACK goes back to the result
     // Button watches pick only with UP / DOWN: a swipe or a tap alone does nothing there.
     hidden var _keys as Boolean;
@@ -968,6 +1054,9 @@ class ServeDelegate extends WatchUi.BehaviorDelegate {
         if (_done) {
             return true;
         }
+        if (page != null) {
+            (page as ServeView).rest();
+        }
         if (rematch && _game != null) {
             // Rematch came from the result: BACK goes back there, not to the rules.
             (_game as Game).resume();
@@ -988,6 +1077,9 @@ class ServeDelegate extends WatchUi.BehaviorDelegate {
         }
         _done = true;
         dbg("serve.choose " + first);
+        if (page != null) {
+            (page as ServeView).rest();
+        }
         try {
             if (_game != null) {
                 var g = _game as Game;
@@ -1080,8 +1172,8 @@ function pauseMenu(game as Game, view as ScoreView) as WatchUi.Menu2 {
     var tx = pauseText();
     var pr = pauseRules(game);
     var summary = pr[1] as String;
-    // The small line says the match is paused ("PADEL · Paused"), the big one the score.
-    var menu = rmenu(new RTitle(m.over != 0 ? pr[0] as String : (pr[0] as String) + " · " + tx[PT_PAUSED],
+    // The small line is the sport, the big one the score.
+    var menu = rmenu(new RTitle(pr[0] as String,
         m.over != 0 ? tx[PT_OVER] : (m.hasPoints() ? m.liveText() : "0-0"), sc));
     var saveSub = tx[PT_MATCHES] + " " + t[0] + "-" + t[1];
     if (m.over != 0) {
@@ -1124,7 +1216,9 @@ class PauseMenuDelegate extends WatchUi.Menu2InputDelegate {
                 // Same rules, straight to "who serves first".
                 var sd = new ServeDelegate(_game.sport, _game.rules.slice(0, null), _game, _view);
                 sd.rematch = true;
-                WatchUi.switchToView(new ServeView(_game.sport, _game), sd, WatchUi.SLIDE_IMMEDIATE);
+                var sv = new ServeView(_game.sport, _game);
+                sd.page = sv;
+                WatchUi.switchToView(sv, sd, WatchUi.SLIDE_IMMEDIATE);
             } else if (id == :fix) {
                 openFixMenu(_game, _view);
             } else if (id == :swap) {
@@ -1297,7 +1391,7 @@ function afterSave(game as Game) as Void {
     if (game.summary != null) {
         WatchUi.switchToView(new SummaryView(game.summary as Array, game.sport), new SummaryDelegate(), WatchUi.SLIDE_IMMEDIATE);
     } else {
-        System.exit();
+        quitApp();
     }
 }
 
@@ -1332,7 +1426,7 @@ class SaveFailedDelegate extends WatchUi.Menu2InputDelegate {
                 }
             } else if (id == :exit) {
                 // onStop saves what it can and keeps the session in storage for "Continue".
-                System.exit();
+                quitApp();
             }
         } catch (e) {
             dbg("saveFailed failed");
@@ -1360,7 +1454,8 @@ class DiscardDelegate extends WatchUi.Menu2InputDelegate {
         dbg("discard.onSelect " + item.getId());
         if (item.getId() == :yes) {
             _game.discard();
-            System.exit();
+            quitApp();
+            return;
         }
         onBack();
     }
@@ -1383,4 +1478,61 @@ function dbg(msg as String) as Void {
     var t = System.getClockTime();
     System.println(t.hour.format("%02d") + ":" + t.min.format("%02d") + ":" + t.sec.format("%02d") +
         " " + System.getTimer() + " " + msg);
+}
+
+// Black box (DEBUG only): the last events, kept in storage. The log file can be lost when the watch freezes.
+// The storage files of a watch are not readable on a computer, so the next start prints it to the log.
+const NOTE_MAX = 45;
+
+function printNotes() as Void {
+    if (!DEBUG) {
+        return;
+    }
+    try {
+        var v = Application.Storage.getValue("bb");
+        if (v instanceof Array) {
+            System.println("== black box");
+            for (var i = 0; i < v.size(); i++) {
+                System.println("= " + v[i]);
+            }
+            System.println("== end");
+        }
+    } catch (e) {
+        dbg("printNotes failed");
+    }
+}
+
+function note(msg as String) as Void {
+    if (!DEBUG) {
+        return;
+    }
+    dbg(msg);
+    try {
+        var t = System.getClockTime();
+        var line = t.hour.format("%02d") + ":" + t.min.format("%02d") + ":" + t.sec.format("%02d") + " " + msg + watchState();
+        var v = Application.Storage.getValue("bb");
+        var a = v instanceof Array ? v as Array : [] as Array;
+        a.add(line);
+        if (a.size() > NOTE_MAX) {
+            a = a.slice(a.size() - NOTE_MAX, null);
+        }
+        Application.Storage.setValue("bb", a as Array<Application.Storage.ValueType>);
+    } catch (e) {
+        dbg("note failed");
+    }
+}
+
+// Heart rate, timer state (0 off, 1 stopped, 2 paused, 3 on), timer time, free memory.
+function watchState() as String {
+    var s = "";
+    try {
+        var info = Activity.getActivityInfo();
+        if (info != null) {
+            s = " |hr " + info.currentHeartRate + " st " + info.timerState + " t " + info.timerTime;
+        }
+        s += " m " + System.getSystemStats().freeMemory;
+    } catch (e) {
+        s += " ?";
+    }
+    return s;
 }

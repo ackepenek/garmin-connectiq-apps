@@ -1,5 +1,5 @@
 project.manifest = manifest.xml
-base.excludeAnnotations = screens;anims
+base.excludeAnnotations = screens;anims;stress
 # All resources live in res/: res/base (default), res/lang/<code> (translations), res/icon60.
 base.resourcePath = res/base
 base.lang.deu = res/lang/deu

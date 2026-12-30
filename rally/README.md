@@ -81,7 +81,7 @@ a spinning ball with sparks, fireworks.
 | **UP** | +1 point for **THEM** (orange, top row: the far side of the court) |
 | **DOWN** | +1 point for **US** (blue, bottom row: our side) |
 | **BACK** | Undo the last point. The screen says what was undone. With nothing to undo: menu. |
-| **START** | Menu: resume, fix score, server, new match, save, effects, discard. The menu pauses the recording. |
+| **START** | Menu: resume, fix score, server, new match, save, effects, discard. The match clock stops, the recording goes on. |
 | Swipe left / right | Court, momentum, match and stats pages. The score page comes back after 10 s. |
 
 Colored arcs on the bezel sit next to each button and show what it does now. On watches with UP and DOWN buttons,
@@ -114,9 +114,13 @@ Real screenshots from the Connect IQ simulator (Forerunner 965). Made with `make
 | ![Pause menu](store/screens/03-pause-menu.png) | |
 | The live score on top. Resume, fix score, server, new match, save, effects, discard. | |
 
+## Rules
+
+| Sport | Rules | Options (chosen before each match) |
+|---|---|---|
 | Padel | Games 0-15-30-40, deuce and advantage. Sets to 6 games (2 clear), tiebreak to 7 at 6-6. Serve changes every game; in a tiebreak after the first point, then every 2 points. Change ends after odd games and every 6 tiebreak points. | At 40-40: advantage / golden point / star point (3rd deuce = next point wins). Best of 3 or 1 set. Deciding set: full set or super tiebreak to 10. Score style: 0-15-30-40 (default) or 0-5-3-4. |
 | Tennis | The padel engine with 15-30-40 labels: deuce and advantage, sets to 6 games, tiebreak to 7 at 6-6. | At 40-40: advantage / no-ad (next point wins). Best of 3 or 1 set. Deciding set: full set or super tiebreak to 10 (default). |
-| Badminton | Volleyball |
+| Badminton | Rally point to 21, 2 clear, cap 30. Winner of a rally serves, from the right court on an even score. Interval at 11. | 21 / 15 / 11 points. Best of 3 or 1 game. |
 | Squash | PAR-11: rally point to 11, win by 2, no cap. The rally winner serves; the server picks the box at a new hand, then switches box after each point won. | Best of 5 (default) or best of 3. |
 | Volleyball | Rally point to 25, deciding set to 15, 2 clear. Teams take turns serving first in a set. Change ends at 8 in the deciding set. | Best of 5 or best of 3. |
 
@@ -137,8 +141,8 @@ Each event has its own pattern, so you can feel it without looking:
 | Match | long + two pulses |
 | Change ends | an extra long buzz after the game / set pattern |
 | Ignored press (too fast after a point, or match over) | three very short ticks and a "Too fast" (or "Match over") note |
-| Menu opens, recording pauses | one medium buzz |
-| Resume, recording goes on | a short pulse and a small tick |
+| Menu opens, match clock stops | one medium buzz |
+| Resume, match clock goes on | a short pulse and a small tick |
 | New match starts | one short buzz |
 
 ## Colors
@@ -147,10 +151,28 @@ Black background (AMOLED pixels off). **US is blue `#56B4E9`, THEM is orange `#E
 which is safe for the common types of color blindness. Each side also has its own place and label, so color is
 never the only cue. The sport color is used only in the header and the menu.
 
+## Known problem: keep the watch on during a match
+
+If you take the watch off while Rally records, the watch can lock, close Rally, show the IQ! sign or freeze.
+These are bugs of the watch software. They were reported for other apps that record an activity too, and Garmin has acknowledged them:
+[CIQQA-4693](https://forums.garmin.com/developer/connect-iq/i/bug-reports/app-terminated-on-wrist-off-during-an-activityrecording-session-leaves-the-session-orphaned-activity-list-blocked-watch-needs-a-reboot),
+[CIQQA-4804](https://forums.garmin.com/developer/connect-iq/i/bug-reports/device-passcode-lock-terminates-watch-apps-with-an-active-activityrecording-session-native-activities-are-exempt),
+[CIQQA-4836](https://forums.garmin.com/developer/connect-iq/i/bug-reports/connect-iq-activity-app-crashes-iq-watch-freeze-when-leaving-a-paused-recording-via-the-controls-menu).
+
+- Choose **Save** before you take the watch off or open another app.
+- If the watch shows its own Resume / Save menu, choose **Save**, not Resume. After Resume the watch can freeze.
+  Then open Rally and choose Continue: the match is still there.
+- Or turn off **Recording** in the start menu. Then there is no recording and the watch closes Rally without
+  this menu. The score works the same, but there is no activity in Garmin Connect.
+- If the watch freezes: hold LIGHT for about 15 seconds until it turns off, then turn it on again.
+- The menu of Rally does not pause the recording, because a paused recording makes the third bug possible.
+  So the activity time includes the time in the menu.
+
 ## Saved data
 
 The activity gets these fields (Garmin Connect, activity details): score, sets won / lost, points won / lost,
-matches won / lost. They are totals of the whole session.
+matches won / lost. They are totals of the whole session. If the watch closed Rally and you chose Continue, there are two
+activities, and the second one holds only the new points.
 
 ## Development
 

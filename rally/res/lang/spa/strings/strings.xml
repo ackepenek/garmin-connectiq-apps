@@ -45,7 +45,7 @@
     <string id="PointsDropped">$1$ puntos post. borrados</string>
     <string id="MatchOverHint">Fin partido · START</string>
     <string id="LogFull">Muy largo · nuevo partido</string>
-    <string id="NoRecording">Grabación off</string>
+    <string id="NoRecording">Sin grabación</string>
     <string id="SaveFailed">Error al guardar</string>
     <string id="StorageFailed">Error de copia</string>
     <string id="Saved">Guardado</string>
@@ -174,4 +174,15 @@
     <string id="ExitKeep">Salir, guardar</string>
     <string id="Unfinished">sin terminar</string>
     <string id="TapUp">TOCA</string>
+
+    <!-- recording: tip before the first match, start menu -->
+    <string id="WristTitle">No te quites el reloj</string>
+    <string id="KnownIssues">Problemas conocidos</string>
+    <string id="WristTip">Si el reloj cierra Rally de repente y muestra Continuar / Guardar, elige Guardar.</string>
+    <string id="RecordActivity">Grabar</string>
+    <string id="TurnRecordOff">No grabar</string>
+    <string id="NoSaveMenu">sin menú Guardar</string>
+    <string id="RecordIsOff">Grabación off</string>
+    <string id="WatchClosed">El reloj cerró Rally</string>
+    <string id="MatchSaved">Partido guardado</string>
 </strings>
