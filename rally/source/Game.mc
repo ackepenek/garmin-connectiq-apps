@@ -21,8 +21,11 @@ class Game {
     var match as Match;
     var sport as Number;
     var rules as Array<Number>;
-    // Finished (or left) matches of this session: [over, score text, sets us, sets them, points us, points them].
+    // Finished (or left) matches of this session: [Match.result(), score text, sets us, sets them, points us, points them].
     var results as Array<Array> = [] as Array<Array>;
+
+    // The last of them with their points, for the history (History.mc). Stored under KEY_PAST until Save.
+    hidden var _past as Array<Array> = [] as Array<Array>;
 
     // UI feedback state, read by ScoreView.
     var toastText as String? = null;
@@ -52,7 +55,8 @@ class Game {
     hidden var _recTryAt as Number = 0;      // System timer of the last try to start the recording again
     hidden var _startAt as Number? = null;   // the first start waits for this System timer value (REC_REST_MS)
     hidden var _dirtyAt as Number = 0;       // System timer of the first change that is not in storage yet
-    // Set by save(): [matches played, won, lost, time ms or null, avg heart rate or null, kcal or null],
+    // Set by save(): [matches played, won, lost, time ms or null, avg heart rate or null, kcal or null, results],
+    // results = [Match.result(), score text] of each of these matches, the newest last,
     // or null when a FIT activity was wanted but not saved.
     var summary as Array? = null;
 
@@ -86,6 +90,14 @@ class Game {
         if (savedResults != null) {
             loadResults(savedResults);
             loadBase();
+            _past = loadRecords(KEY_PAST);
+            if (_past.size() > results.size()) {
+                // A crash between the two writes of a match end: the last one is still the current match.
+                _past = _past.slice(0, results.size());
+            }
+        } else {
+            // The user said "discard" to the session before (see SportMenuDelegate): its matches go too.
+            storeRecords(KEY_PAST, _past);
         }
         if (recordOn) {
             checkRest();
@@ -120,6 +132,7 @@ class Game {
             match = new Match(sport, rules, match.serve);
             restartClock();
             pointTimes = [] as Array<Number>;
+            persist();
             showToast(str(Rez.Strings.LogFull), C_WARN, 3000);
         }
         var ev = match.point(side);
@@ -217,6 +230,8 @@ class Game {
         } else if (last == THEM) {
             what = Rez.Strings.UndoneThem;
             color = C_THEM;
+        } else if (last == LOG_END) {
+            what = Rez.Strings.UndoneSet;
         }
         showToast(str(what), color, 1800);
         return true;
@@ -229,6 +244,28 @@ class Game {
         }
         showToast(str(Rez.Strings.ServerChanged), C_WHITE, 1800);
         _haptics.play(VIBE_SWAP, null);
+        saved();
+        return true;
+    }
+
+    // "End the set now": closes the set with the games of this moment. BACK undoes it like a point.
+    function endSet() as Boolean {
+        dbg("game.endSet");
+        if (_closed) {
+            return false;
+        }
+        var ev = match.endSet();
+        if (ev == 0) {
+            return false;
+        }
+        popSide = -1;
+        overlayEv = 0;
+        fx.stop();
+        var text = str(Rez.Strings.SetEnded) + " · " + match.setText(match.sets.size() - 1);
+        showToast(text, C_WHITE, 3500);
+        _haptics.play(ev == EV_MATCH ? VIBE_MATCH : VIBE_SET, null);
+        // The set may be new for the FIT also without a new point (closed right after Continue).
+        _newPlay = true;
         saved();
         return true;
     }
@@ -251,6 +288,8 @@ class Game {
         rules = cleanRules(sport, r);
         match = new Match(sport, rules, firstServer);
         restartClock();
+        // Now, not at the next quiet moment: after a crash the ended match must not be there twice.
+        persist();
         pointTimes = [] as Array<Number>;
         popSide = -1;
         overlayEv = 0;
@@ -299,8 +338,9 @@ class Game {
         if (!match.hasPoints()) {
             return;
         }
-        var text = match.over != 0 ? match.scoreText() : match.liveText();
-        results.add([match.over, text, match.sa, match.sb, match.wa, match.wb]);
+        _past = lastRecords(_past.add(matchRecord(match, matchMs(), Time.now().value())) as Array<Array>);
+        storeRecords(KEY_PAST, _past);
+        results.add([match.result(), match.finalText(), match.sa, match.sb, match.wa, match.wb]);
         if (results.size() > MAX_RESULTS) {
             results = results.slice(results.size() - MAX_RESULTS, null);
         }
@@ -308,6 +348,15 @@ class Game {
 
     // Matches won and lost in this session, with the current match when it is over.
     function tally() as Array<Number> {
+        return tallyWith(match.over);
+    }
+
+    // The same, but as if the session ends now: an open match counts by its sets.
+    hidden function finalTally() as Array<Number> {
+        return tallyWith(match.result());
+    }
+
+    hidden function tallyWith(cur as Number) as Array<Number> {
         var w = 0;
         var l = 0;
         for (var i = 0; i < results.size(); i++) {
@@ -317,9 +366,9 @@ class Game {
                 l++;
             }
         }
-        if (match.over == 1) {
+        if (cur == 1) {
             w++;
-        } else if (match.over == 2) {
+        } else if (cur == 2) {
             l++;
         }
         return [w, l];
@@ -361,8 +410,9 @@ class Game {
             return ownerBanner(setWord, up == EV_SET, down == EV_SET, true);
         }
         if (m.isDecidingPoint()) {
-            // Tennis calls it no-ad, padel golden point (or star point).
+            // Tennis calls it no-ad, padel golden point (or silver, star point).
             var id = m.rules[0] == DEUCE_STAR ? Rez.Strings.StarPoint
+                : m.rules[0] == DEUCE_SILVER ? Rez.Strings.SilverPoint
                 : (sport == SPORT_TENNIS ? Rez.Strings.NoAdPoint : Rez.Strings.GoldenPoint);
             return [str(id), C_WHITE, false];
         }
@@ -372,7 +422,9 @@ class Game {
         }
         if (m.isDeuce()) {
             // Squash at 10-10: no advantage words, the game goes on until one side is 2 points ahead.
-            return [str(sport == SPORT_SQUASH ? Rez.Strings.WinBy2 : Rez.Strings.DeuceHint), C_WHITE, false];
+            // Padel and tennis: also which deuce of this game it is.
+            return [sport == SPORT_SQUASH ? str(Rez.Strings.WinBy2)
+                : Lang.format(str(Rez.Strings.DeuceHint), [m.deuces()]), C_WHITE, false];
         }
         // Padel and tennis: a game point of the server is normal and shows in the numbers. Only the receiver's one (break point) gets a banner.
         if (m.usesGames()) {
@@ -494,7 +546,7 @@ class Game {
         var t = fitTotals();
         var text = t[4] + "-" + t[5];
         // Finished sets of the current match and, while it runs, its games and points too.
-        var cur = !match.hasPoints() ? "" : (match.over != 0 ? match.scoreText() : match.liveText());
+        var cur = !match.hasPoints() ? "" : (_ending ? match.finalText() : match.liveText());
         if (cur.length() == 0 && results.size() > 0) {
             cur = results[results.size() - 1][1] as String;
         }
@@ -507,6 +559,14 @@ class Game {
         }
         return text;
     }
+
+    // What is played until now is in a saved FIT (or was not recorded): a later FIT and its card do not count it.
+    hidden function markBase() as Void {
+        _base = totals();
+        _basePlayed = results.size() + (match.over != 0 ? 1 : 0);
+    }
+
+    hidden var _basePlayed as Number = 0;
 
     // Totals for the FIT now recording: totals() without what a FIT saved before already holds.
     hidden function fitTotals() as Array<Number> {
@@ -527,18 +587,24 @@ class Game {
                 out[k] += r[k + 2] as Number;
             }
         }
-        var t = tally();
+        // Not finalTally() while the match can go on (the system closed the app, Continue): an open match
+        // would be a win in this FIT and maybe a loss in the next one.
+        var t = _ending ? finalTally() : tally();
         out[4] = t[0];
         out[5] = t[1];
         return out;
     }
+
+    // True inside save(): the match ends now.
+    hidden var _ending as Boolean = false;
 
     // True when the session has points that are not in a saved FIT yet.
     hidden var _newPlay as Boolean = false;    // a point since the last saved FIT (an undo can lower the totals)
 
     hidden function hasNewPoints() as Boolean {
         var t = totals();
-        return _newPlay || t[2] + t[3] > _base[2] + _base[3];
+        // At Save an open match gets its result: a win that is in no FIT yet.
+        return _newPlay || (_ending && t[4] + t[5] > _base[4] + _base[5]) || t[2] + t[3] > _base[2] + _base[3];
     }
 
     hidden function hasNewWork() as Boolean {
@@ -590,7 +656,7 @@ class Game {
         }
         if (!recordOn) {
             // Points played without a recording never count in a later one (Continue with recording on).
-            _base = totals();
+            markBase();
         }
         try {
             Application.Storage.setValue(KEY_LIVE, {
@@ -601,6 +667,7 @@ class Game {
                 "log" => match.log() as Array<Application.Storage.ValueType>,
                 "res" => results as Array<Application.Storage.ValueType>,
                 "fit" => _base as Array<Application.Storage.ValueType>,
+                "fitn" => _basePlayed,
                 "mt" => matchMs(),
                 "pt" => _pastMs,
                 "at" => Time.now().value()
@@ -685,6 +752,10 @@ class Game {
             if (pt instanceof Number && pt > 0) {
                 _pastMs = pt;
             }
+            var bn = v.get("fitn");
+            if (bn instanceof Number && bn > 0) {
+                _basePlayed = bn;
+            }
             var b = v.get("fit");
             if (!(b instanceof Array) || b.size() != 6) {
                 return;
@@ -698,12 +769,17 @@ class Game {
                 clean.add(n);
             }
             _base = clean;
+            if (bn == null) {
+                // Saved by 0.14.0 or older.
+                _basePlayed = clean[4] + clean[5];
+            }
         } catch (e) {
             dbg("loadBase failed");
         }
     }
 
     hidden function clearSaved() as Void {
+        storeRecords(KEY_PAST, [] as Array<Array>);
         try {
             Application.Storage.deleteValue(KEY_LIVE);
         } catch (e) {
@@ -780,6 +856,7 @@ class Game {
     function save() as Boolean {
         dbg("game.save");
         _haptics.stop();
+        _ending = true;
         // Points but no recording (rest time after Continue, or it could not be made): try once more now.
         // If that is not possible, keep the match: "Try again" or Exit, never a silent loss.
         if (recordOn && _session == null && hasNewPoints()) {
@@ -788,22 +865,28 @@ class Game {
                 startAgain();
             }
             if (_session == null) {
+                _ending = false;
                 showToast(str(Rez.Strings.SaveFailed), C_WARN, 3000);
                 return false;
             }
         }
         var sum = makeSummary();
         if (!closeSession()) {
+            _ending = false;
             showToast(str(Rez.Strings.SaveFailed), C_WARN, 3000);
             return false;
         }
         summary = _fitSaved || !recordOn ? sum : null;
         // If the delete below fails, the kept session must not count this FIT again after Continue.
         if (_fitSaved) {
-            _base = totals();
+            markBase();
         }
         persist();
         _closed = true;
+        if (match.hasPoints()) {
+            _past.add(matchRecord(match, matchMs(), Time.now().value()));
+        }
+        addHistory(_past);
         clearSaved();
         return true;
     }
@@ -811,18 +894,31 @@ class Game {
     // [matches played, won, lost, time ms, avg heart rate, kcal] for the card after Save; null values are unknown.
     // Counts only what this FIT holds: matches in a FIT that onStop saved before (Continue) are taken off.
     // Without a recording: the whole session, and the time of the match clocks.
-    hidden function makeSummary() as Array {
-        var t = tally();
+    function makeSummary() as Array {
+        var played = results.size() + (match.hasPoints() ? 1 : 0);
+        if (recordOn) {
+            played = played > _basePlayed ? played - _basePlayed : 0;
+            // A match that was over in the earlier FIT, then undone and played on.
+            if (played == 0 && _newPlay && match.hasPoints()) {
+                played = 1;
+            }
+        }
+        // Won and lost are counted from the lines of the card, so they always agree.
+        var list = lastResults(played);
+        var won = 0;
+        var lost = 0;
+        for (var i = 0; i < list.size(); i++) {
+            if (list[i][0] == 1) {
+                won++;
+            } else if (list[i][0] == 2) {
+                lost++;
+            }
+        }
+        var out = [played, won, lost, null, null, null, list] as Array;
         if (!recordOn) {
-            return [results.size() + (match.hasPoints() ? 1 : 0), t[0], t[1], sessionMs(), null, null] as Array;
+            out[3] = sessionMs();
+            return out;
         }
-        var won = t[0] > _base[4] ? t[0] - _base[4] : 0;
-        var lost = t[1] > _base[5] ? t[1] - _base[5] : 0;
-        var played = results.size() + (match.hasPoints() ? 1 : 0) - _base[4] - _base[5];
-        if (played < won + lost) {
-            played = won + lost;
-        }
-        var out = [played, won, lost, null, null, null] as Array;
         try {
             var info = Activity.getActivityInfo();
             if (info != null) {
@@ -834,6 +930,18 @@ class Game {
             dbg("summary info failed");
         }
         return out;
+    }
+
+    // [Match.result(), score text] of the last n matches, with the current one.
+    hidden function lastResults(n as Number) as Array<Array> {
+        var out = [] as Array<Array>;
+        for (var i = 0; i < results.size(); i++) {
+            out.add([results[i][0], results[i][1]]);
+        }
+        if (match.hasPoints()) {
+            out.add([match.result(), match.finalText()]);
+        }
+        return n < out.size() ? out.slice(out.size() - (n > 0 ? n : 0), null) : out;
     }
 
     // Saves the FIT session, or discards it when nothing new was played since the last saved FIT
@@ -884,7 +992,7 @@ class Game {
         _playing = false;
         var ok = closeSession();
         if (_fitSaved) {
-            _base = totals();
+            markBase();
         }
         persist();
         // Not when the user left with Exit after a failed save.

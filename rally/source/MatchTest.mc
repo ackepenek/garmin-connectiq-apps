@@ -252,7 +252,7 @@ function removeLastOfOneSide(logger as Logger) as Boolean {
     return true;
 }
 
-// "− point" only works inside the current game: an older game is never taken back.
+// "– point" only works inside the current game: an older game is never taken back.
 (:test)
 function removeLastOnlyInCurrentGame(logger as Logger) as Boolean {
     var m = padel(null);
@@ -1088,7 +1088,7 @@ function bannerNoAdStarAndWinBy2(logger as Logger) as Boolean {
     Test.assertEqual(bannerText(SPORT_TENNIS, [DEUCE_GOLDEN, 3, 1, 1], deuce), str(Rez.Strings.NoAdPoint));
     Test.assertEqual(bannerText(SPORT_PADEL, [DEUCE_GOLDEN, 3, 0, 0], deuce), str(Rez.Strings.GoldenPoint));
     // Star point: advantage play for two deuces, the third deuce decides.
-    Test.assertEqual(bannerText(SPORT_PADEL, [DEUCE_STAR, 3, 0, 0], deuce), str(Rez.Strings.DeuceHint));
+    Test.assertEqual(bannerText(SPORT_PADEL, [DEUCE_STAR, 3, 0, 0], deuce), Lang.format(str(Rez.Strings.DeuceHint), [1]));
     var third = [US, THEM, US, THEM, US, THEM, US, THEM, US, THEM];
     Test.assertEqual(bannerText(SPORT_PADEL, [DEUCE_STAR, 3, 0, 0], third), str(Rez.Strings.StarPoint));
     var ten = [] as Array<Number>;
@@ -1562,6 +1562,8 @@ function cleanKeys() as Void {
     Application.Storage.deleteValue("record");
     Application.Storage.deleteValue("sysEnd");
     Application.Storage.deleteValue(KEY_LIVE);
+    Application.Storage.deleteValue(KEY_PAST);
+    Application.Storage.deleteValue(KEY_HIST);
 }
 
 (:test)
@@ -1728,5 +1730,657 @@ function restAlsoAfterSave(logger as Logger) as Boolean {
     g2.discard();
     cleanKeys();
     Test.assert(waits);
+    return true;
+}
+
+// ---- open match, a set closed by hand, silver point ----
+
+// n games for side, 4 points each (no deuce).
+function winGames(m as Match, side as Number, n as Number) as Void {
+    for (var i = 0; i < n * 4; i++) {
+        m.point(side);
+    }
+}
+
+(:test)
+function openMatchNeverEnds(logger as Logger) as Boolean {
+    var m = padel([DEUCE_GOLDEN, SETS_OPEN, 0, 1]);
+    Test.assert(m.isOpen());
+    Test.assertEqual(m.result(), 0);
+    for (var i = 0; i < 4; i++) {
+        winGames(m, US, 6);
+    }
+    Test.assertEqual(m.sa, 4);
+    Test.assertEqual(m.over, 0);
+    Test.assertEqual(m.result(), 1);
+    Test.assertEqual(m.setNumber(), 5);
+    winGames(m, US, 5);
+    // Set point, but never match point.
+    m.point(US);
+    m.point(US);
+    m.point(US);
+    Test.assertEqual(m.peek(US), EV_SET);
+    Test.assertEqual(m.finalText(), "… 6-0 6-0 6-0 5-0*");
+    Test.assertEqual(m.lastSets(2), "… 6-0 6-0");
+    return true;
+}
+
+(:test)
+function endSetGivesItToTheLeader(logger as Logger) as Boolean {
+    var m = padel([DEUCE_GOLDEN, SETS_OPEN, 0, 1]);
+    Test.assert(!m.canEndSet());
+    Test.assertEqual(m.endSet(), 0);
+    winGames(m, US, 2);
+    winGames(m, THEM, 1);
+    m.point(THEM);
+    var serve = m.serve;
+    Test.assertEqual(m.endSet(), EV_SET);
+    Test.assertEqual(m.sa, 1);
+    Test.assertEqual(m.sb, 0);
+    Test.assertEqual(m.scoreText(), "2-1*");
+    Test.assertEqual(m.a + m.b + m.ga + m.gb, 0);
+    // The game that was not finished does not count: the same team serves. Game 3 already asked to change ends.
+    Test.assertEqual(m.serve, serve);
+    Test.assert(!m.changeEnds);
+    Test.assert(!m.canEndSet());
+    return true;
+}
+
+(:test)
+function endSetEqualGamesIsADraw(logger as Logger) as Boolean {
+    var m = padel([DEUCE_GOLDEN, SETS_OPEN, 0, 1]);
+    winGames(m, US, 1);
+    winGames(m, THEM, 1);
+    Test.assertEqual(m.endSet(), EV_SET);
+    Test.assertEqual(m.sa + m.sb, 0);
+    Test.assertEqual(m.setNumber(), 2);
+    Test.assertEqual(m.result(), 3);
+    Test.assert(!m.changeEnds);
+    return true;
+}
+
+(:test)
+function endSetUndoAndReload(logger as Logger) as Boolean {
+    var m = padel([DEUCE_GOLDEN, SETS_OPEN, 0, 1]);
+    winGames(m, US, 3);
+    m.point(THEM);
+    var before = m.liveText();
+    var serve = m.serve;
+    m.endSet();
+    m.point(US);
+    var after = m.liveText();
+    var copy = new Match(SPORT_PADEL, m.rules, US);
+    copy.loadLog(m.log());
+    Test.assertEqual(copy.liveText(), after);
+    Test.assertEqual(copy.serve, m.serve);
+    m.undo();
+    Test.assertEqual(m.lastEntry(), LOG_END);
+    m.undo();
+    Test.assertEqual(m.liveText(), before);
+    Test.assertEqual(m.serve, serve);
+    Test.assertEqual(m.sets.size(), 0);
+    return true;
+}
+
+(:test)
+function endSetInTiebreakKeepsServeOrder(logger as Logger) as Boolean {
+    var m = padel([DEUCE_GOLDEN, SETS_OPEN, 0, 1]);
+    for (var i = 0; i < 6; i++) {
+        winGames(m, US, 1);
+        winGames(m, THEM, 1);
+    }
+    Test.assert(m.isTiebreak());
+    var serve = m.serve;
+    m.point(US);
+    m.point(US);
+    Test.assertEqual(m.endSet(), EV_SET);
+    Test.assertEqual(m.scoreText(), "6-6*");
+    Test.assertEqual(m.serve, serve);
+    Test.assert(!m.isTiebreak());
+    return true;
+}
+
+(:test)
+function endSetCanEndBestOfThree(logger as Logger) as Boolean {
+    var m = padel([DEUCE_GOLDEN, 3, 1, 1]);
+    winGames(m, US, 6);
+    winGames(m, US, 1);
+    Test.assertEqual(m.endSet(), EV_MATCH);
+    Test.assertEqual(m.over, 1);
+    m.undo();
+    Test.assertEqual(m.over, 0);
+    winGames(m, THEM, 6);
+    // Super tiebreak: it can not be closed by hand.
+    Test.assert(m.isSuperTiebreak());
+    m.point(US);
+    Test.assert(!m.canEndSet());
+    Test.assertEqual(m.endSet(), 0);
+    return true;
+}
+
+(:test)
+function endSetIsNoBreak(logger as Logger) as Boolean {
+    var m = padel([DEUCE_GOLDEN, SETS_OPEN, 0, 1]);
+    winGames(m, US, 1);
+    // THEM serve now, US lead the game and the set is closed.
+    m.point(US);
+    m.endSet();
+    var tl = m.timeline();
+    Test.assertEqual(tl.size(), 5);
+    Test.assertEqual(tl[4][1], EV_SET);
+    Test.assertEqual(breaks(tl)[0], 0);
+    // A set closed right after a break keeps the break.
+    m = padel([DEUCE_GOLDEN, SETS_OPEN, 0, 1]);
+    winGames(m, US, 2);
+    m.endSet();
+    tl = m.timeline();
+    Test.assertEqual(tl[7][1], EV_SET);
+    Test.assertEqual(breaks(tl)[0], 1);
+    return true;
+}
+
+(:test)
+function endSetOnlyWithGames(logger as Logger) as Boolean {
+    var m = new Match(SPORT_BADMINTON, null, US);
+    m.point(US);
+    Test.assert(!m.canEndSet());
+    Test.assertEqual(m.endSet(), 0);
+    // A bad log can not close a set there.
+    m.loadLog([US, LOG_END, US]);
+    Test.assertEqual(m.a, 2);
+    Test.assertEqual(m.sets.size(), 0);
+    return true;
+}
+
+(:test)
+function openMatchCountsInTheResults(logger as Logger) as Boolean {
+    cleanKeys();
+    var g = new Game(SPORT_PADEL, [DEUCE_GOLDEN, SETS_OPEN, 0, 1], US, null, null);
+    winGames(g.match, US, 2);
+    Test.assert(g.endSet());
+    winGames(g.match, THEM, 1);
+    // Still running: no win yet.
+    Test.assertEqual(g.tally()[0], 0);
+    g.newMatch(g.rules, US);
+    // 1 set each, the running one too: a draw, nobody wins.
+    Test.assertEqual(g.results[0][0], 3);
+    Test.assertEqual(g.results[0][1], "2-0* 0-1*");
+    Test.assertEqual(g.tally()[0] + g.tally()[1], 0);
+    winGames(g.match, US, 2);
+    g.newMatch(g.rules, US);
+    Test.assertEqual(g.results[1][0], 1);
+    Test.assertEqual(g.tally()[0], 1);
+    g.discard();
+    cleanKeys();
+    return true;
+}
+
+(:test)
+function silverPointDecidesAtDeuceTwo(logger as Logger) as Boolean {
+    var m = padel([DEUCE_SILVER, 3, 0, 1]);
+    Test.assertEqual(m.rules[0], DEUCE_SILVER);
+    for (var i = 0; i < 3; i++) {
+        m.point(US);
+        m.point(THEM);
+    }
+    Test.assert(m.isDeuce());
+    Test.assertEqual(m.deuces(), 1);
+    m.point(US);
+    Test.assertEqual(m.advantage(), US);
+    m.point(THEM);
+    Test.assertEqual(m.deuces(), 2);
+    Test.assert(m.isDecidingPoint());
+    Test.assert(!m.isDeuce());
+    m.undo();
+    Test.assertEqual(m.deuces(), 1);
+    m.point(THEM);
+    Test.assertEqual(m.point(THEM), EV_GAME);
+    Test.assertEqual(m.deuces(), 0);
+    // Tennis has no silver point.
+    Test.assertEqual(cleanRules(SPORT_TENNIS, [DEUCE_SILVER, 3, 1, 1])[0], DEUCE_ADV);
+    return true;
+}
+
+(:test)
+function openMatchSystemCloseCountsOnce(logger as Logger) as Boolean {
+    cleanKeys();
+    var rules = [DEUCE_GOLDEN, SETS_OPEN, 0, 1];
+    var g = new Game(SPORT_PADEL, rules, US, null, null);
+    winGames(g.match, US, 6);
+    g.point(US);
+    g.saveIfRecording();
+    var s = savedSession() as Array;
+    // The match can go on: no win in the first FIT.
+    var g2 = new Game(SPORT_PADEL, rules, US, s[3] as Array, s[4] as Array);
+    winGames(g2.match, THEM, 12);
+    Test.assertEqual(g2.match.result(), 2);
+    g2.point(THEM);
+    Test.assertEqual(g2.fitScoreText().substring(0, 3), "0-0");
+    g2.discard();
+    cleanKeys();
+    return true;
+}
+
+(:test)
+function openMatchFitTextKeepsTheNewest(logger as Logger) as Boolean {
+    cleanKeys();
+    var g = new Game(SPORT_PADEL, [DEUCE_GOLDEN, SETS_OPEN, 0, 1], US, null, null);
+    winGames(g.match, US, 42);
+    winGames(g.match, THEM, 3);
+    var t = g.fitScoreText();
+    Test.assert(t.toUtf8Array().size() <= 31);
+    Test.assert(t.find("0-3") != null);
+    g.discard();
+    cleanKeys();
+    return true;
+}
+
+(:test)
+function endSetEqualGamesInOneSet(logger as Logger) as Boolean {
+    var m = padel([DEUCE_GOLDEN, 1, 0, 1]);
+    winGames(m, US, 1);
+    winGames(m, THEM, 1);
+    Test.assert(!m.canEndSet());
+    Test.assertEqual(m.endSet(), 0);
+    winGames(m, US, 1);
+    Test.assertEqual(m.endSet(), EV_MATCH);
+    Test.assertEqual(m.over, 1);
+    return true;
+}
+
+(:test)
+function drawSetThenSuperTiebreak(logger as Logger) as Boolean {
+    var m = padel([DEUCE_GOLDEN, 3, 1, 1]);
+    winGames(m, US, 1);
+    winGames(m, THEM, 1);
+    Test.assertEqual(m.endSet(), EV_SET);
+    winGames(m, US, 6);
+    winGames(m, THEM, 6);
+    Test.assert(m.isSuperTiebreak());
+    Test.assertEqual(m.setNumber(), 4);
+    for (var i = 0; i < 10; i++) {
+        m.point(THEM);
+    }
+    Test.assertEqual(m.over, 2);
+    Test.assertEqual(m.scoreText(), "1-1* 6-0 0-6 [0-10]");
+    return true;
+}
+
+(:test)
+function silverPointBannerAndRules(logger as Logger) as Boolean {
+    var two = [US, THEM, US, THEM, US, THEM, US, THEM];
+    Test.assertEqual(bannerText(SPORT_PADEL, [DEUCE_SILVER, 3, 0, 1], two), str(Rez.Strings.SilverPoint));
+    Test.assertEqual(cleanRules(SPORT_PADEL, [DEUCE_SILVER, 3, 0, 1])[0], DEUCE_SILVER);
+    Test.assertEqual(ruleSub(SPORT_PADEL, 0, DEUCE_SILVER), str(Rez.Strings.SilverHow));
+    Test.assertEqual(ruleSub(SPORT_PADEL, 0, DEUCE_ADV), str(Rez.Strings.AdvHow));
+    // Won from the first advantage: the next game starts to count again.
+    var m = padel([DEUCE_SILVER, 3, 0, 1]);
+    for (var i = 0; i < 6; i++) {
+        m.point(i % 2);
+    }
+    m.point(US);
+    Test.assertEqual(m.point(US), EV_GAME);
+    for (var i = 0; i < 6; i++) {
+        m.point(i % 2);
+    }
+    Test.assertEqual(m.deuces(), 1);
+    Test.assert(!m.isDecidingPoint());
+    return true;
+}
+
+// ---- history, serve stats, summary ----
+
+(:test)
+function logPackRoundTrip(logger as Logger) as Boolean {
+    var log = [] as Array<Number>;
+    for (var n = 0; n <= 47; n++) {
+        var back = unpackLog(packLog(log), log.size());
+        Test.assertEqual(back.size(), n);
+        for (var i = 0; i < n; i++) {
+            Test.assertEqual(back[i], log[i]);
+        }
+        log.add(3 - (n * 7 % 4));
+    }
+    return true;
+}
+
+(:test)
+function historyKeepsTheLastTen(logger as Logger) as Boolean {
+    cleanKeys();
+    for (var i = 0; i < 12; i++) {
+        var g = new Game(SPORT_PADEL, [DEUCE_GOLDEN, SETS_OPEN, 0, 1], US, null, null);
+        winGames(g.match, i % 2, 1 + i % 3);
+        g.setMatchMs(1000 * i);
+        g.recordOn = false;
+        Test.assert(g.save());
+    }
+    var list = loadRecords(KEY_HIST);
+    Test.assertEqual(list.size(), MAX_HIST);
+    // 2 % 2 = US, 3 games: the two oldest are gone, the newest is last.
+    Test.assertEqual(list[0][H_TEXT], "3-0*");
+    Test.assertEqual(list[9][H_RESULT], 2);
+    var m = recordMatch(list[9]);
+    Test.assertEqual(m.gb, 3);
+    Test.assertEqual(m.wb, 12);
+    Test.assertEqual(loadRecords(KEY_PAST).size(), 0);
+    cleanKeys();
+    return true;
+}
+
+(:test)
+function historyIgnoresEmptyAndBadData(logger as Logger) as Boolean {
+    cleanKeys();
+    var g = new Game(SPORT_TENNIS, null, US, null, null);
+    g.recordOn = false;
+    g.save();
+    Test.assertEqual(loadRecords(KEY_HIST).size(), 0);
+    Application.Storage.setValue(KEY_HIST, ["x", [1, 2], [99, 1, "6-0", 0, 0, 0, [0, 3, 0, 1], 0, []], 5]);
+    Test.assertEqual(loadRecords(KEY_HIST).size(), 0);
+    Application.Storage.setValue(KEY_HIST, "bad");
+    Test.assertEqual(loadRecords(KEY_HIST).size(), 0);
+    cleanKeys();
+    return true;
+}
+
+(:test)
+function historyLeavesOutADiscardedSession(logger as Logger) as Boolean {
+    cleanKeys();
+    var g = new Game(SPORT_PADEL, null, US, null, null);
+    winGames(g.match, US, 12);
+    g.newMatch(g.rules, US);
+    winGames(g.match, THEM, 2);
+    g.saveIfRecording();
+    // Not "Continue": the user said "discard" and starts a new session.
+    var g2 = new Game(SPORT_PADEL, null, US, null, null);
+    Test.assertEqual(loadRecords(KEY_HIST).size(), 0);
+    Test.assertEqual(loadRecords(KEY_PAST).size(), 0);
+    g2.discard();
+    cleanKeys();
+    return true;
+}
+
+(:test)
+function discardedMatchesAreNotInTheHistory(logger as Logger) as Boolean {
+    cleanKeys();
+    var g = new Game(SPORT_PADEL, null, US, null, null);
+    winGames(g.match, US, 12);
+    g.newMatch(g.rules, US);
+    Test.assertEqual(loadRecords(KEY_PAST).size(), 1);
+    g.discard();
+    Test.assertEqual(loadRecords(KEY_PAST).size(), 0);
+    Test.assertEqual(loadRecords(KEY_HIST).size(), 0);
+    cleanKeys();
+    return true;
+}
+
+(:test)
+function summaryHasTheScores(logger as Logger) as Boolean {
+    cleanKeys();
+    var g = new Game(SPORT_PADEL, null, US, null, null);
+    g.recordOn = false;
+    winGames(g.match, US, 12);
+    g.newMatch(g.rules, US);
+    winGames(g.match, THEM, 12);
+    g.save();
+    var list = (g.summary as Array)[6] as Array<Array>;
+    Test.assertEqual(list.size(), 2);
+    Test.assertEqual(list[0][1], "6-0 6-0");
+    Test.assertEqual(list[1][0], 2);
+    cleanKeys();
+    return true;
+}
+
+(:test)
+function serveStatsCountServeAndReturn(logger as Logger) as Boolean {
+    var m = padel([DEUCE_GOLDEN, 3, 0, 1]);
+    // US serve: 4 of 6. THEM serve: 4 of 4.
+    var pts = [US, THEM, US, THEM, US, US, THEM, THEM, THEM, THEM];
+    for (var i = 0; i < pts.size(); i++) {
+        m.point(pts[i]);
+    }
+    var s = serveStats(m.timeline());
+    Test.assertEqual(s[0], 6);
+    Test.assertEqual(s[1], 4);
+    Test.assertEqual(s[2], 4);
+    Test.assertEqual(s[3], 4);
+    var t = serveTexts(s);
+    Test.assertEqual(t[1], "--");
+    Test.assert(t[0].find("67") != null);
+    Test.assert(t[3].find("33") != null);
+    m.undo();
+    Test.assertEqual(serveStats(m.timeline())[2], 3);
+    // "Server" in the middle of a set: the points before had the wrong server too.
+    m.swapServe();
+    m.point(US);
+    s = serveStats(m.timeline());
+    Test.assertEqual(s[0], 4);
+    Test.assertEqual(s[2], 6);
+    // Twice = nothing changed.
+    m.swapServe();
+    Test.assertEqual(serveStats(m.timeline())[0], 6);
+    return true;
+}
+
+(:test)
+function serveStatsSwapBeforeASetIsAChoice(logger as Logger) as Boolean {
+    var m = padel([DEUCE_GOLDEN, 3, 0, 1]);
+    winGames(m, US, 6);
+    var before = serveStats(m.timeline());
+    m.swapServe();
+    m.point(US);
+    var s = serveStats(m.timeline());
+    Test.assertEqual(s[0], before[0]);
+    Test.assertEqual(s[2], before[2] + 1);
+    return true;
+}
+
+(:test)
+function serveStatsFullMatches(logger as Logger) as Boolean {
+    // 6-0 6-0, US serve first: every game 4 points, 6 games on each serve.
+    var m = padel([DEUCE_GOLDEN, 3, 0, 1]);
+    winGames(m, US, 12);
+    Test.assertEqual(m.over, 1);
+    var s = serveStats(m.timeline());
+    Test.assertEqual(s[0], 24);
+    Test.assertEqual(s[1], 24);
+    Test.assertEqual(s[2], 24);
+    Test.assertEqual(s[3], 0);
+    var t = serveTexts(s);
+    Test.assert(t[0].find("100") != null);
+    Test.assert(t[1].substring(0, 1).equals("0"));
+    Test.assertEqual(pctText(4, 4), "--");
+    Test.assert(pctText(5, 5).find("100") != null);
+
+    // Tiebreak won 7-0 by US: serve US 1, THEM 2, US 2, THEM 2.
+    m = padel([DEUCE_GOLDEN, 1, 0, 1]);
+    for (var i = 0; i < 12; i++) {
+        winGames(m, i % 2, 1);
+    }
+    before4(m, 7);
+    s = serveStats(m.timeline());
+    Test.assertEqual(s[0], 24 + 3);
+    Test.assertEqual(s[2], 24 + 4);
+    Test.assertEqual(s[3], 24);
+
+    // Rally sports: the winner of a rally serves the next one, so THEM never win on return here.
+    var sports = [SPORT_BADMINTON, SPORT_SQUASH, SPORT_VOLLEY];
+    for (var k = 0; k < sports.size(); k++) {
+        m = new Match(sports[k], null, US);
+        for (var i = 0; i < 200 && m.over == 0; i++) {
+            m.point(US);
+        }
+        Test.assertEqual(m.over, 1);
+        s = serveStats(m.timeline());
+        Test.assertEqual(s[1], s[0]);
+        Test.assertEqual(s[3], 0);
+        Test.assertEqual(s[0] + s[2], m.wa);
+    }
+    // Side-out: THEM serve after each point they win.
+    m = new Match(SPORT_VOLLEY, null, US);
+    for (var i = 0; i < 20; i++) {
+        m.point(1 - i % 2);
+    }
+    s = serveStats(m.timeline());
+    Test.assertEqual(s[0], 10);
+    Test.assertEqual(s[1], 0);
+    Test.assertEqual(s[2], 10);
+    Test.assertEqual(s[3], 0);
+    return true;
+}
+
+function before4(m as Match, n as Number) as Void {
+    for (var i = 0; i < n; i++) {
+        m.point(US);
+    }
+}
+
+(:test)
+function hourTextStyles(logger as Logger) as Boolean {
+    Test.assertEqual(hourTextAs(0, 5, false), "12:05");
+    Test.assertEqual(hourTextAs(12, 0, false), "12:00");
+    Test.assertEqual(hourTextAs(13, 5, false), "1:05");
+    Test.assertEqual(hourTextAs(0, 5, true), "0:05");
+    Test.assertEqual(hourTextAs(23, 59, true), "23:59");
+    return true;
+}
+
+(:test)
+function crashAfterMatchEndKeepsOneRecord(logger as Logger) as Boolean {
+    cleanKeys();
+    var g = new Game(SPORT_PADEL, null, US, null, null);
+    winGames(g.match, US, 12);
+    // KEY_PAST has the match, but the session in storage still has it as the current one.
+    storeRecords(KEY_PAST, [matchRecord(g.match, 1000, 5)] as Array<Array>);
+    var g2 = new Game(SPORT_PADEL, null, US, g.match.log(), []);
+    g2.recordOn = false;
+    Test.assert(g2.save());
+    Test.assertEqual(loadRecords(KEY_HIST).size(), 1);
+    g.discard();
+    cleanKeys();
+    return true;
+}
+
+(:test)
+function continueAndSaveKeepsEachMatchOnce(logger as Logger) as Boolean {
+    cleanKeys();
+    var g = new Game(SPORT_PADEL, null, US, null, null);
+    winGames(g.match, US, 12);
+    g.newMatch(g.rules, US);
+    winGames(g.match, THEM, 2);
+    g.saveIfRecording();
+    var s = savedSession() as Array;
+    var g2 = new Game(SPORT_PADEL, null, US, s[3] as Array, s[4] as Array);
+    g2.recordOn = false;
+    Test.assert(g2.save());
+    Test.assertEqual(loadRecords(KEY_HIST).size(), 2);
+    cleanKeys();
+    return true;
+}
+
+(:test)
+function recordViewOpensEveryKind(logger as Logger) as Boolean {
+    var m = padel([DEUCE_GOLDEN, SETS_OPEN, 0, 1]);
+    winGames(m, US, 45);
+    Test.assertEqual(m.finalSets(100), "6-0 6-0 6-0 6-0 6-0 6-0 6-0 3-0*");
+    new RecordView(matchRecord(m, 1000, 5));
+    m = new Match(SPORT_SQUASH, null, US);
+    m.point(US);
+    new RecordView(matchRecord(m, -1, 5));
+    return true;
+}
+
+(:test)
+function summaryAfterContinueLeavesOutTheOldMatch(logger as Logger) as Boolean {
+    cleanKeys();
+    var g = new Game(SPORT_PADEL, null, US, null, null);
+    winGames(g.match, US, 2);
+    g.newMatch(g.rules, US);
+    g.point(US);
+    g.saveIfRecording();
+    var s = savedSession() as Array;
+    var g2 = new Game(SPORT_PADEL, null, US, s[3] as Array, s[4] as Array);
+    winGames(g2.match, US, 12);
+    g2.recordOn = true;
+    var sum = g2.makeSummary();
+    // Match 1 was left unfinished in the earlier activity.
+    Test.assertEqual(sum[0], 1);
+    Test.assertEqual(sum[1], 1);
+    Test.assertEqual((sum[6] as Array).size(), 1);
+    g2.discard();
+    cleanKeys();
+    return true;
+}
+
+(:test)
+function summaryCountsAllKindsOfMatches(logger as Logger) as Boolean {
+    cleanKeys();
+    var g = new Game(SPORT_PADEL, [DEUCE_GOLDEN, SETS_OPEN, 0, 1], US, null, null);
+    g.recordOn = false;
+    Test.assertEqual((g.makeSummary()[6] as Array).size(), 0);
+    var who = [US, THEM, US, -1, US, THEM];
+    for (var i = 0; i < who.size(); i++) {
+        if (i > 0) {
+            g.newMatch(g.rules, US);
+        }
+        if (who[i] == -1) {
+            winGames(g.match, US, 1);
+            winGames(g.match, THEM, 1);
+        } else {
+            winGames(g.match, who[i], 2);
+        }
+    }
+    var sum = g.makeSummary();
+    Test.assertEqual(sum[0], 6);
+    Test.assertEqual(sum[1], 3);
+    Test.assertEqual(sum[2], 2);
+    var v = new SummaryView(sum, SPORT_PADEL);
+    Test.assert(v.turn(1));
+    v = new SummaryView([0, 0, 0, null, null, null, []], SPORT_PADEL);
+    Test.assert(!v.turn(1));
+    g.discard();
+    cleanKeys();
+    return true;
+}
+
+(:test)
+function serveStatsSwapTwiceBeforeASet(logger as Logger) as Boolean {
+    var m = padel([DEUCE_GOLDEN, 3, 0, 1]);
+    winGames(m, US, 6);
+    m.swapServe();
+    m.swapServe();
+    m.point(US);
+    // Now a correction: THEM served first in the whole match.
+    m.swapServe();
+    var tl = m.timeline();
+    Test.assertEqual(tl[0][2], THEM);
+    Test.assertEqual(tl[4][2], US);
+    Test.assertEqual(tl[24][2], THEM);
+    // US won all games, so now they broke in games 1, 3 and 5: the same number.
+    Test.assertEqual(breaks(tl)[0], 3);
+    return true;
+}
+
+(:test)
+function openMatchWinAfterContinueIsSaved(logger as Logger) as Boolean {
+    cleanKeys();
+    var rules = [DEUCE_GOLDEN, SETS_OPEN, 0, 1];
+    var g = new Game(SPORT_PADEL, rules, US, null, null);
+    winGames(g.match, US, 7);
+    g.saveIfRecording();
+    var s = savedSession() as Array;
+    gSysClosed = false;
+    Application.Storage.deleteValue(KEY_REC_END);
+    var g2 = new Game(SPORT_PADEL, rules, US, s[3] as Array, s[4] as Array);
+    // No new point: only the result is new.
+    if (g2.save()) {
+        Test.assert(g2.summary != null);
+        Test.assertEqual((g2.summary as Array)[1], 1);
+        Test.assertEqual(loadRecords(KEY_HIST).size(), 1);
+    } else {
+        // The rest time after a close: the match stays for "Try again".
+        Test.assert(savedSession() != null);
+    }
+    g2.discard();
+    cleanKeys();
     return true;
 }

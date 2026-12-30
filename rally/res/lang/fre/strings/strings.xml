@@ -34,7 +34,7 @@
     <string id="NoAdPoint">POINT DÉCISIF</string>
     <string id="StarPoint">STAR POINT · décisif</string>
     <string id="Advantage">AVANTAGE</string>
-    <string id="DeuceHint">ÉGALITÉ · 2 d'affilée</string>
+    <string id="DeuceHint">ÉGALITÉ $1$ · 2 d'affilée</string>
     <string id="ChangeEnds">CHANGEZ DE CÔTÉ</string>
     <string id="Interval">PAUSE · 60 s</string>
     <string id="ServeNext">Service :</string>
@@ -115,8 +115,8 @@
     <string id="NewMatchAsk">Finir ce match ?</string>
     <string id="No">Non, continuer</string>
     <string id="YesNewMatch">Oui, nouveau</string>
-    <string id="RemoveUs">− point nous</string>
-    <string id="RemoveThem">− point eux</string>
+    <string id="RemoveUs">– point nous</string>
+    <string id="RemoveThem">– point eux</string>
     <string id="AddUs">+ point nous</string>
     <string id="AddThem">+ point eux</string>
     <string id="NothingToRemove">aucun dans ce jeu</string>
@@ -172,7 +172,7 @@
     <string id="CannotContinue">Impossible de continuer</string>
     <string id="TryAgain">Réessayer</string>
     <string id="ExitKeep">Quitter, garder</string>
-    <string id="Unfinished">inachevé</string>
+    <string id="Unfinished">Inachevé</string>
     <string id="TapUp">TOUCHER</string>
 
     <!-- recording: tip before the first match, start menu -->
@@ -185,4 +185,22 @@
     <string id="RecordIsOff">Enreg. coupé</string>
     <string id="WatchClosed">Fermé par la montre</string>
     <string id="MatchSaved">Match enregistré</string>
+    <string id="OpenMatch">Match libre</string>
+    <string id="EndSet">Terminer le set</string>
+    <string id="SetEnded">Set terminé</string>
+    <string id="UndoneSet">Annulé : fin du set</string>
+    <string id="SilverPoint">SILVER POINT · décisif</string>
+    <string id="Silver2">Silver point</string>
+    <string id="LastMatches">Derniers matchs</string>
+    <string id="DeleteList">Effacer la liste</string>
+    <string id="WonWord">Gagné</string>
+    <string id="LostWord">Perdu</string>
+    <string id="DrawWord">Égalité</string>
+    <string id="OnServe">au service</string>
+    <string id="OnReturn">en retour</string>
+    <string id="SideOut">side-out</string>
+    <string id="AdvHow">Avantage : 2 pts</string>
+    <string id="GoldenHow">Or : 1re égalité</string>
+    <string id="SilverHow">Silver : 2e égalité</string>
+    <string id="StarHow">Star : 3e égalité</string>
 </strings>

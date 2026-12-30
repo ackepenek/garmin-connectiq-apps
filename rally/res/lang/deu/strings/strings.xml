@@ -34,7 +34,7 @@
     <string id="NoAdPoint">NO-AD · entscheidet</string>
     <string id="StarPoint">STAR POINT · entscheidet</string>
     <string id="Advantage">VORTEIL</string>
-    <string id="DeuceHint">EINSTAND · 2 in Folge</string>
+    <string id="DeuceHint">EINSTAND $1$ · 2 in Folge</string>
     <string id="ChangeEnds">SEITENWECHSEL</string>
     <string id="Interval">PAUSE · 60 s</string>
     <string id="ServeNext">Aufschlag:</string>
@@ -115,8 +115,8 @@
     <string id="NewMatchAsk">Match beenden?</string>
     <string id="No">Nein, weiter</string>
     <string id="YesNewMatch">Ja, neues Match</string>
-    <string id="RemoveUs">− Punkt wir</string>
-    <string id="RemoveThem">− Punkt sie</string>
+    <string id="RemoveUs">– Punkt wir</string>
+    <string id="RemoveThem">– Punkt sie</string>
     <string id="AddUs">+ Punkt wir</string>
     <string id="AddThem">+ Punkt sie</string>
     <string id="NothingToRemove">keiner in diesem Spiel</string>
@@ -172,7 +172,7 @@
     <string id="CannotContinue">Fortsetzen nicht möglich</string>
     <string id="TryAgain">Erneut versuchen</string>
     <string id="ExitKeep">Beenden, später weiter</string>
-    <string id="Unfinished">nicht beendet</string>
+    <string id="Unfinished">Nicht beendet</string>
     <string id="TapUp">TIPPEN</string>
 
     <!-- recording: tip before the first match, start menu -->
@@ -185,4 +185,22 @@
     <string id="RecordIsOff">Aufnahme aus</string>
     <string id="WatchClosed">Uhr hat Rally beendet</string>
     <string id="MatchSaved">Match gespeichert</string>
+    <string id="OpenMatch">Offenes Match</string>
+    <string id="EndSet">Satz jetzt beenden</string>
+    <string id="SetEnded">Satz beendet</string>
+    <string id="UndoneSet">Rückg.: Satzende</string>
+    <string id="SilverPoint">SILVER POINT · entscheidet</string>
+    <string id="Silver2">Silver Point</string>
+    <string id="LastMatches">Letzte Matches</string>
+    <string id="DeleteList">Liste löschen</string>
+    <string id="WonWord">Gewonnen</string>
+    <string id="LostWord">Verloren</string>
+    <string id="DrawWord">Unentschieden</string>
+    <string id="OnServe">bei Aufschlag</string>
+    <string id="OnReturn">bei Rückschlag</string>
+    <string id="SideOut">Side-out</string>
+    <string id="AdvHow">Vorteil: 2 in Folge</string>
+    <string id="GoldenHow">Gold: 1. Einstand</string>
+    <string id="SilverHow">Silver: 2. Einstand</string>
+    <string id="StarHow">Star: 3. Einstand</string>
 </strings>

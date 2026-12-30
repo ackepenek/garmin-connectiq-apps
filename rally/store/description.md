@@ -5,16 +5,14 @@ Press DOWN when your team wins the point. Press UP when they win it. BACK undoes
 Made for a high heart rate and a sweaty wrist: one button, one job. You do not need to know the scoring.
 
 PADEL
-- 15-30-40 with advantage, golden point or star point.
+- 15-30-40 with advantage, golden, silver or star point.
 - Sets to 6 games, tiebreak at 6-6.
-- Best of 3 or 1 set. Deciding set as a full set or as a super tiebreak to 10.
+- Best of 3, 1 set or open match. Deciding set: full or super tiebreak to 10.
 - Who serves, from which side, and when to change ends.
 
 TENNIS
 - 0-15-30-40 with advantage or no-ad (next point wins).
-- Sets to 6 games, tiebreak at 6-6.
-- Best of 3 or 1 set. Deciding set as a full set or as a super tiebreak to 10.
-- Who serves, from which side, and when to change ends.
+- Sets, deciding set, serve and change of ends as in padel.
 
 BADMINTON
 - Rally point scoring to 21 (cap 30), or games to 15 or 11.
@@ -40,7 +38,8 @@ BUTTONS
 ON THE SCREEN
 - Game point, set point and match point always say whose point it is.
 - Short vibrations, no sounds.
-- Swipe for more pages. Court: the court from above, who serves and the target box. Momentum: the lead after every point. Match: the sets of this match and the matches of today. Stats: heart rate, calories, match time, time per point, longest run, breaks.
+- Swipe for more pages. Court: the court from above, who serves and the target box. Momentum: the lead after every point. Match: the sets of this match and the matches of today. Stats: heart rate, calories, match time, time per point, longest run, breaks. Serve: points won on serve and return.
+- Last matches: your last 10 matches, with every set.
 
 ONE ACTIVITY, MANY MATCHES
 Play many matches in one session. The activity records while you play. The menu (START) stops the match clock, the recording goes on. Choose Save at the end, and a summary card shows the result. Points are stored within seconds, so after a crash or a restart you continue from the same point.
@@ -51,7 +50,7 @@ KNOWN PROBLEM
 Keep the watch on during a match. If you take it off, some Garmin watches close Rally and show their own Resume / Save menu. Always choose Save, not Resume: your activity is saved, and Continue in Rally brings the match back. After Resume the watch can freeze. This is a bug of the watch software. If it freezes: hold LIGHT for 15 seconds, then turn it on again. You can also turn off Recording in Rally.
 
 IN YOUR LANGUAGE
-English, Türkçe, Français, Deutsch, Italiano, Nederlands, Español, Русский.
+English, Türkçe, Français, Deutsch, Italiano, Nederlands, Español, Русский, Svenska, Português.
 Padel score keeper · scoreboard · point counter · marcador de pádel · compteur de points padel · Padel Punktezähler · segnapunti padel · padel scorebord · padel skor · счёт в паделе.
 Tennis score keeper · marcador de tenis · compteur tennis · Tennis Punktezähler · segnapunti tennis · tennis scorebord · tenis skor · счёт в теннисе.
 Badminton score keeper · marcador de bádminton · compteur badminton · Badminton Punktezähler · segnapunti badminton · badminton scorebord · badminton skor · счёт в бадминтоне.

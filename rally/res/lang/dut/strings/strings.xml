@@ -34,7 +34,7 @@
     <string id="NoAdPoint">NO-AD · beslist</string>
     <string id="StarPoint">STAR POINT · beslist</string>
     <string id="Advantage">VOORDEEL</string>
-    <string id="DeuceHint">DEUCE · 2 op rij winnen</string>
+    <string id="DeuceHint">DEUCE $1$ · 2 op rij winnen</string>
     <string id="ChangeEnds">WISSEL VAN KANT</string>
     <string id="Interval">PAUZE · 60 s</string>
     <string id="ServeNext">Service:</string>
@@ -115,8 +115,8 @@
     <string id="NewMatchAsk">Wedstrijd beëindigen?</string>
     <string id="No">Nee, ga door</string>
     <string id="YesNewMatch">Ja, nieuwe</string>
-    <string id="RemoveUs">− punt wij</string>
-    <string id="RemoveThem">− punt zij</string>
+    <string id="RemoveUs">– punt wij</string>
+    <string id="RemoveThem">– punt zij</string>
     <string id="AddUs">+ punt wij</string>
     <string id="AddThem">+ punt zij</string>
     <string id="NothingToRemove">geen in deze game</string>
@@ -172,7 +172,7 @@
     <string id="CannotContinue">Doorgaan lukt niet</string>
     <string id="TryAgain">Opnieuw proberen</string>
     <string id="ExitKeep">Stoppen, later verder</string>
-    <string id="Unfinished">niet af</string>
+    <string id="Unfinished">Niet af</string>
     <string id="TapUp">TIK</string>
 
     <!-- recording: tip before the first match, start menu -->
@@ -185,4 +185,22 @@
     <string id="RecordIsOff">Opname is uit</string>
     <string id="WatchClosed">Horloge sloot Rally</string>
     <string id="MatchSaved">Wedstrijd bewaard</string>
+    <string id="OpenMatch">Open wedstrijd</string>
+    <string id="EndSet">Set nu beëindigen</string>
+    <string id="SetEnded">Set beëindigd</string>
+    <string id="UndoneSet">Hersteld: einde set</string>
+    <string id="SilverPoint">SILVER POINT · beslist</string>
+    <string id="Silver2">Silver point</string>
+    <string id="LastMatches">Laatste wedstrijden</string>
+    <string id="DeleteList">Lijst wissen</string>
+    <string id="WonWord">Gewonnen</string>
+    <string id="LostWord">Verloren</string>
+    <string id="DrawWord">Gelijk</string>
+    <string id="OnServe">op eigen service</string>
+    <string id="OnReturn">op return</string>
+    <string id="SideOut">side-out</string>
+    <string id="AdvHow">Voordeel: 2 op rij</string>
+    <string id="GoldenHow">Golden: 1e deuce</string>
+    <string id="SilverHow">Silver: 2e deuce</string>
+    <string id="StarHow">Star: 3e deuce</string>
 </strings>

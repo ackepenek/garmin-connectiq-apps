@@ -239,6 +239,12 @@ function buildSportMenu() as WatchUi.Menu2 {
             menu.addItem(cont as RItem);
         }
     }
+    var past = loadRecords(KEY_HIST);
+    if (past.size() > 0) {
+        var r = past[past.size() - 1];
+        menu.addItem(new RItem(:history, str(Rez.Strings.LastMatches), resultWord(r[H_RESULT] as Number) + " · " + r[H_TEXT],
+            IC_RULE, sportColor(SPORT_PADEL)));
+    }
     // Read when a match starts, so this switch is not in the pause menu.
     menu.addItem(new RItem(:record, str(Rez.Strings.RecordActivity), null, IC_SAVE, sportColor(SPORT_PADEL)));
     showRecord(menu);
@@ -276,17 +282,25 @@ function showRecord(menu as WatchUi.Menu2) as Void {
     }
 }
 
+// "14:05" or "2:05", as set on the watch.
+function hourText(h as Number, m as Number) as String {
+    return hourTextAs(h, m, System.getDeviceSettings().is24Hour);
+}
+
+function hourTextAs(h as Number, m as Number, is24 as Boolean) as String {
+    if (!is24) {
+        h = h % 12 == 0 ? 12 : h % 12;
+    }
+    return h + ":" + m.format("%02d");
+}
+
 // When a session was saved, short and in the watch language: "14:05" today, else "12 Dec".
 function savedWhen(at as Number) as String {
     try {
         var t = Gregorian.info(new Time.Moment(at), Time.FORMAT_MEDIUM);
         var now = Gregorian.info(Time.now(), Time.FORMAT_MEDIUM);
         if (t.day == now.day && t.month.equals(now.month) && t.year == now.year) {
-            var h = t.hour;
-            if (!System.getDeviceSettings().is24Hour) {
-                h = h % 12 == 0 ? 12 : h % 12;
-            }
-            return h + ":" + t.min.format("%02d");
+            return hourText(t.hour, t.min);
         }
         return t.day + " " + t.month;
     } catch (e) {
@@ -365,6 +379,10 @@ class SportMenuDelegate extends WatchUi.Menu2InputDelegate {
             setRecordEnabled(id == :record && !recordEnabled());
             showRecord(_menu);
             WatchUi.requestUpdate();
+            return;
+        }
+        if (id == :history) {
+            openHistory();
             return;
         }
         if (id == :whatsNew) {
@@ -580,11 +598,11 @@ class WhatsNewDelegate extends WatchUi.BehaviorDelegate {
 function ruleOption(sport as Number, i as Number) as Array? {
     if (sport == SPORT_PADEL) {
         if (i == 0) {
-            return [Rez.Strings.RuleDeuce, [DEUCE_ADV, DEUCE_GOLDEN, DEUCE_STAR],
-                [Rez.Strings.Advantage2, Rez.Strings.Golden2, Rez.Strings.Star2]];
+            return [Rez.Strings.RuleDeuce, [DEUCE_ADV, DEUCE_GOLDEN, DEUCE_SILVER, DEUCE_STAR],
+                [Rez.Strings.Advantage2, Rez.Strings.Golden2, Rez.Strings.Silver2, Rez.Strings.Star2]];
         }
         if (i == 1) {
-            return [Rez.Strings.RuleSets, [3, 1], [Rez.Strings.BestOf3, Rez.Strings.OneSet]];
+            return [Rez.Strings.RuleSets, [3, 1, SETS_OPEN], [Rez.Strings.BestOf3, Rez.Strings.OneSet, Rez.Strings.OpenMatch]];
         }
         if (i == 2) {
             return [Rez.Strings.RuleDecider, [0, 1], [Rez.Strings.FullSet, Rez.Strings.SuperTb]];
@@ -598,7 +616,7 @@ function ruleOption(sport as Number, i as Number) as Array? {
             return [Rez.Strings.RuleDeuce, [DEUCE_ADV, DEUCE_GOLDEN], [Rez.Strings.Advantage2, Rez.Strings.NoAd]];
         }
         if (i == 1) {
-            return [Rez.Strings.RuleSets, [3, 1], [Rez.Strings.BestOf3, Rez.Strings.OneSet]];
+            return [Rez.Strings.RuleSets, [3, 1, SETS_OPEN], [Rez.Strings.BestOf3, Rez.Strings.OneSet, Rez.Strings.OpenMatch]];
         }
         if (i == 2) {
             return [Rez.Strings.RuleDecider, [1, 0], [Rez.Strings.SuperTb, Rez.Strings.FullSet]];
@@ -636,6 +654,16 @@ function ruleLabel(sport as Number, i as Number, value as Number) as String {
     return "";
 }
 
+// The value on the rules menu. Padel also says how a deuce ends, e.g. "Silver: 2nd deuce".
+// At most about 20 characters: the row of the smallest watches has no room for more.
+function ruleSub(sport as Number, i as Number, value as Number) as String {
+    if (sport == SPORT_PADEL && i == 0) {
+        var ids = [Rez.Strings.AdvHow, Rez.Strings.GoldenHow, Rez.Strings.SilverHow, Rez.Strings.StarHow];
+        return str(ids[decidingDeuce(value)] as ResourceId);
+    }
+    return ruleLabel(sport, i, value);
+}
+
 // Short text of the rules, e.g. "Golden point · best of 3".
 function rulesSummary(sport as Number, rules as Array<Number>) as String {
     if (sport == SPORT_SQUASH) {
@@ -657,9 +685,9 @@ function openSetup(sport as Number, game as Game?, view as ScoreView?) as Void {
     WatchUi.switchToView(setupMenu(sport, rules), new SetupDelegate(sport, rules.slice(0, null), game, view), WatchUi.SLIDE_IMMEDIATE);
 }
 
-// True for rule slot i when it means nothing now: "Deciding set" with one set only.
+// True for rule slot i when it means nothing now: "Deciding set" with one set only or without a limit.
 function ruleHidden(sport as Number, i as Number, rules as Array<Number>) as Boolean {
-    return i == 2 && (sport == SPORT_PADEL || sport == SPORT_TENNIS) && rules[1] == 1;
+    return i == 2 && (sport == SPORT_PADEL || sport == SPORT_TENNIS) && rules[1] != 3;
 }
 
 function setupMenu(sport as Number, rules as Array<Number>) as WatchUi.Menu2 {
@@ -668,7 +696,7 @@ function setupMenu(sport as Number, rules as Array<Number>) as WatchUi.Menu2 {
     for (var i = 0; i < 4; i++) {
         var o = ruleOption(sport, i);
         if (o != null && !ruleHidden(sport, i, rules)) {
-            menu.addItem(new RItem(i, str(o[0] as ResourceId), ruleLabel(sport, i, rules[i]), IC_RULE, sportColor(sport)));
+            menu.addItem(new RItem(i, str(o[0] as ResourceId), ruleSub(sport, i, rules[i]), IC_RULE, sportColor(sport)));
         }
     }
     return menu;
@@ -723,7 +751,7 @@ class SetupDelegate extends WatchUi.Menu2InputDelegate {
                 WatchUi.switchToView(menu, new SetupDelegate(_sport, _rules, _game, _view), WatchUi.SLIDE_IMMEDIATE);
                 return;
             }
-            (item as RItem).sub = ruleLabel(_sport, i, _rules[i]);
+            (item as RItem).sub = ruleSub(_sport, i, _rules[i]);
             WatchUi.requestUpdate();
         } catch (e) {
             dbg("rule change failed");
@@ -1118,6 +1146,7 @@ const PT_ANIM = 10;
 const PT_DISCARD = 11;
 const PT_US = 12;
 const PT_THEM = 13;
+const PT_END_SET = 14;
 
 var gPauseText as Array<String>? = null;
 var gPauseRules as Array? = null;   // [sport, rules copy, sport name, rules summary] of the last open
@@ -1127,7 +1156,7 @@ function pauseText() as Array<String> {
         var ids = [Rez.Strings.MatchOver, Rez.Strings.Paused, Rez.Strings.MatchesShort, Rez.Strings.NewMatch,
             Rez.Strings.Save, Rez.Strings.BackToResult, Rez.Strings.Resume, Rez.Strings.FixScore,
             Rez.Strings.ChangeServer, Rez.Strings.Serving, Rez.Strings.Animations, Rez.Strings.Discard,
-            Rez.Strings.Us, Rez.Strings.Them];
+            Rez.Strings.Us, Rez.Strings.Them, Rez.Strings.EndSet];
         var t = [] as Array<String>;
         for (var i = 0; i < ids.size(); i++) {
             t.add(str(ids[i] as ResourceId));
@@ -1186,6 +1215,9 @@ function pauseMenu(game as Game, view as ScoreView) as WatchUi.Menu2 {
         menu.addItem(new RItem(:resume, tx[PT_RESUME], null, IC_PLAY, sc));
         menu.addItem(new RItem(:fix, tx[PT_FIX], m.hasPoints() ? m.liveText() : null, IC_FIX, sc));
         menu.addItem(new RItem(:swap, tx[PT_SWAP], tx[PT_SERVING] + " " + tx[m.serve == US ? PT_US : PT_THEM], IC_SWAP, sc));
+        if (m.canEndSet()) {
+            menu.addItem(new RItem(:endSet, tx[PT_END_SET], m.ga + "-" + m.gb, IC_FIX, sc));
+        }
         menu.addItem(new RItem(:new, tx[PT_NEW], summary, IC_PLUS, sc));
         menu.addItem(new RItem(:save, tx[PT_SAVE], saveSub, IC_SAVE, sc));
     }
@@ -1224,6 +1256,10 @@ class PauseMenuDelegate extends WatchUi.Menu2InputDelegate {
             } else if (id == :swap) {
                 _game.swapServe();
                 // No resume buzz here: it would cut the swap pattern.
+                close();
+            } else if (id == :endSet) {
+                _game.endSet();
+                // No resume buzz: it would cut the set pattern.
                 close();
             } else if (id == :new) {
                 if (_game.match.over == 0 && _game.match.hasPoints()) {
@@ -1389,7 +1425,8 @@ function openFixMenu(game as Game, view as ScoreView) as Void {
 // After a good Save: the summary card, or exit when no FIT was written.
 function afterSave(game as Game) as Void {
     if (game.summary != null) {
-        WatchUi.switchToView(new SummaryView(game.summary as Array, game.sport), new SummaryDelegate(), WatchUi.SLIDE_IMMEDIATE);
+        var card = new SummaryView(game.summary as Array, game.sport);
+        WatchUi.switchToView(card, new SummaryDelegate(card), WatchUi.SLIDE_IMMEDIATE);
     } else {
         quitApp();
     }

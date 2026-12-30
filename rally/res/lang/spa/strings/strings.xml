@@ -34,7 +34,7 @@
     <string id="NoAdPoint">PUNTO DECISIVO</string>
     <string id="StarPoint">STAR POINT · decide</string>
     <string id="Advantage">VENTAJA</string>
-    <string id="DeuceHint">IGUALES · 2 seguidos</string>
+    <string id="DeuceHint">IGUALES $1$ · 2 seguidos</string>
     <string id="ChangeEnds">CAMBIO DE LADO</string>
     <string id="Interval">DESCANSO · 60 s</string>
     <string id="ServeNext">Saque:</string>
@@ -115,8 +115,8 @@
     <string id="NewMatchAsk">¿Terminar el partido?</string>
     <string id="No">No, seguir</string>
     <string id="YesNewMatch">Sí, nuevo partido</string>
-    <string id="RemoveUs">− punto nos</string>
-    <string id="RemoveThem">− punto ellos</string>
+    <string id="RemoveUs">– punto nos</string>
+    <string id="RemoveThem">– punto ellos</string>
     <string id="AddUs">+ punto nos</string>
     <string id="AddThem">+ punto ellos</string>
     <string id="NothingToRemove">ninguno en este juego</string>
@@ -172,7 +172,7 @@
     <string id="CannotContinue">No se puede continuar</string>
     <string id="TryAgain">Reintentar</string>
     <string id="ExitKeep">Salir, guardar</string>
-    <string id="Unfinished">sin terminar</string>
+    <string id="Unfinished">Sin terminar</string>
     <string id="TapUp">TOCA</string>
 
     <!-- recording: tip before the first match, start menu -->
@@ -185,4 +185,22 @@
     <string id="RecordIsOff">Grabación off</string>
     <string id="WatchClosed">El reloj cerró Rally</string>
     <string id="MatchSaved">Partido guardado</string>
+    <string id="OpenMatch">Partido libre</string>
+    <string id="EndSet">Terminar el set</string>
+    <string id="SetEnded">Set terminado</string>
+    <string id="UndoneSet">Deshecho: fin del set</string>
+    <string id="SilverPoint">SILVER POINT · decisivo</string>
+    <string id="Silver2">Silver point</string>
+    <string id="LastMatches">Últimos partidos</string>
+    <string id="DeleteList">Borrar la lista</string>
+    <string id="WonWord">Ganado</string>
+    <string id="LostWord">Perdido</string>
+    <string id="DrawWord">Empate</string>
+    <string id="OnServe">al saque</string>
+    <string id="OnReturn">al resto</string>
+    <string id="SideOut">side-out</string>
+    <string id="AdvHow">Ventaja: 2 puntos</string>
+    <string id="GoldenHow">Oro: 1.º iguales</string>
+    <string id="SilverHow">Silver: 2.º iguales</string>
+    <string id="StarHow">Star: 3.º iguales</string>
 </strings>
