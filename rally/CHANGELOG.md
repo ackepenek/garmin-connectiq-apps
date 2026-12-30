@@ -1,6 +1,16 @@
 # Rally changelog
 
 ## Unreleased
+- Padel and tennis: open match without a set limit, for when the court time decides.
+- Menu: End the set now. The team with more games wins the set, and the set gets a star (4-2*).
+- Padel: silver point (the 2nd deuce decides). The score page shows which deuce it is.
+- Last matches: the start menu keeps your last 10 matches with sets, time and stats.
+- The card after Save shows the set scores.
+- New page: points won on serve and on return.
+- The score page shows the time of day.
+- New languages: Swedish and Portuguese.
+- Fix: a server change corrects the breaks before it too.
+- Fix: the minus sign in Fix score now shows on Venu 2 watches too.
 
 ## 0.14.0
 - New setting: Recording on or off (start menu). When it is off, Rally keeps only the score and makes no activity.

@@ -30,7 +30,7 @@ const POP_MS = 540;
 const FLY_MS = 620;      // a small ball flies from the button to the score
 const LAND_MS = 780;     // ring around the score after the ball lands
 const CARD_IN_MS = 850;  // the score card slides in after a scene
-const PAGES = 5;   // Score, Court, Momentum, Match, Stats
+const PAGES = 6;   // Score, Court, Momentum, Match, Stats, Serve
 const PAGE_BACK_MS = 10000;   // other pages go back to the Score page after this time
 const MP_PULSE_MS = 7778;     // match point pulse: 7 breaths at 0.9 Hz, then it rests (battery)
 const HELP_MS = 3000;         // each first-run help card stays this long
@@ -427,11 +427,13 @@ class ScoreView extends WatchUi.View {
             drawMomentum(dc, _game, timeline(), now, _pageAt);
         } else if (_page == 3) {
             drawMatch(dc, accent);
+        } else if (_page == 5) {
+            drawServeStats(dc, accent);
         } else {
             drawStats(dc, accent, now);
         }
         drawDots(dc);
-        _static = _page == 3 || (_page == 0 && _game.match.over != 0 && !fx.active(now) && !fx.busy(now) && !fx.confetti(now));
+        _static = _page == 3 || _page == 5 || (_page == 0 && _game.match.over != 0 && !fx.active(now) && !fx.busy(now) && !fx.confetti(now));
         scheduleAnim(now);
         gSprDefer = false;
         if (gSprWant.size() > 0) {
@@ -455,7 +457,7 @@ class ScoreView extends WatchUi.View {
             busy = true;
             wait = 200;
         }
-        if (!busy && _page != 0 && _page != 3 && animEnabled()) {
+        if (!busy && _page != 0 && _page != 3 && _page != 5 && animEnabled()) {
             // Court, Momentum and Stats move: smooth while the page comes in, then calmer.
             // These pages go back to the Score page by themselves, so this does not run long.
             busy = true;
@@ -575,7 +577,7 @@ class ScoreView extends WatchUi.View {
                 // Still too long in the header font: the set number matters more than the name.
                 _head = setPart;
             }
-            _hist = m.scoreText();
+            _hist = m.lastSets(4);
             _headMatch = m;
             _headRev = m.rev;
             _headN = _game.results.size();
@@ -583,6 +585,10 @@ class ScoreView extends WatchUi.View {
         var hist = _hist;
         dc.setColor(accent, Graphics.COLOR_TRANSPARENT);
         fitDraw(dc, cx, 54, headFont(dc), _head, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+
+        // Time of day at the very top: players watch the end of the court time.
+        dc.setColor(C_GRAY, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(S(cx), S(24), Graphics.FONT_XTINY, dayTime(), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
         // Second line: tiebreak rule, or finished sets, or the clock.
         if (m.isTiebreak()) {
@@ -677,6 +683,23 @@ class ScoreView extends WatchUi.View {
 
         // Heart rate and activity time.
         drawFooter(dc, cx, 404, m.isTiebreak() || hist.length() > 0);
+    }
+
+    hidden var _dayMin as Number = -1;
+    hidden var _dayText as String = "";
+
+    // Made once a minute, not on every frame.
+    hidden function dayTime() as String {
+        if (screensFakeActivity() != null) {
+            return hourText(18, 42);   // store pictures
+        }
+        var t = System.getClockTime();
+        var min = t.hour * 60 + t.min;
+        if (min != _dayMin) {
+            _dayMin = min;
+            _dayText = hourText(t.hour, t.min);
+        }
+        return _dayText;
     }
 
     hidden var _headFont as Graphics.FontType? = null;
@@ -1144,9 +1167,7 @@ class ScoreView extends WatchUi.View {
             }
             var text = "";
             for (var i = 0; i < m.sets.size(); i++) {
-                var s = m.sets[i];
-                var one = s[0] + "-" + s[1];
-                text += (i > 0 ? "  " : "") + (s[2] == SET_SUPER ? "[" + one + "]" : one);
+                text += (i > 0 ? "  " : "") + m.setText(i);
             }
             _resSets = text;
             _resMatch = m;
@@ -1214,7 +1235,7 @@ class ScoreView extends WatchUi.View {
         var setName = rs(setsAreGames(g.sport) ? Rez.Strings.GameWord : Rez.Strings.Set);
         var rows = [] as Array<Array>;
         for (var i = 0; i < m.sets.size(); i++) {
-            rows.add([setName + " " + (i + 1), m.sets[i][0] + " – " + m.sets[i][1], false]);
+            rows.add([setName + " " + (i + 1), m.sets[i][0] + " – " + m.sets[i][1] + (m.sets[i][2] == SET_CUT ? "*" : ""), false]);
         }
         if (m.over == 0) {
             var cur = m.usesGames() && !m.isSuperTiebreak() ? m.ga + " – " + m.gb : m.a + " – " + m.b;
@@ -1258,7 +1279,7 @@ class ScoreView extends WatchUi.View {
             var r = g.results[n - 1];
             var res = r[0] as Number;
             dc.setColor(res == 1 ? C_US : (res == 2 ? C_THEM : C_GRAY), Graphics.COLOR_TRANSPARENT);
-            fitDraw(dc, cx, end + 108, Graphics.FONT_XTINY, rs(Rez.Strings.LastMatch) + " " + (r[1] as String),
+            fitDraw(dc, cx, end + 108, Graphics.FONT_XTINY, rs(Rez.Strings.LastMatch) + " " + (r[1] as String) + (res == 3 ? " · " + rs(Rez.Strings.DrawWord) : ""),
                 Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         }
     }
@@ -1377,6 +1398,48 @@ class ScoreView extends WatchUi.View {
         dc.fillRectangle(S(cx), S(96), S(1), S(266));
     }
 
+    // ---- serve page: points won on serve and on return ----
+
+    hidden var _serveGen as Number = -1;
+    hidden var _serveNums as Array<Number> = [0, 0, 0, 0] as Array<Number>;
+    hidden var _serveTx as Array<String> = [] as Array<String>;
+
+    hidden function drawServeStats(dc as Graphics.Dc, accent as Number) as Void {
+        var cx = SX;
+        var just = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
+        var tl = timeline();
+        if (_serveGen != _tlGen) {
+            _serveNums = serveStats(tl);
+            _serveTx = serveTexts(_serveNums);
+            _serveGen = _tlGen;
+        }
+        var s = _serveNums;
+        dc.setColor(accent, Graphics.COLOR_TRANSPARENT);
+        fitDraw(dc, cx, 58, Graphics.FONT_XTINY, rs(Rez.Strings.PointsWon), just);
+        dc.setColor(C_US, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(S(cx - 84), S(98), Graphics.FONT_XTINY, rs(Rez.Strings.Us), just);
+        dc.setColor(C_THEM, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(S(cx + 84), S(98), Graphics.FONT_XTINY, rs(Rez.Strings.Them), just);
+        // Points won / points played, so the percent is easy to trust.
+        var parts = [s[1] + "/" + s[0], s[3] + "/" + s[2], (s[2] - s[3]) + "/" + s[2], (s[0] - s[1]) + "/" + s[0]];
+        for (var i = 0; i < 4; i++) {
+            var x = cx + (i % 2 == 0 ? -84 : 84);
+            var y = i < 2 ? 150 : 292;
+            dc.setColor(i % 2 == 0 ? C_US : C_THEM, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(S(x), S(y), txtFont(54), _serveTx[i], just);
+            var total = s[i == 0 || i == 3 ? 0 : 2];
+            if (total >= SERVE_MIN) {
+                dc.setColor(C_GRAY, Graphics.COLOR_TRANSPARENT);
+                dc.drawText(S(x), S(y + 36), Graphics.FONT_XTINY, parts[i], just);
+            }
+        }
+        dc.setColor(C_WHITE, Graphics.COLOR_TRANSPARENT);
+        fitDraw(dc, cx, 218, Graphics.FONT_XTINY, rs(Rez.Strings.OnServe), just);
+        fitDraw(dc, cx, 360, Graphics.FONT_XTINY, rs(_game.sport == SPORT_VOLLEY ? Rez.Strings.SideOut : Rez.Strings.OnReturn), just);
+        dc.setColor(C_LINE, Graphics.COLOR_TRANSPARENT);
+        dc.fillRectangle(S(cx - 130), S(242), S(260), S(1));
+    }
+
     hidden var _cells as Array<Array>? = null;
     hidden var _cellsAt as Number = 0;
     hidden var _cellsGen as Number = -1;
@@ -1403,7 +1466,7 @@ class ScoreView extends WatchUi.View {
     hidden function drawDots(dc as Graphics.Dc) as Void {
         var cx = SX;
         var y = 438;
-        var widths = 18 + 6 * 2 + 6 * 2;
+        var widths = 18 + 12 * (PAGES - 1);
         var x = cx - widths / 2;
         for (var i = 0; i < PAGES; i++) {
             var w = i == _page ? 18 : 6;

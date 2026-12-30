@@ -4,14 +4,14 @@ import Toybox.Lang;
 import Toybox.System;
 import Toybox.WatchUi;
 
-// Card after a successful Save: matches, time, average heart rate, kcal and "Saved".
+// Card after a successful Save: the score of the match (or the last matches), time, average heart rate, kcal and "Saved".
 // One short vibration when it opens; any key or tap closes the app.
 class SummaryView extends WatchUi.View {
     hidden var _sum as Array;
     hidden var _color as Number;
     hidden var _buzzed as Boolean = false;
 
-    // sum: Game.summary, [matches played, won, lost, timer ms, avg heart rate, kcal] (null = unknown).
+    // sum: Game.summary, [matches played, won, lost, timer ms, avg heart rate, kcal, results] (null = unknown).
     function initialize(sum as Array, sport as Number) {
         View.initialize();
         _sum = sum;
@@ -49,42 +49,32 @@ class SummaryView extends WatchUi.View {
         var just = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
         // Check mark in a circle.
         dc.setColor(_color, Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(S(SX), S(96), S(26));
+        dc.fillCircle(S(SX), S(56), S(20));
         dc.setColor(C_BG, Graphics.COLOR_TRANSPARENT);
-        dc.setPenWidth(S(5) > 1 ? S(5) : 2);
-        dc.drawLine(S(SX - 12), S(97), S(SX - 3), S(106));
-        dc.drawLine(S(SX - 3), S(106), S(SX + 13), S(87));
+        dc.setPenWidth(S(4) > 1 ? S(4) : 2);
+        dc.drawLine(S(SX - 9), S(57), S(SX - 2), S(64));
+        dc.drawLine(S(SX - 2), S(64), S(SX + 10), S(49));
         dc.setPenWidth(1);
 
         dc.setColor(_color, Graphics.COLOR_TRANSPARENT);
         // Recording off: there is no activity in Garmin Connect, so do not say "Saved".
         var game = getApp().game;
-        // It is longer than "Saved": a smaller font, so it does not touch the digits below.
         var off = game != null && !(game as Game).recordOn;
-        drawFit(dc, SX, off ? 144 : 152, off ? Graphics.FONT_TINY : Graphics.FONT_MEDIUM,
-            str(off ? Rez.Strings.RecordIsOff : Rez.Strings.Saved), just, 300);
+        drawFit(dc, SX, 100, Graphics.FONT_TINY, str(off ? Rez.Strings.RecordIsOff : Rez.Strings.Saved), just, 300);
 
-        // Matches: won (US blue) and lost (THEM orange) big, then how many were played.
-        var won = _sum[1] as Number;
-        var lost = _sum[2] as Number;
-        var played = _sum[0] as Number;
-        dc.setColor(C_US, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(SX - 20), S(214), Graphics.FONT_NUMBER_MILD, won.toString(), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
-        dc.setColor(C_GRAY, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(SX), S(214), Graphics.FONT_MEDIUM, "–", just);
-        dc.setColor(C_THEM, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(SX + 20), S(214), Graphics.FONT_NUMBER_MILD, lost.toString(), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
-        // A match with points but no winner is "unfinished": say it, so "0-0 · 1" is not a riddle.
-        var open = played - won - lost;
-        var line = str(Rez.Strings.MatchesShort) + " · " + played.toString();
-        if (open > 0) {
-            line += open == played ? " " + str(Rez.Strings.Unfinished) : " (" + open + " " + str(Rez.Strings.Unfinished) + ")";
+        var list = _sum[6] as Array<Array>;
+        if (list.size() == 0) {
+            // Only a warm-up was recorded.
+            dc.setColor(C_GRAY, Graphics.COLOR_TRANSPARENT);
+            drawFit(dc, SX, 200, Graphics.FONT_SMALL, str(Rez.Strings.NoPointsYet), just, 0);
+        } else if (list.size() == 1) {
+            paintOne(dc, list[0]);
+        } else {
+            paintMany(dc, list);
         }
-        dc.setColor(C_GRAY, Graphics.COLOR_TRANSPARENT);
-        drawFit(dc, SX, 262, Graphics.FONT_XTINY, line, just, 300);
 
         // Time, average heart rate (when known) and kcal (when known) in one row.
-        var cells = [[timeText(_sum[3] instanceof Number ? _sum[3] as Number : -1), str(Rez.Strings.Time)]] as Array<Array<String>>;
+        var cells = [[durationText(_sum[3] instanceof Number ? _sum[3] as Number : -1), str(Rez.Strings.Time)]] as Array<Array<String>>;
         if (_sum[4] instanceof Number && (_sum[4] as Number) > 0) {
             cells.add([(_sum[4] as Number).toString(), str(Rez.Strings.AvgHr)]);
         }
@@ -102,22 +92,92 @@ class SummaryView extends WatchUi.View {
         }
 
         dc.setColor(C_SOFT, Graphics.COLOR_TRANSPARENT);
-        drawFit(dc, SX, 404, Graphics.FONT_XTINY, str(Rez.Strings.SummaryHint), just, 0);
+        if (pages() > 1 && (System.getDeviceSettings().inputButtons & (System.BUTTON_INPUT_UP | System.BUTTON_INPUT_DOWN)) == 0) {
+            // Touch only: swipe up or down.
+            dc.fillPolygon(SP([[SX - 22, 410], [SX - 6, 410], [SX - 14, 398]]) as Array<[Numeric, Numeric]>);
+            dc.fillPolygon(SP([[SX + 6, 398], [SX + 22, 398], [SX + 14, 410]]) as Array<[Numeric, Numeric]>);
+        } else {
+            drawFit(dc, SX, 404, Graphics.FONT_XTINY, str(pages() > 1 ? Rez.Strings.UpDown : Rez.Strings.SummaryHint), just, 0);
+        }
     }
 
-    // "1:02:03" or "42:05"; "--" when unknown.
-    hidden function timeText(ms as Number) as String {
-        if (ms < 0) {
-            return "--";
+    hidden var _page as Number = 0;    // 0 = the newest matches
+
+    hidden function pages() as Number {
+        var n = (_sum[6] as Array).size();
+        return n > 4 ? (n + 2) / 3 : 1;
+    }
+
+    // False when there is only one page: then the key closes the card.
+    function turn(step as Number) as Boolean {
+        var p = pages();
+        if (p == 1) {
+            return false;
         }
-        var s = ms / 1000;
-        var h = s / 3600;
-        var mm = (s / 60) % 60;
-        var ss = s % 60;
-        if (h > 0) {
-            return h + ":" + mm.format("%02d") + ":" + ss.format("%02d");
+        _page = (_page + step + p) % p;
+        WatchUi.requestUpdate();
+        return true;
+    }
+
+    // The score without its first sets when the smallest font is too wide for the row ("… 23-25 13-15").
+    hidden function keepEnd(dc as Graphics.Dc, score as String, y as Number, less as Number) as String {
+        var t = score;
+        var cut = score;
+        while (!t.equals(fitText(dc, t, Graphics.FONT_XTINY, S(rowWidth(y, 44) - less), 16)[1])) {
+            var i = cut.find(" ");
+            if (i == null) {
+                break;
+            }
+            cut = cut.substring(i + 1, cut.length()) as String;
+            t = ELLIPSIS + " " + cut;
         }
-        return mm + ":" + ss.format("%02d");
+        return t;
+    }
+
+    // One match: the word and the score of each set, big.
+    hidden function paintOne(dc as Graphics.Dc, r as Array) as Void {
+        var just = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
+        var res = r[0] as Number;
+        dc.setColor(resultColor(res), Graphics.COLOR_TRANSPARENT);
+        drawFit(dc, SX, 158, Graphics.FONT_MEDIUM, resultWord(res), just, 0);
+        dc.setColor(C_WHITE, Graphics.COLOR_TRANSPARENT);
+        drawFit(dc, SX, 224, Graphics.FONT_LARGE, keepEnd(dc, r[1] as String, 224, 0), just, 0);
+    }
+
+    // More matches: won and lost, then the last results, the newest at the bottom.
+    hidden function paintMany(dc as Graphics.Dc, list as Array<Array>) as Void {
+        var just = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
+        dc.setColor(C_US, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(S(SX - 18), S(142), Graphics.FONT_MEDIUM, (_sum[1] as Number).toString(), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.setColor(C_GRAY, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(S(SX), S(142), Graphics.FONT_MEDIUM, "–", just);
+        dc.setColor(C_THEM, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(S(SX + 18), S(142), Graphics.FONT_MEDIUM, (_sum[2] as Number).toString(), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+        var n = list.size();
+        // With more than 4 matches: 3 lines at a time, UP and DOWN (or a swipe) turn the pages.
+        var rows = n > 4 ? 3 : n;
+        var last = n - 3 * _page;
+        var y = 184;
+        if (n > 4) {
+            dc.setColor(C_GRAY, Graphics.COLOR_TRANSPARENT);
+            drawFit(dc, SX, y, Graphics.FONT_XTINY, str(Rez.Strings.MatchesShort) + " · " + n + " · " + (_page + 1) + "/" + pages(), just, 0);
+            y += 30;
+        }
+        for (var i = last > rows ? last - rows : 0; i < last; i++) {
+            var r = list[i];
+            var res = r[0] as Number;
+            // Color and word: the color alone is hard to see for some players.
+            dc.setColor(resultColor(res), Graphics.COLOR_TRANSPARENT);
+            var word = resultWord(res);
+            var text = word + "  " + r[1];
+            var ft = fitText(dc, text, Graphics.FONT_XTINY, S(rowWidth(y, 44)), 16);
+            if (!text.equals(ft[1])) {
+                // No scalable font on this watch: a sign, and if needed without the first sets. The last set is never cut.
+                text = ["?", "+", "–", "="][res >= 1 && res <= 3 ? res : 0] + "  " + keepEnd(dc, r[1] as String, y, 40);
+            }
+            drawFit(dc, SX, y, Graphics.FONT_XTINY, text, just, 0);
+            y += 30;
+        }
     }
 }
 
@@ -128,8 +188,11 @@ class SummaryDelegate extends WatchUi.BehaviorDelegate {
     hidden const GUARD_MS = 600;
     hidden var _at as Number;
 
-    function initialize() {
+    hidden var _view as SummaryView;
+
+    function initialize(view as SummaryView) {
         BehaviorDelegate.initialize();
+        _view = view;
         _at = System.getTimer();
     }
 
@@ -141,6 +204,10 @@ class SummaryDelegate extends WatchUi.BehaviorDelegate {
     }
 
     function onKey(evt as WatchUi.KeyEvent) as Boolean {
+        var k = evt.getKey();
+        if ((k == WatchUi.KEY_UP && _view.turn(-1)) || (k == WatchUi.KEY_DOWN && _view.turn(1))) {
+            return true;
+        }
         return close();
     }
 
@@ -157,14 +224,18 @@ class SummaryDelegate extends WatchUi.BehaviorDelegate {
     }
 
     function onNextPage() as Boolean {
-        return close();
+        return _view.turn(1) || close();
     }
 
     function onPreviousPage() as Boolean {
-        return close();
+        return _view.turn(-1) || close();
     }
 
     function onSwipe(evt as WatchUi.SwipeEvent) as Boolean {
+        var d = evt.getDirection();
+        if ((d == WatchUi.SWIPE_UP && _view.turn(1)) || (d == WatchUi.SWIPE_DOWN && _view.turn(-1))) {
+            return true;
+        }
         return close();
     }
 

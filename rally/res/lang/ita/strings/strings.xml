@@ -34,7 +34,7 @@
     <string id="NoAdPoint">PUNTO DECISIVO</string>
     <string id="StarPoint">STAR POINT · decisivo</string>
     <string id="Advantage">VANTAGGIO</string>
-    <string id="DeuceHint">PARITÀ · 2 di fila</string>
+    <string id="DeuceHint">PARITÀ $1$ · 2 di fila</string>
     <string id="ChangeEnds">CAMBIO CAMPO</string>
     <string id="Interval">PAUSA · 60 s</string>
     <string id="ServeNext">Servizio:</string>
@@ -115,8 +115,8 @@
     <string id="NewMatchAsk">Finire questa partita?</string>
     <string id="No">No, continua</string>
     <string id="YesNewMatch">Sì, nuova</string>
-    <string id="RemoveUs">− punto noi</string>
-    <string id="RemoveThem">− punto loro</string>
+    <string id="RemoveUs">– punto noi</string>
+    <string id="RemoveThem">– punto loro</string>
     <string id="AddUs">+ punto noi</string>
     <string id="AddThem">+ punto loro</string>
     <string id="NothingToRemove">nessuno in questo game</string>
@@ -172,7 +172,7 @@
     <string id="CannotContinue">Impossibile continuare</string>
     <string id="TryAgain">Riprova</string>
     <string id="ExitKeep">Esci, tieni per dopo</string>
-    <string id="Unfinished">non finita</string>
+    <string id="Unfinished">Non finita</string>
     <string id="TapUp">TOCCA</string>
 
     <!-- recording: tip before the first match, start menu -->
@@ -185,4 +185,22 @@
     <string id="RecordIsOff">Registraz. off</string>
     <string id="WatchClosed">Chiuso dall'orologio</string>
     <string id="MatchSaved">Partita salvata</string>
+    <string id="OpenMatch">Partita libera</string>
+    <string id="EndSet">Chiudi il set ora</string>
+    <string id="SetEnded">Set chiuso</string>
+    <string id="UndoneSet">Annullato: fine set</string>
+    <string id="SilverPoint">SILVER POINT · decisivo</string>
+    <string id="Silver2">Silver point</string>
+    <string id="LastMatches">Ultime partite</string>
+    <string id="DeleteList">Cancella la lista</string>
+    <string id="WonWord">Vinta</string>
+    <string id="LostWord">Persa</string>
+    <string id="DrawWord">Pareggio</string>
+    <string id="OnServe">al servizio</string>
+    <string id="OnReturn">in risposta</string>
+    <string id="SideOut">cambio palla</string>
+    <string id="AdvHow">Vantaggio: 2 di fila</string>
+    <string id="GoldenHow">Oro: 1ª parità</string>
+    <string id="SilverHow">Silver: 2ª parità</string>
+    <string id="StarHow">Star: 3ª parità</string>
 </strings>

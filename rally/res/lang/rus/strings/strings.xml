@@ -34,7 +34,7 @@
     <string id="NoAdPoint">РЕШАЮЩЕЕ ОЧКО</string>
     <string id="StarPoint">STAR POINT · решающее</string>
     <string id="Advantage">ПРЕИМУЩ.</string>
-    <string id="DeuceHint">РОВНО · 2 подряд</string>
+    <string id="DeuceHint">РОВНО $1$ · 2 подряд</string>
     <string id="ChangeEnds">СМЕНА СТОРОН</string>
     <string id="Interval">ПЕРЕРЫВ · 60 с</string>
     <string id="ServeNext">Подача:</string>
@@ -115,8 +115,8 @@
     <string id="NewMatchAsk">Завершить матч?</string>
     <string id="No">Нет, дальше</string>
     <string id="YesNewMatch">Да, новый матч</string>
-    <string id="RemoveUs">− очко нам</string>
-    <string id="RemoveThem">− очко им</string>
+    <string id="RemoveUs">– очко нам</string>
+    <string id="RemoveThem">– очко им</string>
     <string id="AddUs">+ очко нам</string>
     <string id="AddThem">+ очко им</string>
     <string id="NothingToRemove">нет в этом гейме</string>
@@ -172,7 +172,7 @@
     <string id="CannotContinue">Не удалось продолжить</string>
     <string id="TryAgain">Повторить</string>
     <string id="ExitKeep">Выйти, сохранить</string>
-    <string id="Unfinished">не завершён</string>
+    <string id="Unfinished">Не завершён</string>
     <string id="TapUp">КАСАНИЕ</string>
 
     <!-- recording: tip before the first match, start menu -->
@@ -185,4 +185,22 @@
     <string id="RecordIsOff">Запись выкл.</string>
     <string id="WatchClosed">Часы закрыли Rally</string>
     <string id="MatchSaved">Матч сохранён</string>
+    <string id="OpenMatch">Без лимита сетов</string>
+    <string id="EndSet">Завершить сет</string>
+    <string id="SetEnded">Сет завершён</string>
+    <string id="UndoneSet">Отмена: конец сета</string>
+    <string id="SilverPoint">SILVER POINT · решающее</string>
+    <string id="Silver2">Silver point</string>
+    <string id="LastMatches">Последние матчи</string>
+    <string id="DeleteList">Удалить список</string>
+    <string id="WonWord">Победа</string>
+    <string id="LostWord">Поражение</string>
+    <string id="DrawWord">Ничья</string>
+    <string id="OnServe">на своей подаче</string>
+    <string id="OnReturn">на приёме</string>
+    <string id="SideOut">на приёме</string>
+    <string id="AdvHow">Больше: 2 подряд</string>
+    <string id="GoldenHow">Золото: 1-е ровно</string>
+    <string id="SilverHow">Silver: 2-е ровно</string>
+    <string id="StarHow">Star: 3-е ровно</string>
 </strings>

@@ -74,7 +74,7 @@ class ScreensDriver {
     hidden var _view as ScoreView;
     hidden var _timer as Timer.Timer = new Timer.Timer();
     hidden var _tick as Number = 0;
-    hidden const NAMES = ["score", "court", "momentum", "match", "stats"];
+    hidden const NAMES = ["score", "court", "momentum", "match", "stats", "serve"];
 
     function initialize(view as ScoreView) {
         _view = view;

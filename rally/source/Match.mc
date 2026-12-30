@@ -19,20 +19,25 @@ const US = 0;
 const THEM = 1;
 // Log entry: the server changes (coin toss, mistake). Not a point.
 const LOG_SWAP = 2;
+const LOG_END = 3;        // padel, tennis: the set was closed by hand ("End the set now")
 
 // Padel and tennis deuce modes (rules[0]).
 const DEUCE_ADV = 0;      // advantage, as long as needed
 const DEUCE_GOLDEN = 1;   // at 40-40 the next point wins the game
 const DEUCE_STAR = 2;     // advantage, but the 3rd deuce of a game is a deciding point
+const DEUCE_SILVER = 3;   // advantage, but the 2nd deuce of a game is a deciding point
 
 // Set kinds (third value of each finished set).
 const SET_NORMAL = 0;
 const SET_TIEBREAK = 1;   // set decided by a tiebreak (7-6)
 const SET_SUPER = 2;      // super tiebreak to 10 (stored as points)
+const SET_CUT = 3;        // closed by hand before its end: shown with a "*"
+
+const SETS_OPEN = 0;      // rules[1] of padel and tennis: no set limit, the players decide when to stop
 
 // Rules of a match: 4 numbers, the meaning depends on the sport.
-//   padel:      [deuce mode, sets (1 or 3), deciding set (0 full, 1 super tiebreak), labels (0 = 0-5-3-4, 1 = 0-15-30-40, default)]
-//   tennis:     [deuce mode (advantage or golden = no-ad), sets (1 or 3), deciding set (0 full, 1 super tiebreak), 1]
+//   padel:      [deuce mode, sets (1, 3 or SETS_OPEN), deciding set (0 full, 1 super tiebreak), labels (0 = 0-5-3-4, 1 = 0-15-30-40, default)]
+//   tennis:     [deuce mode (advantage or golden = no-ad), sets (1, 3 or SETS_OPEN), deciding set (0 full, 1 super tiebreak), 1]
 //   badminton:  [points per game (21, 15, 11), games (1 or 3), 0, 0]
 //   squash:     [11 (PAR-11, win by 2), games (5 or 3), 0, 0]
 //   volleyball: [sets (5 or 3), 0, 0, 0]
@@ -50,6 +55,14 @@ function defaultRules(sport as Number) as Array<Number> {
         return [11, 5, 0, 0];
     }
     return [5, 0, 0, 0];
+}
+
+// Which deuce of a game is a deciding point: 1 golden, 2 silver, 3 star, 0 = none (advantage).
+function decidingDeuce(mode as Number) as Number {
+    if (mode == DEUCE_GOLDEN) {
+        return 1;
+    }
+    return mode == DEUCE_SILVER ? 2 : (mode == DEUCE_STAR ? 3 : 0);
 }
 
 // Badminton and squash call a set a "game" (best of 3 / 5 games).
@@ -75,11 +88,11 @@ function cleanRules(sport as Number, v as Object?) as Array<Number> {
     }
     var x = [v[0], v[1], v[2], v[3]] as Array<Number>;
     if (sport == SPORT_PADEL) {
-        if (x[0] >= 0 && x[0] <= 2 && (x[1] == 1 || x[1] == 3) && x[2] >= 0 && x[2] <= 1 && x[3] >= 0 && x[3] <= 1) {
+        if (x[0] >= 0 && x[0] <= DEUCE_SILVER && (x[1] == 1 || x[1] == 3 || x[1] == SETS_OPEN) && x[2] >= 0 && x[2] <= 1 && x[3] >= 0 && x[3] <= 1) {
             return x;
         }
     } else if (sport == SPORT_TENNIS) {
-        if ((x[0] == DEUCE_ADV || x[0] == DEUCE_GOLDEN) && (x[1] == 1 || x[1] == 3) && x[2] >= 0 && x[2] <= 1) {
+        if ((x[0] == DEUCE_ADV || x[0] == DEUCE_GOLDEN) && (x[1] == 1 || x[1] == 3 || x[1] == SETS_OPEN) && x[2] >= 0 && x[2] <= 1) {
             return [x[0], x[1], x[2], 1];
         }
     } else if (sport == SPORT_SQUASH) {
@@ -98,7 +111,7 @@ function cleanRules(sport as Number, v as Object?) as Array<Number> {
 
 // Score state and rules for one match. No UI code here.
 //
-// Padel: deuce + advantage (or golden point / star point), sets to 6 games (2 clear), tiebreak to 7 (2 clear)
+// Padel: deuce + advantage (or golden / silver / star point), sets to 6 games (2 clear), tiebreak to 7 (2 clear)
 //        at 6-6, best of 3 or 1 set, optional super tiebreak to 10 as the deciding set. Serve changes every game;
 //        in a tiebreak after the first point, then every 2 points. Change ends after odd games, every 6 tiebreak points.
 // Tennis: the same engine as padel, labels 0-15-30-40. Golden point = no-ad. No star point.
@@ -107,7 +120,7 @@ function cleanRules(sport as Number, v as Object?) as Array<Number> {
 //        also first in the next game. No interval, no change of ends.
 // Volleyball: rally point to 25 (15 in the deciding set, 2 clear), best of 5 or 3. Teams take turns serving first in a set.
 //
-// Every log entry (a point, or a server change) is kept. The score is rebuilt from the log on undo or a
+// Every log entry (a point, a server change, or a set closed by hand) is kept. The score is rebuilt from the log on undo or a
 // correction, so the rules always stay right.
 class Match {
     var sport as Number;
@@ -181,7 +194,26 @@ class Match {
         if (sport == SPORT_SQUASH) {
             return rules[1] == 3 ? 2 : 3;
         }
+        if (isOpen()) {
+            return 100000;   // never reached: the log is shorter
+        }
         return rules[1] == 1 ? 1 : 2;
+    }
+
+    // Padel and tennis without a set limit. Such a match never ends by itself.
+    function isOpen() as Boolean {
+        return usesGames() && rules[1] == SETS_OPEN;
+    }
+
+    // The result when the match is left now: like over, but an open match counts its sets.
+    // 0 = unfinished, 1 = we won, 2 = they won, 3 = draw.
+    function result() as Number {
+        if (over != 0 || !isOpen() || (sets.size() == 0 && ga + gb == 0)) {
+            return over;
+        }
+        // The running set counts like a set closed by hand: the team with more games has it.
+        var d = sa - sb + (ga > gb ? 1 : (gb > ga ? -1 : 0));
+        return d > 0 ? 1 : (d < 0 ? 2 : 3);
     }
 
     function isDecidingSet() as Boolean {
@@ -189,7 +221,8 @@ class Match {
     }
 
     function setNumber() as Number {
-        return sa + sb + 1;
+        // Not sa + sb: a set closed by hand on an equal score has no winner.
+        return sets.size() + 1;
     }
 
     function canUndo() as Boolean {
@@ -202,7 +235,7 @@ class Match {
         return _undoLog != null && _undoRev == rev ? _undoSide : -1;
     }
 
-    // What the last log entry is (US, THEM, LOG_SWAP), or -1.
+    // What the last log entry is (US, THEM, LOG_SWAP, LOG_END), or -1.
     function lastEntry() as Number {
         var n = _log.size();
         return n > 0 ? _log[n - 1] : -1;
@@ -235,6 +268,28 @@ class Match {
         rev += 1;
         step(_log.size() - 1);
         return true;
+    }
+
+    // True when the current set can be closed by hand: at least one game was played in it.
+    // Not in a super tiebreak: that is one game for the match.
+    function canEndSet() as Boolean {
+        return over == 0 && canCut() && _log.size() < MAX_LOG;
+    }
+
+    // Equal games in a match of one set: closing it would leave no winner and start a second set.
+    hidden function canCut() as Boolean {
+        return usesGames() && !isSuperTiebreak() && ga + gb > 0 && !(rules[1] == 1 && ga == gb);
+    }
+
+    // Closes the set with the games of this moment, e.g. when the court time ends. The team with more games
+    // wins it; on equal games nobody does. An unfinished game does not count. Returns EV_SET or EV_MATCH, 0 = not possible.
+    function endSet() as Number {
+        if (!canEndSet()) {
+            return 0;
+        }
+        _log.add(LOG_END);
+        rev += 1;
+        return step(_log.size() - 1);
     }
 
     function isFull() as Boolean {
@@ -307,7 +362,7 @@ class Match {
         var clean = [] as Array<Number>;
         for (var i = 0; i < saved.size() && clean.size() < MAX_LOG; i++) {
             var v = saved[i];
-            if (v == US || v == THEM || v == LOG_SWAP) {
+            if (v == US || v == THEM || v == LOG_SWAP || v == LOG_END) {
                 clean.add(v as Number);
             }
         }
@@ -348,7 +403,7 @@ class Match {
             if (over != 0) {
                 // A correction ended the match earlier: later points do not count.
                 for (var j = i; j < n; j++) {
-                    if (_log[j] != LOG_SWAP) {
+                    if (_log[j] == US || _log[j] == THEM) {
                         dropped++;
                     }
                 }
@@ -373,7 +428,9 @@ class Match {
     }
 
     // Points in order, for the Momentum page: [winner, event, server before the point, 1 if a tiebreak point else 0] each.
-    // Server changes (LOG_SWAP) are left out. The state is the same after the call.
+    // Server changes and closed sets are not points, so they are left out. A set closed by hand marks the last point
+    // before it as the end of a set; in the middle of a game also as "tiebreak", so it never counts as a break.
+    // The state is the same after the call.
     // One pass: the log is always valid (replay cuts it), so replaying it from the start ends in the same state.
     function timeline() as Array<Array<Number> > {
         var out = [] as Array<Array<Number> >;
@@ -381,13 +438,43 @@ class Match {
         var ends = changeEnds;
         var iv = interval;
         reset();
+        // Padel and tennis: the serve goes strictly in turns, so "Server" in the middle of a set says that it was
+        // wrong from the start: the points before change too. Before the first point of a set it is a new choice.
+        // Two presses there cancel each other.
+        var from = 0;
+        var before = -1;
+        var setAt = 0;
         for (var i = 0; i < n && over == 0; i++) {
             var e = _log[i];
             var srv = serve;
             var tb = isTiebreak() ? 1 : 0;
             var ev = step(i);
-            if (e != LOG_SWAP) {
+            if (e == US || e == THEM) {
                 out.add([e, ev, srv, tb]);
+                if (ev >= EV_SET) {
+                    setAt = out.size();
+                }
+            } else if (e == LOG_SWAP && usesGames()) {
+                if (setAt == out.size()) {
+                    if (from == setAt && before >= 0) {
+                        from = before;
+                        before = -1;
+                    } else {
+                        before = from;
+                        from = setAt;
+                    }
+                    continue;
+                }
+                for (var k = from; k < out.size(); k++) {
+                    out[k][2] = 1 - out[k][2];
+                }
+            } else if (e == LOG_END && ev != 0 && out.size() > 0) {
+                var p = out[out.size() - 1];
+                if (p[1] < EV_GAME) {
+                    p[3] = 1;
+                }
+                p[1] = EV_SET;
+                setAt = out.size();
             }
         }
         changeEnds = ends;
@@ -443,7 +530,12 @@ class Match {
         return usesGames() && !isTiebreak() && a == 3 && b == 3 && !decidingAtDeuce();
     }
 
-    // 40-40 and the next point wins the game (golden point, or the star point).
+    // How many times this game was at 40-40.
+    function deuces() as Number {
+        return _deuces;
+    }
+
+    // 40-40 and the next point wins the game (golden, silver or star point).
     function isDecidingPoint() as Boolean {
         return usesGames() && !isTiebreak() && a == 3 && b == 3 && decidingAtDeuce();
     }
@@ -488,22 +580,56 @@ class Match {
         return "";
     }
 
-    // Finished sets, e.g. "6-4 3-6 [10-8]".
+    // Finished sets, e.g. "6-4 3-6 [10-8]". A set closed by hand has a star: "4-2*".
     function scoreText() as String {
-        var s = "";
-        for (var i = 0; i < sets.size(); i++) {
-            if (i > 0) {
+        return lastSets(sets.size());
+    }
+
+    // The last n finished sets, with "…" in front when there are more (an open match can have many).
+    function lastSets(n as Number) as String {
+        var from = sets.size() > n ? sets.size() - n : 0;
+        var s = from > 0 ? "… " : "";
+        for (var i = from; i < sets.size(); i++) {
+            if (i > from) {
                 s += " ";
             }
-            var t = sets[i][0] + "-" + sets[i][1];
-            s += sets[i][2] == SET_SUPER ? "[" + t + "]" : t;
+            s += setText(i);
+        }
+        return s;
+    }
+
+    function setText(i as Number) as String {
+        var t = sets[i][0] + "-" + sets[i][1];
+        if (sets[i][2] == SET_SUPER) {
+            return "[" + t + "]";
+        }
+        return sets[i][2] == SET_CUT ? t + "*" : t;
+    }
+
+    // The score of a match that is left now. An open match ends here, so its last set gets the star of an unfinished set.
+    function finalText() as String {
+        return finalSets(3);
+    }
+
+    // The same with the last n finished sets.
+    function finalSets(n as Number) as String {
+        if (over != 0) {
+            return scoreText();
+        }
+        if (!isOpen() || (sets.size() == 0 && ga + gb == 0)) {
+            return liveText();
+        }
+        var s = lastSets(n);
+        if (ga + gb > 0) {
+            s += (s.length() > 0 ? " " : "") + ga + "-" + gb + "*";
         }
         return s;
     }
 
     // The whole score now, e.g. "6-4 · 3-2 · 40-15". For menus.
     function liveText() as String {
-        var s = scoreText();
+        // An open match can have many sets: the score of now must not be cut off.
+        var s = isOpen() ? lastSets(2) : scoreText();
         if (over != 0) {
             return s;
         }
@@ -517,7 +643,8 @@ class Match {
     // ---- internal ----
 
     hidden function decidingAtDeuce() as Boolean {
-        return rules[0] == DEUCE_GOLDEN || (rules[0] == DEUCE_STAR && _deuces >= 3);
+        var n = decidingDeuce(rules[0]);
+        return n > 0 && _deuces >= n;
     }
 
     hidden function apply(entry as Number) as Number {
@@ -535,6 +662,9 @@ class Match {
                 _setFirst = serve;
             }
             return 0;
+        }
+        if (entry == LOG_END) {
+            return cutSet();
         }
         if (entry == US) {
             wa++;
@@ -634,6 +764,36 @@ class Match {
             _tbFirst = serve;
         }
         return EV_GAME;
+    }
+
+    // LOG_END. After a correction the set can be empty: then the entry does nothing.
+    hidden function cutSet() as Number {
+        if (!canCut()) {
+            return 0;
+        }
+        if (isTiebreak()) {
+            // The serve order of the games goes on, not the one inside the tiebreak.
+            serve = _tbFirst;
+        }
+        // In the middle of a game the same team serves again: that game does not count.
+        a = 0;
+        b = 0;
+        _gp = 0;
+        _deuces = 0;
+        var res = [ga, gb, SET_CUT] as Array<Number>;
+        var ev;
+        if (ga == gb) {
+            sets.add(res);
+            ga = 0;
+            gb = 0;
+            _setFirst = serve;
+            ev = EV_SET;
+        } else {
+            ev = winSet(ga > gb ? US : THEM, res);
+        }
+        // The last finished game already asked for the change of ends, if there was one.
+        changeEnds = false;
+        return ev;
     }
 
     hidden function applyRally(side as Number) as Number {

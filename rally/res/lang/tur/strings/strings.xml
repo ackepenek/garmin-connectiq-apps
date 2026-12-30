@@ -34,7 +34,7 @@
     <string id="NoAdPoint">NO-AD · belirleyici</string>
     <string id="StarPoint">YILDIZ SAYI · belirleyici</string>
     <string id="Advantage">AVANTAJ</string>
-    <string id="DeuceHint">DEUCE · üst üste 2 sayı</string>
+    <string id="DeuceHint">DEUCE $1$ · üst üste 2 sayı</string>
     <string id="ChangeEnds">KORT DEĞİŞTİR</string>
     <string id="Interval">MOLA · 60 sn</string>
     <string id="ServeNext">Servis:</string>
@@ -115,8 +115,8 @@
     <string id="NewMatchAsk">Bu maç bitsin mi?</string>
     <string id="No">Hayır, devam</string>
     <string id="YesNewMatch">Evet, yeni maç</string>
-    <string id="RemoveUs">− sayı biz</string>
-    <string id="RemoveThem">− sayı onlar</string>
+    <string id="RemoveUs">– sayı biz</string>
+    <string id="RemoveThem">– sayı onlar</string>
     <string id="AddUs">+ sayı biz</string>
     <string id="AddThem">+ sayı onlar</string>
     <string id="NothingToRemove">bu oyunda yok</string>
@@ -172,7 +172,7 @@
     <string id="CannotContinue">Devam edilemiyor</string>
     <string id="TryAgain">Tekrar dene</string>
     <string id="ExitKeep">Çık, sonra devam et</string>
-    <string id="Unfinished">bitmedi</string>
+    <string id="Unfinished">Bitmedi</string>
     <string id="TapUp">DOKUN</string>
 
     <!-- recording: tip before the first match, start menu -->
@@ -185,4 +185,22 @@
     <string id="RecordIsOff">Kayıt kapalı</string>
     <string id="WatchClosed">Saat Rally'yi kapattı</string>
     <string id="MatchSaved">Maçın kayıtlı</string>
+    <string id="OpenMatch">Serbest maç</string>
+    <string id="EndSet">Seti şimdi bitir</string>
+    <string id="SetEnded">Set bitti</string>
+    <string id="UndoneSet">Geri alındı: set sonu</string>
+    <string id="SilverPoint">GÜMÜŞ SAYI · belirleyici</string>
+    <string id="Silver2">Gümüş sayı</string>
+    <string id="LastMatches">Son maçlar</string>
+    <string id="DeleteList">Listeyi sil</string>
+    <string id="WonWord">Kazandın</string>
+    <string id="LostWord">Kaybettin</string>
+    <string id="DrawWord">Berabere</string>
+    <string id="OnServe">kendi servisinde</string>
+    <string id="OnReturn">karşılamada</string>
+    <string id="SideOut">servis karşılarken</string>
+    <string id="AdvHow">Avantaj: üst üste 2</string>
+    <string id="GoldenHow">Altın: 1. deuce</string>
+    <string id="SilverHow">Gümüş: 2. deuce</string>
+    <string id="StarHow">Yıldız: 3. deuce</string>
 </strings>
