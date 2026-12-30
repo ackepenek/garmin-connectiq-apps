@@ -9,7 +9,7 @@ VERSION := $(if $(VERSION),$(VERSION),dev)
 
 MC = $(SDK)/bin/monkeyc -f $(APP)/monkey.jungle -y $(KEY) -l 2
 
-.PHONY: build test run package clean screens anims version check
+.PHONY: build test stress run package clean screens anims version check
 
 # The app shows its version and the newest changelog lines ("What's new"): write them into a generated
 # source file (git ignored) before each build.
@@ -28,6 +28,14 @@ test: version check
 	@mkdir -p $(APP)/bin
 	$(MC) -d $(DEVICE) -o $(APP)/bin/$(APP)-test.prg --unit-test
 	$(SDK)/bin/monkeydo $(APP)/bin/$(APP)-test.prg $(DEVICE) -t
+
+# The real app plays by itself with random presses. Needs a running simulator. Must end with "STRESS end".
+stress: version
+	@mkdir -p $(APP)/bin
+	@sed 's/^base.excludeAnnotations = .*/base.excludeAnnotations = normal;screens;anims/' $(APP)/monkey.jungle > $(APP)/stress.jungle
+	$(SDK)/bin/monkeyc -f $(APP)/stress.jungle -y $(KEY) -l 2 -d $(DEVICE) -o $(APP)/bin/$(APP)-stress.prg
+	timeout 120 $(SDK)/bin/monkeydo $(APP)/bin/$(APP)-stress.prg $(DEVICE) 2>&1 | tee $(APP)/bin/stress.log
+	@grep -q 'STRESS end' $(APP)/bin/stress.log
 
 # Needs a running simulator: $(SDK)/bin/connectiq
 run: build

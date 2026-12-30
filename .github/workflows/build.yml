@@ -19,7 +19,6 @@ on:
 env:
   SDK_ZIP: connectiq-sdk-lin-9.3.1-2026-12-07-7ab200325.zip
   SDK_SHA256: 3547bb543c276a1bdf9a5c28638ebec83cb473cd92174994c2e08297882488f4
-  TEST_DEVICE: approachs50   # the same as in tools/setup_ci.sh
 permissions: {}
 jobs:
   build:
@@ -85,6 +84,17 @@ jobs:
     needs: build
     runs-on: ubuntu-24.04   # the simulator needs libwebkit2gtk-4.1; tested with this version
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # One watch per screen size. The same list as SIM_DEVICES in tools/setup_ci.sh
+        include:
+          - { device: approachs50, secret: CIQ_SIM_DEVICE }         # 390 px
+          - { device: fr265, secret: CIQ_SIM_FR265 }                # 416 px
+          - { device: venu3, secret: CIQ_SIM_VENU3 }                # 454 px, touch only
+          - { device: fenix9pro51mm, secret: CIQ_SIM_FENIX9PRO51MM }   # 466 px
+    env:
+      TEST_DEVICE: ${{ matrix.device }}
     permissions:
       contents: read
     steps:
@@ -123,13 +133,17 @@ jobs:
       - name: Device files
         env:
           DEVICES_B64: ${{ secrets.CIQ_DEVICES }}
-          SIM_1: ${{ secrets.CIQ_SIM_DEVICE_1 }}
-          SIM_2: ${{ secrets.CIQ_SIM_DEVICE_2 }}
+          SIM_1: ${{ secrets[format('{0}_1', matrix.secret)] }}
+          SIM_2: ${{ secrets[format('{0}_2', matrix.secret)] }}
         run: |
-          [ -n "$SIM_1" ] && [ -n "$SIM_2" ] || { echo "::error::CIQ_SIM_DEVICE_1 or _2 is not set. Run tools/setup_ci.sh"; exit 1; }
+          [ -n "$SIM_1" ] && [ -n "$SIM_2" ] || { echo "::error::The simulator files of $TEST_DEVICE are not set. Run tools/setup_ci.sh"; exit 1; }
           mkdir -p ~/.Garmin/ConnectIQ/Devices
           printf %s "$DEVICES_B64" | base64 -d | tar -xz -C ~/.Garmin/ConnectIQ/Devices
           printf %s "$SIM_1$SIM_2" | base64 -d | tar -xJ -C ~/.Garmin/ConnectIQ/Devices
+          # The secret has the 1x1 picture as device.png, but some devices use another name. Without it the simulator crashes.
+          cd ~/.Garmin/ConnectIQ/Devices/"$TEST_DEVICE"
+          pic=$(jq -r .image simulator.json)
+          [ -f "$pic" ] || cp device.png "$pic"
 
       - name: Compile the unit tests
         run: ~/sdk/bin/monkeyc -f src/rally/monkey.jungle -y ~/key.der -l 2 -d "$TEST_DEVICE" -o ~/test.prg --unit-test

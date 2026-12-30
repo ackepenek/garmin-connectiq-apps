@@ -174,4 +174,15 @@
     <string id="ExitKeep">Stoppen, later verder</string>
     <string id="Unfinished">niet af</string>
     <string id="TapUp">TIK</string>
+
+    <!-- recording: tip before the first match, start menu -->
+    <string id="WristTitle">Houd je horloge om</string>
+    <string id="KnownIssues">Bekende problemen</string>
+    <string id="WristTip">Sluit het horloge Rally onverwacht en zie je Hervat / Sla op? Kies Sla op.</string>
+    <string id="RecordActivity">Opname</string>
+    <string id="TurnRecordOff">Stop opname</string>
+    <string id="NoSaveMenu">geen Hervat-menu</string>
+    <string id="RecordIsOff">Opname is uit</string>
+    <string id="WatchClosed">Horloge sloot Rally</string>
+    <string id="MatchSaved">Wedstrijd bewaard</string>
 </strings>

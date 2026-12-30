@@ -57,7 +57,12 @@ class SummaryView extends WatchUi.View {
         dc.setPenWidth(1);
 
         dc.setColor(_color, Graphics.COLOR_TRANSPARENT);
-        drawFit(dc, SX, 152, Graphics.FONT_MEDIUM, str(Rez.Strings.Saved), just, 300);
+        // Recording off: there is no activity in Garmin Connect, so do not say "Saved".
+        var game = getApp().game;
+        // It is longer than "Saved": a smaller font, so it does not touch the digits below.
+        var off = game != null && !(game as Game).recordOn;
+        drawFit(dc, SX, off ? 144 : 152, off ? Graphics.FONT_TINY : Graphics.FONT_MEDIUM,
+            str(off ? Rez.Strings.RecordIsOff : Rez.Strings.Saved), just, 300);
 
         // Matches: won (US blue) and lost (THEM orange) big, then how many were played.
         var won = _sum[1] as Number;
@@ -130,7 +135,7 @@ class SummaryDelegate extends WatchUi.BehaviorDelegate {
 
     hidden function close() as Boolean {
         if (System.getTimer() - _at >= GUARD_MS) {
-            System.exit();
+            quitApp();
         }
         return true;
     }

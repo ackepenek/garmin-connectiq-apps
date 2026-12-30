@@ -174,4 +174,15 @@
     <string id="ExitKeep">Çık, sonra devam et</string>
     <string id="Unfinished">bitmedi</string>
     <string id="TapUp">DOKUN</string>
+
+    <!-- recording: tip before the first match, start menu -->
+    <string id="WristTitle">Saati çıkarma</string>
+    <string id="KnownIssues">Bilinen sorunlar</string>
+    <string id="WristTip">Saat Rally'yi beklenmedik şekilde kapatıp Sürdür / Kaydet gösterirse Kaydet'i seç.</string>
+    <string id="RecordActivity">Aktivite kaydı</string>
+    <string id="TurnRecordOff">Kaydı kapat</string>
+    <string id="NoSaveMenu">Sürdür menüsü yok</string>
+    <string id="RecordIsOff">Kayıt kapalı</string>
+    <string id="WatchClosed">Saat Rally'yi kapattı</string>
+    <string id="MatchSaved">Maçın kayıtlı</string>
 </strings>

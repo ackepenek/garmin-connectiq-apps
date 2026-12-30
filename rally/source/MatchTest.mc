@@ -1,6 +1,9 @@
 import Toybox.Lang;
 import Toybox.Test;
+import Toybox.ActivityRecording;
 import Toybox.Application;
+import Toybox.System;
+import Toybox.Time;
 
 // Padel with the 0-5-3-4 labels when rules is null (the default is 0-15-30-40): the older tests use them.
 function padel(rules as Array<Number>?) as Match {
@@ -1446,6 +1449,65 @@ function closedGameIgnoresInput(logger as Logger) as Boolean {
     return true;
 }
 
+// A game whose recording the system can stop, without Rally asking for it.
+(:test)
+class LockedGame extends Game {
+    function initialize() {
+        Game.initialize(SPORT_PADEL, null, US, null, null);
+    }
+    function stopLikeSystem() as Void {
+        (_session as ActivityRecording.Session).stop();
+    }
+}
+
+(:test)
+function menuKeepsRecording(logger as Logger) as Boolean {
+    var g = new LockedGame();
+    Test.assertEqual(g.recordingOk, g.isRecording());
+    if (!g.isRecording()) {
+        // The simulator can refuse a start right after another test closed its recording. "make stress" tests the repair.
+        g.discard();
+        return true;
+    }
+    g.pause();
+    // The menu never leaves a stopped recording behind: the watch can freeze then.
+    Test.assert(g.isRecording());
+    g.resume();
+    Test.assert(g.isRecording());
+    Test.assert(g.recordingOk);
+    // The system stops a running recording (lock screen): the check says it, but does not start it.
+    g.checkRecording(System.getTimer());
+    g.stopLikeSystem();
+    g.checkRecording(System.getTimer() + 60000);
+    Test.assert(!g.isRecording());
+    Test.assert(!g.recordingOk);
+    g.resume();
+    Test.assert(g.isRecording());
+    Test.assert(g.recordingOk);
+    g.discard();
+    // After Discard nothing starts again.
+    g.resume();
+    g.checkRecording(System.getTimer() + 60000);
+    Test.assert(!g.isRecording());
+    return true;
+}
+
+(:test)
+function changeIsWrittenInTime(logger as Logger) as Boolean {
+    var g = new Game(SPORT_PADEL, null, US, null, null);
+    var now = System.getTimer();
+    Test.assert(!g.flushDue(now + 60000));
+    g.point(US);
+    Test.assert(!g.flushDue(System.getTimer()));
+    Test.assert(g.flushDue(System.getTimer() + FLUSH_MAX_MS + 1));
+    g.flush();
+    Test.assert(!g.flushDue(System.getTimer() + 60000));
+    var v = Application.Storage.getValue(KEY_LIVE) as Dictionary;
+    Test.assertEqual((v.get("log") as Array).size(), 1);
+    g.discard();
+    return true;
+}
+
 (:test)
 function matchClockPausesAndIsSaved(logger as Logger) as Boolean {
     Test.assert(haptics() == haptics());
@@ -1470,5 +1532,201 @@ function matchClockPausesAndIsSaved(logger as Logger) as Boolean {
     g2.newMatch(defaultRules(SPORT_PADEL), US);
     Test.assert(g2.matchMs() < 5000);
     g2.discard();
+    return true;
+}
+
+// ---- recording: rest time, recording off, closed by the system ----
+
+(:test)
+class RestGame extends Game {
+    function initialize(log as Array?, res as Array?) {
+        Game.initialize(SPORT_PADEL, null, US, log, res);
+    }
+    function waits() as Boolean {
+        return _startAt != null;
+    }
+    function hasSession() as Boolean {
+        return _session != null;
+    }
+}
+
+(:debug)
+function savedFit() as Array {
+    return (Application.Storage.getValue(KEY_LIVE) as Dictionary).get("fit") as Array;
+}
+
+// Other tests must not see the storage keys of these tests.
+(:debug)
+function cleanKeys() as Void {
+    Application.Storage.deleteValue(KEY_REC_END);
+    Application.Storage.deleteValue("record");
+    Application.Storage.deleteValue("sysEnd");
+    Application.Storage.deleteValue(KEY_LIVE);
+}
+
+(:test)
+function continueSoonAfterCloseRests(logger as Logger) as Boolean {
+    cleanKeys();
+    var g = new Game(SPORT_PADEL, null, US, null, null);
+    g.point(US);
+    g.saveIfRecording();
+    // Continue at once, and the system closes the app again during the rest: nothing to save, the score stays.
+    var s = savedSession() as Array;
+    var g2 = new RestGame(s[3] as Array, s[4] as Array);
+    Test.assert(g2.waits());
+    Test.assert(!g2.hasSession());
+    Test.assert(g2.recordingOk);
+    g2.point(THEM);
+    g2.saveIfRecording();
+    s = savedSession() as Array;
+    Test.assertEqual((s[3] as Array).size(), 2);
+    // Save during the rest: the second point is in no activity yet, so the match must stay.
+    var g3 = new RestGame(s[3] as Array, s[4] as Array);
+    Test.assert(g3.waits());
+    Test.assert(!g3.save());
+    Test.assert(savedSession() != null);
+    g3.discard();
+    cleanKeys();
+    return true;
+}
+
+(:test)
+function restIsKeptAndThenStarts(logger as Logger) as Boolean {
+    cleanKeys();
+    var g = new Game(SPORT_PADEL, null, US, null, null);
+    g.point(US);
+    g.saveIfRecording();
+    var s = savedSession() as Array;
+    var t0 = System.getTimer();
+    var g2 = new RestGame(s[3] as Array, s[4] as Array);
+    g2.checkRecording(t0 + REC_REST_MS - 1);
+    Test.assert(g2.waits());
+    // Opening and closing the menu does not end the rest.
+    g2.pause();
+    g2.checkRecording(System.getTimer() + REC_REST_MS + 1000);
+    g2.resume();
+    Test.assert(g2.waits());
+    Test.assert(!g2.hasSession());
+    Test.assert(g2.recordingOk);
+    g2.checkRecording(System.getTimer() + REC_REST_MS + 1000);
+    Test.assert(!g2.waits());
+    // The simulator can refuse the start: then the game must say it.
+    Test.assertEqual(g2.recordingOk, g2.isRecording());
+    g2.discard();
+    // An old save needs no rest.
+    Application.Storage.setValue(KEY_LIVE, { "at" => Time.now().value() - 60 });
+    var g3 = new RestGame(null, null);
+    Test.assert(!g3.waits());
+    g3.discard();
+    cleanKeys();
+    return true;
+}
+
+(:test)
+function recordingOffMakesNoSession(logger as Logger) as Boolean {
+    cleanKeys();
+    setRecordEnabled(false);
+    var g = new RestGame(null, null);
+    Test.assert(!g.recordOn);
+    g.point(US);
+    g.pause();
+    g.resume();
+    g.checkRecording(System.getTimer() + 60000);
+    Test.assert(!g.hasSession());
+    Test.assert(!g.waits());
+    Test.assert(g.recordingOk);
+    // These points never count in a later recording.
+    g.flush();
+    Test.assertEqual(savedFit()[2], 1);
+    // The time of all matches counts in the summary.
+    g.setMatchMs(60000);
+    g.newMatch(defaultRules(SPORT_PADEL), US);
+    g.point(THEM);
+    g.setMatchMs(30000);
+    Test.assert(g.save());
+    Test.assert(savedSession() == null);
+    var sum = g.summary as Array;
+    Test.assertEqual(sum[0], 2);
+    Test.assert((sum[3] as Number) >= 90000);
+    Test.assert(sum[4] == null);
+    Test.assert(sum[5] == null);
+    cleanKeys();
+    return true;
+}
+
+(:test)
+function recordingOnAfterOffCountsNewPoints(logger as Logger) as Boolean {
+    cleanKeys();
+    setRecordEnabled(false);
+    var g = new RestGame(null, null);
+    g.point(US);
+    g.point(US);
+    g.saveIfRecording();
+    setRecordEnabled(true);
+    var s = savedSession() as Array;
+    var g2 = new RestGame(s[3] as Array, s[4] as Array);
+    g2.point(THEM);
+    g2.flush();
+    // The two old points are the base; the new one is not in it.
+    Test.assertEqual(savedFit()[2], 2);
+    Test.assertEqual(savedFit()[3], 0);
+    Test.assertEqual(g2.match.wb, 1);
+    g2.discard();
+    cleanKeys();
+    return true;
+}
+
+(:test)
+function systemClosedFlagIsSetOnce(logger as Logger) as Boolean {
+    cleanKeys();
+    var g = new RestGame(null, null);
+    g.point(US);
+    // Without a session (the simulator refused it) there is nothing to tell.
+    var had = g.hasSession();
+    g.saveIfRecording();
+    Test.assertEqual(takeSystemClosed(), had);
+    Test.assert(!takeSystemClosed());
+    cleanKeys();
+    setRecordEnabled(false);
+    g = new RestGame(null, null);
+    g.point(US);
+    g.saveIfRecording();
+    Test.assert(!takeSystemClosed());
+    g.discard();
+    cleanKeys();
+    return true;
+}
+
+// Save during the rest time keeps the match when it has new points, and works after the rest.
+(:test)
+function saveInRestTimeLosesNothing(logger as Logger) as Boolean {
+    cleanKeys();
+    var g = new Game(SPORT_PADEL, null, US, null, null);
+    g.point(US);
+    g.saveIfRecording();
+    takeSystemClosed();
+    var s = savedSession() as Array;
+    var g2 = new Game(s[0] as Number, s[1] as Array<Number>, s[2] as Number, s[3] as Array, s[4] as Array);
+    g2.point(US);
+    Test.assert(!g2.save());
+    Test.assert(savedSession() != null);
+    Test.assertEqual(g2.match.wa, 2);
+    g2.discard();
+    return true;
+}
+
+// The next recording rests also after Save, when the session is no longer in storage.
+(:test)
+function restAlsoAfterSave(logger as Logger) as Boolean {
+    cleanKeys();
+    var g = new Game(SPORT_PADEL, null, US, null, null);
+    g.point(US);
+    g.save();
+    g.appEnds();
+    var g2 = new Game(SPORT_PADEL, null, US, null, null);
+    var waits = !g2.isRecording() && g2.recordingOk;
+    g2.discard();
+    cleanKeys();
+    Test.assert(waits);
     return true;
 }

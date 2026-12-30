@@ -43,9 +43,12 @@ ON THE SCREEN
 - Swipe for more pages. Court: the court from above, who serves and the target box. Momentum: the lead after every point. Match: the sets of this match and the matches of today. Stats: heart rate, calories, match time, time per point, longest run, breaks.
 
 ONE ACTIVITY, MANY MATCHES
-Play many matches in one session. The activity records while you play. The menu (START) pauses the recording, like a native Garmin activity, and Resume goes on. The session is saved only when you choose Save, and a summary card shows the result. Every point is stored at once, so after a crash or a restart you continue from the same point.
+Play many matches in one session. The activity records while you play. The menu (START) stops the match clock, the recording goes on. Choose Save at the end, and a summary card shows the result. Points are stored within seconds, so after a crash or a restart you continue from the same point.
 
 Win scenes for games, sets and matches, which you can turn off.
+
+KNOWN PROBLEM
+Keep the watch on during a match. If you take it off, some Garmin watches close Rally and show their own Resume / Save menu. Always choose Save, not Resume: your activity is saved, and Continue in Rally brings the match back. After Resume the watch can freeze. This is a bug of the watch software. If it freezes: hold LIGHT for 15 seconds, then turn it on again. You can also turn off Recording in Rally.
 
 IN YOUR LANGUAGE
 English, Türkçe, Français, Deutsch, Italiano, Nederlands, Español, Русский.

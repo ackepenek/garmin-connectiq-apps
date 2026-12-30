@@ -130,7 +130,7 @@ class ScoreView extends WatchUi.View {
     hidden var _touchOnly as Boolean = false;
 
     function onShow() as Void {
-        dbg("ScoreView.onShow");
+        note("ScoreView.onShow");
         if (!_helpChecked) {
             _helpChecked = true;
             startHelp();
@@ -139,6 +139,8 @@ class ScoreView extends WatchUi.View {
         try {
             if (_tick == null) {
                 _tick = new Timer.Timer();
+            } else {
+                (_tick as Timer.Timer).stop();
             }
             (_tick as Timer.Timer).start(method(:onTick), 1000, true);
         } catch (e) {
@@ -147,7 +149,7 @@ class ScoreView extends WatchUi.View {
     }
 
     function onHide() as Void {
-        dbg("ScoreView.onHide");
+        note("ScoreView.onHide");
         _game.flush();
         try {
             if (_tick != null) {
@@ -168,9 +170,11 @@ class ScoreView extends WatchUi.View {
         _ticks += 1;
         var now = System.getTimer();
         // Save only when no animation runs: a flash write can drop frames.
-        if (!animBusy(now) && now - _game.popAt > 2000) {
+        // But never wait long: a crash must not lose the last points.
+        if ((!animBusy(now) && now - _game.popAt > 2000) || _game.flushDue(now)) {
             _game.flush();
         }
+        _game.checkRecording(now);
         if (DEBUG && _ticks % 30 == 0) {
             dbg("alive tick " + _ticks);
         }
@@ -368,6 +372,7 @@ class ScoreView extends WatchUi.View {
             draw(dc);
         } catch (e) {
             // Never leave a broken screen: show the plain score.
+            gSprDefer = false;
             dbg("onUpdate failed");
             try {
                 dc.setColor(C_WHITE, C_BG);
@@ -383,6 +388,8 @@ class ScoreView extends WatchUi.View {
 
     hidden function draw(dc as Graphics.Dc) as Void {
         _frame += 1;
+        buildWantedSprite();
+        gSprDefer = true;
         dc.setColor(C_WHITE, C_BG);
         dc.clear();
         var mode = dispMode();
@@ -392,6 +399,7 @@ class ScoreView extends WatchUi.View {
                 drawLowPower(dc);
             }
             _static = false;
+            gSprDefer = false;
             return;
         }
         if (dc has :setAntiAlias) {
@@ -425,6 +433,10 @@ class ScoreView extends WatchUi.View {
         drawDots(dc);
         _static = _page == 3 || (_page == 0 && _game.match.over != 0 && !fx.active(now) && !fx.busy(now) && !fx.confetti(now));
         scheduleAnim(now);
+        gSprDefer = false;
+        if (gSprWant.size() > 0) {
+            WatchUi.requestUpdate();
+        }
     }
 
     // A point pop, a scene, confetti or the card slide is running.
@@ -593,6 +605,9 @@ class ScoreView extends WatchUi.View {
             var bn = _game.banner();
             if (bn != null) {
                 pill(dc, cx, 130, bn[0] as String, bn[1] as Number, bn[2] as Boolean);
+            } else if (!_game.recordingOk) {
+                // Stays until the recording runs again.
+                pill(dc, cx, 130, rs(Rez.Strings.NoRecording), C_WARN, false);
             }
         }
 
@@ -657,7 +672,8 @@ class ScoreView extends WatchUi.View {
         dc.fillRoundedRectangle(S(cx - 150), S(260), S(300), S(3), S(1));
         var colName = m.usesGames() || setsAreGames(_game.sport) ? Rez.Strings.GamesSmall : Rez.Strings.SetsSmall;
         dc.setColor(C_GRAY, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(cx + 128), S(rowY(US) + 44), Graphics.FONT_XTINY, rs(colName), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        // It ends left of the UNDO word and its arc (inner radius about 190 here), and starts right of the big number.
+        drawFit(dc, cx + 94, rowY(US) + 44, Graphics.FONT_XTINY, rs(colName), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER, 70);
 
         // Heart rate and activity time.
         drawFooter(dc, cx, 404, m.isTiebreak() || hist.length() > 0);
@@ -1475,6 +1491,9 @@ class ScoreView extends WatchUi.View {
         var ms = 0;
         if (info != null && info.timerTime != null) {
             ms = info.timerTime as Number;
+        }
+        if (!_game.recordOn) {
+            ms = _game.sessionMs();
         }
         var fake = screensFakeActivity();
         if (fake != null) {

@@ -1,6 +1,15 @@
 # Rally changelog
 
 ## Unreleased
+- New setting: Recording on or off (start menu). When it is off, Rally keeps only the score and makes no activity.
+- Continue also works after the watch closed Rally. The start menu says when this happened.
+- What's new shows the known issues: if the watch shows its own Resume / Save menu, choose Save.
+- The menu does not pause the recording any more: a paused recording can freeze the watch (a bug of the watch software).
+- Fix: when the watch refuses to start the recording, Rally tries again. Until it works, the score page says it.
+- Fix: the court page needs less memory of the watch.
+- Fix: the app closes in a clean way after Save and Discard.
+- A new point is saved sooner, also while an animation plays.
+- Fix: the word "games" no longer touches the UNDO word, in all languages.
 
 ## 0.13.0
 - New sports: tennis (advantage or no-ad, 1 or 3 sets, super tiebreak) and squash (PAR-11, best of 5 or 3), each with its own win scenes.

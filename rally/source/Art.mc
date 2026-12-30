@@ -236,6 +236,12 @@ function drawVolleyball(dc as Graphics.Dc, x as Numeric, y as Numeric, r as Nume
     var w = ref * 2 + 4;
     var c = w / 2.0;
     var panels = sprite("vb" + ref, w, w, SPR_VOLLEY, ref, 0, c, c);
+    if (panels == null && gSprDefer) {
+        // For the one frame until the picture is there: a flat ball, no deep vector code.
+        dc.setColor(C_VB_YELLOW, Graphics.COLOR_TRANSPARENT);
+        dc.fillCircle(S(x), S(y), S(r));
+        return;
+    }
     if (panels == null) {
         drawVolleyballVec(dc, x, y, r, spin, false);
         return;
@@ -474,7 +480,7 @@ function drawRacketFaded(dc as Graphics.Dc, sport as Number, x as Numeric, y as 
     if (kind < 0) {
         return;
     }
-    if (s >= 0.3) {
+    if (s >= 0.3 || (gSprDefer && s > 0.02)) {
         var r = (color >> 16) & 0xFF;
         var g = (color >> 8) & 0xFF;
         var b = color & 0xFF;
@@ -499,6 +505,10 @@ function drawRacketFaded(dc as Graphics.Dc, sport as Number, x as Numeric, y as 
             drawSprite(dc, bmp, w / 2.0, top.toFloat(), x, y, s / ref, ang, m >= 250 ? null : (m << 16) | (m << 8) | m);
             return;
         }
+    }
+    if (gSprDefer) {
+        // Not on the score pages: the vector racket needs too much stack there. It comes with the next frame.
+        return;
     }
     drawRacketVec(dc, kind, x, y, s, ang, k > 0.0 ? fade(color, k) : color);
 }
@@ -568,6 +578,25 @@ var gSprites as Dictionary<String, Graphics.BufferedBitmapReference> = {} as Dic
 // Keys of pictures that could not be made: not tried again on every frame (cleared by prebuildSprites).
 var gSprFail as Dictionary<String, Boolean> = {} as Dictionary<String, Boolean>;
 
+// The stack of a watch app is small, and a stack overflow can not be caught. The score pages draw deep in
+// the call tree, so they do not make pictures there: sprite() only notes what is missing (gSprDefer),
+// and buildWantedSprite() makes it at the start of the next frame, where the stack is almost empty.
+var gSprDefer as Boolean = false;
+var gSprWant as Dictionary<String, Array> = {} as Dictionary<String, Array>;
+
+// Makes one missing picture. One per frame, so no frame gets slow.
+function buildWantedSprite() as Void {
+    var keys = gSprWant.keys();
+    if (keys.size() == 0) {
+        return;
+    }
+    var q = gSprWant.get(keys[0]) as Array;
+    gSprWant.remove(keys[0]);
+    gSprDefer = false;
+    sprite(q[0] as String, q[1] as Number, q[2] as Number, q[3] as Number, q[4] as Numeric, q[5] as Number,
+        q[6] as Float, q[7] as Float);
+}
+
 // A picture made once with the vector code on a clear background, then reused.
 // (px, py) is the center of the art in it; a is its size (ball radius or racket scale).
 // null when the device has no room or no drawBitmap2: the caller uses vectors then.
@@ -582,6 +611,12 @@ function sprite(key as String, w as Number, h as Number, kind as Number, a as Nu
         gSprites.remove(key);
     }
     if (!(Graphics has :createBufferedBitmap) || !(Graphics has :AffineTransform) || gSprFail.hasKey(key)) {
+        return null;
+    }
+    if (gSprDefer) {
+        if (gSprWant.size() < 8) {
+            gSprWant.put(key, [key, w, h, kind, a, color, px, py]);
+        }
         return null;
     }
     try {

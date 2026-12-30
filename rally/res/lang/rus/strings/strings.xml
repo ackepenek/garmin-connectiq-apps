@@ -45,7 +45,7 @@
     <string id="PointsDropped">Удалено далее очков: $1$</string>
     <string id="MatchOverHint">Матч окончен · START</string>
     <string id="LogFull">Слишком долго · новый матч</string>
-    <string id="NoRecording">Запись выкл.</string>
+    <string id="NoRecording">Запись не идёт</string>
     <string id="SaveFailed">Ошибка сохранения</string>
     <string id="StorageFailed">Сбой резервной копии</string>
     <string id="Saved">Сохранено</string>
@@ -174,4 +174,15 @@
     <string id="ExitKeep">Выйти, сохранить</string>
     <string id="Unfinished">не завершён</string>
     <string id="TapUp">КАСАНИЕ</string>
+
+    <!-- recording: tip before the first match, start menu -->
+    <string id="WristTitle">Не снимайте часы</string>
+    <string id="KnownIssues">Известные проблемы</string>
+    <string id="WristTip">Если часы неожиданно закрыли Rally и показали Возобновить / Сохранить, выберите Сохранить.</string>
+    <string id="RecordActivity">Запись</string>
+    <string id="TurnRecordOff">Без записи</string>
+    <string id="NoSaveMenu">без Возобновить</string>
+    <string id="RecordIsOff">Запись выкл.</string>
+    <string id="WatchClosed">Часы закрыли Rally</string>
+    <string id="MatchSaved">Матч сохранён</string>
 </strings>
