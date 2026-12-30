@@ -140,6 +140,10 @@ jobs:
           mkdir -p ~/.Garmin/ConnectIQ/Devices
           printf %s "$DEVICES_B64" | base64 -d | tar -xz -C ~/.Garmin/ConnectIQ/Devices
           printf %s "$SIM_1$SIM_2" | base64 -d | tar -xJ -C ~/.Garmin/ConnectIQ/Devices
+          # The secret has the 1x1 picture as device.png, but some devices use another name. Without it the simulator crashes.
+          cd ~/.Garmin/ConnectIQ/Devices/"$TEST_DEVICE"
+          pic=$(jq -r .image simulator.json)
+          [ -f "$pic" ] || cp device.png "$pic"
 
       - name: Compile the unit tests
         run: ~/sdk/bin/monkeyc -f src/rally/monkey.jungle -y ~/key.der -l 2 -d "$TEST_DEVICE" -o ~/test.prg --unit-test
