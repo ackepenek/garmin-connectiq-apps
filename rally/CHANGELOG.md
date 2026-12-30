@@ -1,6 +1,8 @@
 # Rally changelog
 
 ## Unreleased
+
+## 0.14.0
 - New setting: Recording on or off (start menu). When it is off, Rally keeps only the score and makes no activity.
 - Continue also works after the watch closed Rally. The start menu says when this happened.
 - What's new shows the known issues: if the watch shows its own Resume / Save menu, choose Save.
