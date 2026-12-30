@@ -1,6 +1,8 @@
 # Rally changelog
 
 ## Unreleased
+
+## 0.15.0
 - Padel and tennis: open match without a set limit, for when the court time decides.
 - Menu: End the set now. The team with more games wins the set, and the set gets a star (4-2*).
 - Padel: silver point (the 2nd deuce decides). The score page shows which deuce it is.
