@@ -35,7 +35,7 @@
     <string id="SaveFailed">Échec de l'enregistrement</string>
     <string id="StorageFailed">Échec de la sauvegarde</string>
     <string id="Saved">Enregistré</string>
-    <string id="AvgHr">FC moy.</string>
+    <string id="AvgHr">Ø FC</string>
     <string id="SummaryHint">Touche pour fermer</string>
 
     <!-- match over -->
@@ -55,14 +55,14 @@
     <!-- sport menu, setup -->
     <string id="Continue">Continuer</string>
     <string id="NewMatch">Nouveau match</string>
-    <string id="StartMatch">Lancer le match</string>
+    <string id="StartMatch">Commencer</string>
     <string id="ThenServe">puis : 1er serveur</string>
     <string id="RuleDeuce">À 40-40</string>
     <string id="Advantage2">Avantage</string>
     <string id="Golden2">Point d'or</string>
     <string id="NoAd">Point décisif</string>
-    <string id="BestOf3">2 manches gagnantes</string>
-    <string id="BestOf5">3 manches gagnantes</string>
+    <string id="BestOf3">2 gagnants</string>
+    <string id="BestOf5">3 gagnants</string>
     <string id="RuleDecider">Set décisif</string>
     <string id="FullSet">Set complet</string>
     <string id="SuperTb">Super tie-break à 10</string>
@@ -108,7 +108,7 @@
     <string id="WinBy2">2 PTS D'ÉCART</string>
     <string id="WhatsNew">Nouveautés</string>
     <string id="MomentumUp">DYNAMIQUE</string>
-    <string id="LongestRun">plus longue série</string>
+    <string id="LongestRun">série max</string>
     <string id="PerPoint">par point</string>
     <string id="NoPointsYet">Aucun point</string>
     <string id="TooFast">Trop rapide</string>

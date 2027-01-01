@@ -56,23 +56,26 @@ class RTitle extends WatchUi.Drawable {
             _cache = c;
         }
         var ft = c[5] as Array;
-        dc.drawText(w / 2, c[4] as Number, ft[0] as Graphics.FontType, ft[1] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(c[8] as Number, c[4] as Number, ft[0] as Graphics.FontType, ft[1] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         if (c[7] != null) {
             var et = c[7] as Array;
-            dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(w / 2, c[6] as Number, et[0] as Graphics.FontType, et[1] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            dc.setColor(c[9] as Number, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(c[8] as Number, c[6] as Number, et[0] as Graphics.FontType, et[1] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         }
     }
 
     hidden var _cache as Array?;
 
-    // [w, h, text, eyebrow, y, fitted text, eyebrow y, fitted eyebrow or null]
+    // [w, h, text, eyebrow, y, fitted text, eyebrow y, fitted eyebrow or null, x, eyebrow color]
     hidden function layout(dc as Graphics.Dc, w as Number, h as Number) as Array {
         // The title area is short and the first row covers its bottom edge.
         // The largest font that fits the height and the round screen at its line; else "…" in the smallest.
         var fonts = [Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_XTINY];
         var rr = screenW() / 2;
         var font = fonts[2];
+        // The Instinct 3 shows a round window at the top right of a menu: the title stays left of it.
+        var corner = str(Rez.Strings.MenuCorner).equals("1");
+        var x = corner ? w * 38 / 100 : w / 2;
         var y = h / 2;
         var ft = null;
         for (var i = 0; i < fonts.size(); i++) {
@@ -85,7 +88,7 @@ class RTitle extends WatchUi.Drawable {
             if (y < fh / 2) {
                 y = h / 2;
             }
-            var mw = lineWidth(rr, y - fh / 2, w);
+            var mw = corner ? w * 44 / 100 : lineWidth(rr, y - fh / 2, w);
             if (dc.getTextWidthInPixels(text, font) <= mw || i == fonts.size() - 1) {
                 ft = fitEllipsis(dc, text, font, mw);
                 break;
@@ -96,9 +99,17 @@ class RTitle extends WatchUi.Drawable {
         var ey = y - fh / 2 - eh / 2 + 2;
         var et = null;
         if (eyebrow != null && ey - eh / 2 >= 0) {
-            et = fitEllipsis(dc, eyebrow as String, Graphics.FONT_XTINY, lineWidth(rr, ey - eh / 2, w));
+            et = fitEllipsis(dc, eyebrow as String, Graphics.FONT_XTINY, corner ? w * 30 / 100 : lineWidth(rr, ey - eh / 2, w));
         }
-        return [w, h, text, eyebrow, y, ft, ey, et];
+        var ec = color;
+        var gap = corner ? middleSpace(text) : null;
+        if (gap != null && !text.equals((ft as Array)[1])) {
+            // Too long for the room left of the window: two lines, without the sport.
+            et = fitEllipsis(dc, text.substring(0, gap) as String, Graphics.FONT_XTINY, w * 44 / 100);
+            ft = fitEllipsis(dc, text.substring(gap + 1, text.length()) as String, Graphics.FONT_XTINY, w * 44 / 100);
+            ec = C_WHITE;
+        }
+        return [w, h, text, eyebrow, y, ft, ey, et, x, ec];
     }
 }
 
@@ -168,15 +179,23 @@ class RItem extends WatchUi.CustomMenuItem {
         // The row starts right of the menu's left gutter: find the screen center in it.
         var cx = dc.getWidth() - sw / 2;
         var half = sw * 42 / 100;
+        // Some watches have a wide gutter (52 px on the fr965): the card starts at the row's edge then, or it is cut.
+        // The other side gives a part of that room back to the text.
         var x0 = cx - half;
+        var x1 = cx + half;
+        if (x0 < 2) {
+            var more = sw * 4 / 100;
+            x1 += 2 - x0 < more ? 2 - x0 : more;
+            x0 = 2;
+        }
         var cy = h / 2;
         var f = isFocused();
         if (f) {
             dc.setColor(C_FOCUS, Graphics.COLOR_TRANSPARENT);
-            dc.fillRoundedRectangle(x0, 8, half * 2, h - 16, (h - 16) / 2);
+            dc.fillRoundedRectangle(x0, 8, x1 - x0, h - 16, (h - 16) / 2);
             dc.setColor(color, Graphics.COLOR_TRANSPARENT);
             dc.setPenWidth(2);
-            dc.drawRoundedRectangle(x0, 8, half * 2, h - 16, (h - 16) / 2);
+            dc.drawRoundedRectangle(x0, 8, x1 - x0, h - 16, (h - 16) / 2);
         }
         var r = f ? 22 : 18;
         var ix = x0 + 14 + r;
@@ -188,7 +207,7 @@ class RItem extends WatchUi.CustomMenuItem {
             drawIcon(dc, icon, ix, cy, r * 45 / 100, f ? C_INK : color);
         }
         var tx = ix + r + 14;
-        var right = cx + half - (on != null ? 70 : 24);
+        var right = x1 - (on != null ? 70 : 24);
         if (!f) {
             // A row next to the focused one: keep its text inside the round screen at its lowest line.
             var edge = cx + chordHalf(sw / 2, MENU_FOCUS / 2 + MENU_ROW / 2 + 20) - 10;
@@ -202,7 +221,7 @@ class RItem extends WatchUi.CustomMenuItem {
         var k = f ? 1 : 0;
         var c = _fit[k];
         if (c == null || !label.equals(c[0]) || c[1] != tw || (sub == null ? c[2] != null : !(sub as String).equals(c[2]))) {
-            c = [label, tw, sub, fitFonts(dc, label, f ? [Graphics.FONT_SMALL, Graphics.FONT_TINY] : [Graphics.FONT_TINY, Graphics.FONT_XTINY], tw), sub != null ? fitEllipsis(dc, sub as String, Graphics.FONT_XTINY, tw) : null];
+            c = [label, tw, sub, fitFonts(dc, label, f ? [Graphics.FONT_SMALL, Graphics.FONT_TINY] : [Graphics.FONT_TINY, Graphics.FONT_XTINY], tw), sub != null ? fitParts(dc, sub as String, Graphics.FONT_XTINY, tw) : null];
             _fit[k] = c;
         }
         var lt = c[3] as Array;
@@ -214,7 +233,7 @@ class RItem extends WatchUi.CustomMenuItem {
         }
         if (on != null) {
             // Switch: track and knob.
-            var sx = cx + half - 62;
+            var sx = x1 - 62;
             var isOn = on as Boolean;
             dc.setColor(isOn ? color : C_TRACK, Graphics.COLOR_TRANSPARENT);
             dc.fillRoundedRectangle(sx, cy - 13, 46, 26, 13);

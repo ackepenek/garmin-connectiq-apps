@@ -47,7 +47,7 @@
     <string id="SaveFailed">Ошибка сохранения</string>
     <string id="StorageFailed">Сбой резервной копии</string>
     <string id="Saved">Сохранено</string>
-    <string id="AvgHr">ср. пульс</string>
+    <string id="AvgHr">Ø пульс</string>
     <string id="SummaryHint">Любая кнопка: выход</string>
 
     <!-- match over -->
@@ -72,7 +72,7 @@
     <string id="Continue">Продолжить</string>
     <string id="NewMatch">Новый матч</string>
     <string id="StartMatch">Начать матч</string>
-    <string id="ThenServe">далее: кто подаёт</string>
+    <string id="ThenServe">далее: подача</string>
     <string id="RuleDeuce">При 40-40</string>
     <string id="Advantage2">Больше-меньше</string>
     <string id="Golden2">Золотое очко</string>
@@ -132,7 +132,7 @@
     <string id="WinBy2">РАЗНИЦА 2</string>
     <string id="WhatsNew">Что нового</string>
     <string id="MomentumUp">ИМПУЛЬС</string>
-    <string id="LongestRun">лучшая серия</string>
+    <string id="LongestRun">макс. серия</string>
     <string id="Breaks">брейки</string>
     <string id="PerPoint">за очко</string>
     <string id="MatchTime">матч</string>
@@ -193,7 +193,7 @@
     <string id="Me">Я</string>
     <string id="Mate">Мой партнёр</string>
     <string id="SkipAsk">Пропустить</string>
-    <string id="SkipHow">больше не спрашивать</string>
+    <string id="SkipHow">не спрашивать</string>
     <string id="OurServer">Кто из нас подаёт</string>
     <string id="MeUp">Я</string>
     <string id="MateUp">ПАРТ</string>

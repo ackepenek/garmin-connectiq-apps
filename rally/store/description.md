@@ -8,7 +8,7 @@ PADEL
 - 15-30-40 with advantage, golden, silver or star point.
 - Sets to 6 games, tiebreak at 6-6.
 - Best of 3, 1 set, 1 set to 9 games, or open match. Deciding set: full or super tiebreak to 10.
-- Who serves, from which side, and when to change ends.
+- Who serves (you or your partner), from which side, when to change ends.
 
 TENNIS
 - 0-15-30-40 with advantage or no-ad (next point wins).

@@ -33,7 +33,7 @@
     <string id="SaveFailed">Opslaan mislukt</string>
     <string id="StorageFailed">Back-up mislukt</string>
     <string id="Saved">Opgeslagen</string>
-    <string id="AvgHr">gem. hartslag</string>
+    <string id="AvgHr">Ø bpm</string>
     <string id="SummaryHint">Toets om te sluiten</string>
 
     <!-- match over -->
@@ -105,7 +105,7 @@
     <string id="SwitchBox">Wissel van vak</string>
     <string id="WinBy2">MET 2 WINNEN</string>
     <string id="WhatsNew">Wat is er nieuw</string>
-    <string id="LongestRun">langste reeks</string>
+    <string id="LongestRun">beste reeks</string>
     <string id="PerPoint">per punt</string>
     <string id="MatchTime">wedstrijd</string>
     <string id="NoPointsYet">Nog geen punten</string>

@@ -1252,7 +1252,12 @@ class ScoreView extends WatchUi.View {
             dc.setColor(live ? C_CARD2 : C_CARD, Graphics.COLOR_TRANSPARENT);
             fRound(dc, left, y, 280, 50, 16);
             dc.setColor(live ? accent : C_GRAY, Graphics.COLOR_TRANSPARENT);
-            dText(dc, left + 20, y + 25, Graphics.FONT_XTINY, r[0] as String, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+            var label = r[0] as String;
+            if (live && dc.getTextWidthInPixels(label, Graphics.FONT_XTINY) + dc.getTextWidthInPixels(r[1] as String, txtFont(34)) > S(228)) {
+                // No room for "now" next to the score. The row has its own color anyway.
+                label = label.substring(0, label.find(" · ")) as String;
+            }
+            dText(dc, left + 20, y + 25, Graphics.FONT_XTINY, label, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
             dc.setColor(C_WHITE, Graphics.COLOR_TRANSPARENT);
             dText(dc, left + 260, y + 25, txtFont(34), r[1] as String, Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
             y += 58;
@@ -1281,6 +1286,7 @@ class ScoreView extends WatchUi.View {
     // ---- stats page ----
 
     // Six values in two columns. They come in one after the other; the heart beats at the heart rate.
+    hidden var _cellFit as Dictionary<Number, Array> = {} as Dictionary<Number, Array>;
     hidden function drawStats(dc as Graphics.Dc, accent as Number, now as Number) as Void {
         var g = _game;
         var m = g.match;
@@ -1364,6 +1370,14 @@ class ScoreView extends WatchUi.View {
                 dc.setColor(fade(cells[i][2] as Number, fk), Graphics.COLOR_TRANSPARENT);
                 dText(dc, x, y, (cells[i][3] as Boolean) ? numFont(40) : txtFont(40), v as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
             }
+            // A long label moves out, away from the line in the middle.
+            var lf = _cellFit.get(i);
+            if (lf == null || !(cells[i][1] as String).equals(lf[2])) {
+                lf = fitText(dc, cells[i][1] as String, Graphics.FONT_XTINY, S(180), 14);
+                var over = textW(dc, lf[1] as String, lf[0] as Graphics.FontType) / 2 + 4 - 84;
+                lf = [lf[0], lf[1], cells[i][1], over <= 0 ? 0 : (i % 2 == 0 ? -over : over)];
+                _cellFit.put(i, lf);
+            }
             dc.setColor(fade(C_GRAY, fk), Graphics.COLOR_TRANSPARENT);
             if (i == 0) {
                 // A small heart that beats with the heart rate.
@@ -1373,9 +1387,9 @@ class ScoreView extends WatchUi.View {
                     beat = ph < 0.25 ? Math.sin(ph / 0.25 * PI_F).toFloat() : 0.0;
                 }
                 if (_hrLabelW < 0) {
-                    _hrLabelW = textW(dc, cells[i][1] as String, Graphics.FONT_XTINY);
+                    _hrLabelW = textW(dc, lf[1] as String, lf[0] as Graphics.FontType);
                 }
-                var hx = x - _hrLabelW / 2 - 14;
+                var hx = x + (lf[3] as Number) - _hrLabelW / 2 - 14;
                 var r = 4 + toN(2 * beat);
                 dc.setColor(fade(C_HEART, fk), Graphics.COLOR_TRANSPARENT);
                 fCirc(dc, hx - r + 1, y + 32, r);
@@ -1383,7 +1397,7 @@ class ScoreView extends WatchUi.View {
                 dc.fillPolygon(SP([[hx - 2 * r + 1, y + 33], [hx + 2 * r - 1, y + 33], [hx, y + 35 + 2 * r]] as Array<[Numeric, Numeric]>));
                 dc.setColor(fade(C_GRAY, fk), Graphics.COLOR_TRANSPARENT);
             }
-            dText(dc, x, y + 34, Graphics.FONT_XTINY, cells[i][1] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            dText(dc, x + (lf[3] as Number), y + 34, lf[0] as Graphics.FontType, lf[1] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         }
         // Thin lines between the rows.
         dc.setColor(C_LINE, Graphics.COLOR_TRANSPARENT);

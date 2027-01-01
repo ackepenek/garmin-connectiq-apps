@@ -1,0 +1,4 @@
+<strings>
+    <!-- "1": the watch shows a round window at the top right of a menu (res/corner) -->
+    <string id="MenuCorner">0</string>
+</strings>

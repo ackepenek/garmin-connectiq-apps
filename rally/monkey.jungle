@@ -29,8 +29,8 @@ descentmk343mm.resourcePath = $(descentmk343mm.resourcePath);res/icon60
 descentg2.resourcePath = $(descentg2.resourcePath);res/icon60
 approachs7042mm.resourcePath = $(approachs7042mm.resourcePath);res/icon60
 approachs7243mm.resourcePath = $(approachs7243mm.resourcePath);res/icon60
-instinct3amoled45mm.resourcePath = $(instinct3amoled45mm.resourcePath);res/icon60
-instinct3amoled50mm.resourcePath = $(instinct3amoled50mm.resourcePath);res/icon60
+instinct3amoled45mm.resourcePath = $(instinct3amoled45mm.resourcePath);res/icon60;res/corner
+instinct3amoled50mm.resourcePath = $(instinct3amoled50mm.resourcePath);res/icon60;res/corner
 # 38x38 launcher icon
 instinctcrossoveramoled.resourcePath = $(instinctcrossoveramoled.resourcePath);res/icon38
 # 54x54 launcher icon

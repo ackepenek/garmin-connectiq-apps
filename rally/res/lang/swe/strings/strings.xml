@@ -34,7 +34,7 @@
     <string id="SaveFailed">Kunde inte spara</string>
     <string id="StorageFailed">Backup misslyckades</string>
     <string id="Saved">Sparat</string>
-    <string id="AvgHr">snittpuls</string>
+    <string id="AvgHr">Ø puls</string>
     <string id="SummaryHint">Valfri knapp stänger</string>
 
     <!-- match over -->

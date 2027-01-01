@@ -1,3 +1,4 @@
+import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.Math;
 import Toybox.Test;
@@ -341,5 +342,30 @@ function lastWinKeepsTheState(logger as Logger) as Boolean {
     }
     Test.assertEqual(s.over, 1);
     Test.assertEqual(specialMoment(s, EV_MATCH, false)[0], MO_COMEBACK);
+    return true;
+}
+
+(:test)
+function longLinesLoseWholeParts(logger as Logger) as Boolean {
+    var bmp = Graphics.createBufferedBitmap({ :width => 100, :height => 40 });
+    var dc = (bmp.get() as BufferedBitmap).getDc();
+    var f = Graphics.FONT_XTINY;
+    var a = "6-4 · 3-2";
+    var b = a + " · 30-15";
+    var w = dc.getTextWidthInPixels(b, f);
+    Test.assertEqual(fitParts(dc, b, f, w)[1], b);
+    // A dropped score is marked, a dropped clock time or word is not.
+    Test.assertEqual(fitParts(dc, b, f, w - 1)[1], a + " …");
+    Test.assertEqual(fitParts(dc, b + " · 12:14", f, w)[1], b);
+    Test.assertEqual(fitParts(dc, "Advantage · Best of 3", f, dc.getTextWidthInPixels("Advantage", f) + 5)[1], "Advantage");
+    Test.assert((fitParts(dc, " · abcdefgh", f, 20)[1] as String).length() > 0);
+    Test.assertEqual(middleSpace("Who of us first?"), 9);
+    Test.assert(middleSpace("RALLY") == null);
+    Test.assert(middleSpace("") == null);
+    // One part only: cut with "…". It always ends, also with no room at all.
+    Test.assert((fitParts(dc, "Continue", f, w / 4)[1] as String).find("…") != null);
+    Test.assert((fitParts(dc, b, f, 0)[1] as String).length() > 0);
+    Test.assertEqual(wholeOrNothing([f, "abc"], "abc")[1], "abc");
+    Test.assertEqual(wholeOrNothing([f, "ab…"], "abc")[1], "");
     return true;
 }

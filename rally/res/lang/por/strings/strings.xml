@@ -31,7 +31,7 @@
     <string id="SaveFailed">Erro ao guardar</string>
     <string id="StorageFailed">Cópia falhou</string>
     <string id="Saved">Guardado</string>
-    <string id="AvgHr">FC média</string>
+    <string id="AvgHr">Ø FC</string>
     <string id="SummaryHint">Qualquer botão fecha</string>
 
     <!-- match over -->
@@ -46,15 +46,15 @@
     <string id="LastMatch">Última:</string>
     <string id="StatsUp">ESTATÍSTICAS</string>
     <string id="Time">tempo</string>
-    <string id="HeartRate">freq. cardíaca</string>
+    <string id="HeartRate">FC</string>
     <string id="Points">pontos</string>
     <string id="PointsWon">pontos ganhos</string>
 
     <!-- sport menu, setup -->
     <string id="Continue">Continuar</string>
     <string id="NewMatch">Nova partida</string>
-    <string id="StartMatch">Começar partida</string>
-    <string id="ThenServe">depois: quem serve</string>
+    <string id="StartMatch">Começar</string>
+    <string id="ThenServe">depois: serviço</string>
     <string id="RuleDeuce">Aos 40-40</string>
     <string id="Advantage2">Vantagem</string>
     <string id="Golden2">Ponto de ouro</string>
@@ -108,7 +108,7 @@
     <string id="SwitchBox">Trocar de lado</string>
     <string id="WinBy2">DIFERENÇA DE 2</string>
     <string id="WhatsNew">Novidades</string>
-    <string id="LongestRun">maior sequência</string>
+    <string id="LongestRun">maior série</string>
     <string id="PerPoint">por ponto</string>
     <string id="MatchTime">partida</string>
     <string id="NoPointsYet">Ainda sem pontos</string>
@@ -168,7 +168,7 @@
     <string id="Me">Eu</string>
     <string id="Mate">Meu parceiro</string>
     <string id="SkipAsk">Saltar</string>
-    <string id="SkipHow">não perguntar mais</string>
+    <string id="SkipHow">não perguntar</string>
     <string id="OurServer">Quem de nós serve</string>
     <string id="MeUp">EU</string>
     <string id="MateUp">PARC</string>

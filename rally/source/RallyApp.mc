@@ -189,7 +189,9 @@ function buildSportMenu() as WatchUi.Menu2 {
         try {
             var m = new Match(saved[0] as Number, saved[1] as Array<Number>, saved[2] as Number);
             m.loadLog(saved[3] as Array);
-            text = str(Rez.Strings.MatchShort) + ((saved[4] as Array).size() + 1) + " · " + (m.hasPoints() ? m.liveText() : "0-0");
+            var before = (saved[4] as Array).size();
+            // The match number only when there is more than one: a long score needs the room.
+            text = (before > 0 ? str(Rez.Strings.MatchShort) + (before + 1) + " · " : "") + (m.hasPoints() ? m.liveText() : "0-0");
         } catch (e) {
             dbg("continue text failed");
         }
@@ -906,7 +908,8 @@ class ServeView extends WatchUi.View {
             // condensed one or "…" (no vector font on vivoactive5 and others).
             _headFit = fitServe(dc, head, [Graphics.FONT_XTINY], S(rowWidth(60, 28)));
             _askFit = fitServe(dc, str(Rez.Strings.WhoServes), [Graphics.FONT_SMALL, Graphics.FONT_TINY], S(rowWidth(112, 44)));
-            _hintFit = fitServe(dc, str(_keys ? Rez.Strings.ServeHintKeys : Rez.Strings.ServeHintTap), [Graphics.FONT_XTINY], S(rowWidth(400, 32)));
+            var tip = str(_keys ? Rez.Strings.ServeHintKeys : Rez.Strings.ServeHintTap);
+            _hintFit = wholeOrNothing(fitServe(dc, tip, [Graphics.FONT_XTINY], S(rowWidth(388, 32))), tip);
         }
         var head = _headFit as Array;
         var ask = _askFit as Array;
@@ -933,17 +936,17 @@ class ServeView extends WatchUi.View {
         drawChoice(dc, cx, 316, on ? mix(C_US, C_WHITE, 0.45 * (1.0 - seg(v, 0.0, 0.25))) : C_US, str(Rez.Strings.Us));
         drawChoice(dc, cx, 206, on ? mix(C_THEM, C_WHITE, 0.45 * seg(v, 0.75, 1.0)) : C_THEM, str(Rez.Strings.Them));
         if (on) {
-            var bx = cx + 104 + 18 * Math.sin(v * PI_F);
+            var bx = cx + 118 + 14 * Math.sin(v * PI_F);
             var by = 316 - 110 * v;
             for (var g = 3; g >= 1; g--) {
                 var vg = clamp01(v + (ph < 0.5 ? -g : g) * 0.05);
                 dc.setColor(fade(C_SOFT, 0.45 + g * 0.15), Graphics.COLOR_TRANSPARENT);
-                fCirc(dc, cx + 104 + 18 * Math.sin(vg * PI_F), 206 + 110 * vg, 7 - g);
+                fCirc(dc, cx + 118 + 14 * Math.sin(vg * PI_F), 316 - 110 * vg, 7 - g);
             }
             drawBall(dc, _sport, bx, by, 11, ph * 12.0, ph < 0.5 ? -PI_F / 2 : PI_F / 2);
         }
         dc.setColor(C_GRAY, Graphics.COLOR_TRANSPARENT);
-        dText(dc, cx, 400, hint[0] as Graphics.FontType, hint[1] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dText(dc, cx, 388, hint[0] as Graphics.FontType, hint[1] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     hidden function drawChoice(dc as Graphics.Dc, cx as Number, y as Number, color as Number, text as String) as Void {
@@ -951,7 +954,9 @@ class ServeView extends WatchUi.View {
         pen(dc, 3);
         dc.drawRoundedRectangle(S(cx - 150), S(y - 38), S(300), S(76), S(38));
         pen(dc, 1);
-        dText(dc, cx, y, Graphics.FONT_MEDIUM, text, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        // Room for the ball at the right, on both sides because the text is centered.
+        var font = dc.getTextWidthInPixels(text, Graphics.FONT_MEDIUM) > S(196) ? Graphics.FONT_SMALL : Graphics.FONT_MEDIUM;
+        dText(dc, cx, y, font, text, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 }
 

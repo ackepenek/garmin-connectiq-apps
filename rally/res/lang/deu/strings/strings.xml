@@ -50,7 +50,7 @@
     <string id="LastMatch">Letztes:</string>
     <string id="StatsUp">STATISTIK</string>
     <string id="Time">Zeit</string>
-    <string id="HeartRate">Herzfrequenz</string>
+    <string id="HeartRate">Puls</string>
     <string id="Points">Punkte</string>
     <string id="PointsWon">Punkte gewonnen</string>
     <string id="Percent">$1$ %</string>
@@ -59,7 +59,7 @@
     <string id="Continue">Fortsetzen</string>
     <string id="NewMatch">Neues Match</string>
     <string id="StartMatch">Match starten</string>
-    <string id="ThenServe">dann: wer schlägt auf</string>
+    <string id="ThenServe">dann: Aufschlag</string>
     <string id="RuleDeuce">Bei 40-40</string>
     <string id="Advantage2">Vorteil</string>
     <string id="Golden2">Golden Point</string>
@@ -116,7 +116,7 @@
     <string id="SwitchBox">Feld wechseln</string>
     <string id="WinBy2">MIT 2 GEWINNEN</string>
     <string id="WhatsNew">Neuigkeiten</string>
-    <string id="LongestRun">längste Serie</string>
+    <string id="LongestRun">beste Serie</string>
     <string id="Breaks">Breaks</string>
     <string id="PerPoint">pro Punkt</string>
     <string id="MatchTime">Match</string>

@@ -42,7 +42,7 @@
     <string id="SaveFailed">Error al guardar</string>
     <string id="StorageFailed">Error de copia</string>
     <string id="Saved">Guardado</string>
-    <string id="AvgHr">FC media</string>
+    <string id="AvgHr">Ø FC</string>
     <string id="SummaryHint">Tecla para cerrar</string>
 
     <!-- match over -->
@@ -64,7 +64,7 @@
     <!-- sport menu, setup -->
     <string id="Continue">Continuar</string>
     <string id="NewMatch">Nuevo partido</string>
-    <string id="StartMatch">Empezar partido</string>
+    <string id="StartMatch">Empezar</string>
     <string id="ThenServe">luego: quién saca</string>
     <string id="RuleDeuce">En 40-40</string>
     <string id="Advantage2">Ventaja</string>
@@ -123,7 +123,7 @@
     <string id="WinBy2">2 DE VENTAJA</string>
     <string id="WhatsNew">Novedades</string>
     <string id="MomentumUp">RACHA</string>
-    <string id="LongestRun">racha más larga</string>
+    <string id="LongestRun">mejor racha</string>
     <string id="PerPoint">por punto</string>
     <string id="MatchTime">partido</string>
     <string id="NoPointsYet">Aún sin puntos</string>

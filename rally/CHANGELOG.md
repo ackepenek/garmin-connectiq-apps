@@ -6,8 +6,10 @@
 - Padel and tennis doubles: say once who of you serves first, and the watch shows whose turn it is. You can skip it.
 - Touch watches: +1 next to the score, because the word TAP was cut in some languages.
 - Padel and tennis: new match type, one long set to 9 games with a tiebreak at 8-8.
-- The app is about 9% smaller. No feature was removed.
+- The app is a little smaller, even with the new features. No feature was removed.
 - Watches without small fonts: the word under the score (games, sets) is no longer cut.
+- The frame of the selected menu row is no longer cut at the left on some watches.
+- Long lines with several parts drop the last part first, not half a word. Instinct 3: the menu title is no longer behind the round window.
 
 ## 0.15.0
 - Padel and tennis: open match without a set limit, for when the court time decides.

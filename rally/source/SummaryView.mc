@@ -97,7 +97,9 @@ class SummaryView extends WatchUi.View {
             dc.fillPolygon(SP([[SX - 22, 410], [SX - 6, 410], [SX - 14, 398]]) as Array<[Numeric, Numeric]>);
             dc.fillPolygon(SP([[SX + 6, 398], [SX + 22, 398], [SX + 14, 410]]) as Array<[Numeric, Numeric]>);
         } else {
-            drawFit(dc, SX, 404, Graphics.FONT_XTINY, str(pages() > 1 ? Rez.Strings.UpDown : Rez.Strings.SummaryHint), just, 0);
+            var tip = str(pages() > 1 ? Rez.Strings.UpDown : Rez.Strings.SummaryHint);
+            var ft = wholeOrNothing(fitText(dc, tip, Graphics.FONT_XTINY, S(rowWidth(396, 44)), 16), tip);
+            dText(dc, SX, 396, ft[0] as Graphics.FontType, ft[1] as String, just);
         }
     }
 

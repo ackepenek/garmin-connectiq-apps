@@ -33,7 +33,7 @@
     <string id="SaveFailed">Salvataggio non riuscito</string>
     <string id="StorageFailed">Backup non riuscito</string>
     <string id="Saved">Salvato</string>
-    <string id="AvgHr">FC media</string>
+    <string id="AvgHr">Ø FC</string>
     <string id="SummaryHint">Tasto per chiudere</string>
 
     <!-- match over -->
@@ -48,7 +48,7 @@
     <string id="LastMatch">Ultima:</string>
     <string id="StatsUp">STATISTICHE</string>
     <string id="Time">tempo</string>
-    <string id="HeartRate">freq. cardiaca</string>
+    <string id="HeartRate">FC</string>
     <string id="Points">punti</string>
     <string id="PointsWon">punti vinti</string>
 
@@ -112,7 +112,7 @@
     <string id="SwitchBox">Cambia riquadro</string>
     <string id="WinBy2">SCARTO DI 2</string>
     <string id="WhatsNew">Novità</string>
-    <string id="LongestRun">serie più lunga</string>
+    <string id="LongestRun">serie max</string>
     <string id="Breaks">break</string>
     <string id="PerPoint">per punto</string>
     <string id="MatchTime">partita</string>
@@ -178,6 +178,6 @@
     <string id="MeUp">IO</string>
     <string id="MateUp">COMP</string>
     <string id="ComebackUp">RIMONTA!</string>
-    <string id="SavedUp">ANCORA IN GIOCO!</string>
+    <string id="SavedUp">ANCORA VIVI!</string>
     <string id="RunUp">$1$ DI FILA</string>
 </strings>

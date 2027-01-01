@@ -388,11 +388,17 @@ class Fx {
 
     // Lines going out from a center.
     hidden function rays(dc as Graphics.Dc, x as Numeric, y as Numeric, k as Float, n as Number, r0 as Numeric, r1 as Numeric, color as Number) as Void {
+        fan(dc, x, y, k, n, r0, r1, color, 0.0, 2.0 * PI_F);
+    }
+
+    // Rays between the angles from and from + span.
+    hidden function fan(dc as Graphics.Dc, x as Numeric, y as Numeric, k as Float, n as Number, r0 as Numeric, r1 as Numeric, color as Number,
+            from as Float, span as Float) as Void {
         var e = easeOut(k);
         dc.setColor(fade(color, k), Graphics.COLOR_TRANSPARENT);
         pen(dc, 3);
         for (var i = 0; i < n; i++) {
-            var a = 2.0 * PI_F * i / n + rnd(seed, i + 300) * 0.3;
+            var a = from + span * i / n + rnd(seed, i + 300) * 0.3;
             var inner = r0 + (r1 - r0) * e * 0.55;
             var outer = r0 + (r1 - r0) * e;
             dLine(dc, x + inner * Math.cos(a), y + inner * Math.sin(a), x + outer * Math.cos(a), y + outer * Math.sin(a));
@@ -2188,7 +2194,8 @@ class Fx {
         var k = seg(t, 0.4, 0.8);
         if (k > 0.0 && k < 1.0) {
             groundRing(dc, SX, 330, k, 110);
-            rays(dc, SX, 300, k, 12, 20, 110, C_WHITE);
+            // Only upward: the score is below the line.
+            fan(dc, SX, 300, k, 8, 20, 110, C_WHITE, PI_F, PI_F);
         }
         var e = seg(t, 0.72, 1.0);
         if (e > 0.0) {

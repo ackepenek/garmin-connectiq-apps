@@ -775,7 +775,15 @@ function drawMomentum(dc as Graphics.Dc, g as Game, tl as Array<Array<Number> >,
         fRound(dc, bx, 322, uw > 10 ? uw : 10, 10, 5);
     }
     dc.setColor(C_GRAY, Graphics.COLOR_TRANSPARENT);
-    dText(dc, SX, 356, Graphics.FONT_XTINY, Lang.format(str(Rez.Strings.Percent), [pct]) + " " + str(Rez.Strings.PointsWon) + " · " + m.wa + "–" + m.wb, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+    var line = Lang.format(str(Rez.Strings.Percent), [pct]) + " " + str(Rez.Strings.PointsWon) + " · " + m.wa + "–" + m.wb;
+    var ft = gWonFit;
+    if (ft == null || !line.equals(ft[2])) {
+        // Made once per score: measuring on every frame is slow.
+        ft = fitText(dc, line, Graphics.FONT_XTINY, S(rowWidth(356, 36)), 14);
+        ft = [ft[0], ft[1], line];
+        gWonFit = ft;
+    }
+    dText(dc, SX, 356, ft[0] as Graphics.FontType, ft[1] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 }
 
 // Momentum page cache: the timeline it was made from, and per point (real pixels)
@@ -828,6 +836,9 @@ function momentumPix(tl as Array<Array<Number> >, games as Boolean, left as Numb
     }
     return out;
 }
+
+// The fitted line of the momentum page: [font, text, full text].
+var gWonFit as Array? = null;
 
 // Longest run of points in a row: [us, them].
 function longestRuns(tl as Array<Array<Number> >) as Array<Number> {

@@ -40,7 +40,7 @@
     <string id="SaveFailed">Kaydedilemedi</string>
     <string id="StorageFailed">Yedekleme başarısız</string>
     <string id="Saved">Kaydedildi</string>
-    <string id="AvgHr">ort. nabız</string>
+    <string id="AvgHr">Ø nabız</string>
     <string id="SummaryHint">Kapatmak için tuş</string>
 
     <!-- match over -->
@@ -185,7 +185,7 @@
     <string id="Mate">Partnerim</string>
     <string id="SkipAsk">Geç</string>
     <string id="SkipHow">bir daha sorma</string>
-    <string id="OurServer">Bizim servisçi</string>
+    <string id="OurServer">Bizim servis</string>
     <string id="MeUp">BEN</string>
     <string id="MateUp">PART</string>
     <string id="ComebackUp">GERİ DÖNÜŞ!</string>
