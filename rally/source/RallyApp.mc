@@ -124,10 +124,6 @@ function str(id as ResourceId) as String {
     return "";
 }
 
-function sideName(side as Number) as String {
-    return str(side == US ? Rez.Strings.Us : Rez.Strings.Them);
-}
-
 // A session that was not saved or discarded (app closed, crash or watch restart):
 // [sport, rules, first server, log, results, saved at (seconds, null in old saves)] or null.
 function savedSession() as Array? {
@@ -193,7 +189,9 @@ function buildSportMenu() as WatchUi.Menu2 {
         try {
             var m = new Match(saved[0] as Number, saved[1] as Array<Number>, saved[2] as Number);
             m.loadLog(saved[3] as Array);
-            text = str(Rez.Strings.MatchShort) + ((saved[4] as Array).size() + 1) + " · " + (m.hasPoints() ? m.liveText() : "0-0");
+            var before = (saved[4] as Array).size();
+            // The match number only when there is more than one: a long score needs the room.
+            text = (before > 0 ? str(Rez.Strings.MatchShort) + (before + 1) + " · " : "") + (m.hasPoints() ? m.liveText() : "0-0");
         } catch (e) {
             dbg("continue text failed");
         }
@@ -602,7 +600,7 @@ function ruleOption(sport as Number, i as Number) as Array? {
                 [Rez.Strings.Advantage2, Rez.Strings.Golden2, Rez.Strings.Silver2, Rez.Strings.Star2]];
         }
         if (i == 1) {
-            return [Rez.Strings.RuleSets, [3, 1, SETS_OPEN], [Rez.Strings.BestOf3, Rez.Strings.OneSet, Rez.Strings.OpenMatch]];
+            return [Rez.Strings.RuleSets, [3, 1, SETS_PRO, SETS_OPEN], [Rez.Strings.BestOf3, Rez.Strings.OneSet, Rez.Strings.ProSet, Rez.Strings.OpenMatch]];
         }
         if (i == 2) {
             return [Rez.Strings.RuleDecider, [0, 1], [Rez.Strings.FullSet, Rez.Strings.SuperTb]];
@@ -616,7 +614,7 @@ function ruleOption(sport as Number, i as Number) as Array? {
             return [Rez.Strings.RuleDeuce, [DEUCE_ADV, DEUCE_GOLDEN], [Rez.Strings.Advantage2, Rez.Strings.NoAd]];
         }
         if (i == 1) {
-            return [Rez.Strings.RuleSets, [3, 1, SETS_OPEN], [Rez.Strings.BestOf3, Rez.Strings.OneSet, Rez.Strings.OpenMatch]];
+            return [Rez.Strings.RuleSets, [3, 1, SETS_PRO, SETS_OPEN], [Rez.Strings.BestOf3, Rez.Strings.OneSet, Rez.Strings.ProSet, Rez.Strings.OpenMatch]];
         }
         if (i == 2) {
             return [Rez.Strings.RuleDecider, [1, 0], [Rez.Strings.SuperTb, Rez.Strings.FullSet]];
@@ -887,8 +885,7 @@ class ServeView extends WatchUi.View {
             dbg("ServeView draw failed");
             dc.setColor(C_WHITE, C_BG);
             dc.clear();
-            dc.drawText(S(SX), S(SY), Graphics.FONT_SMALL, str(_keys ? Rez.Strings.UpDown : Rez.Strings.ServeHintTap),
-                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            dText(dc, SX, SY, Graphics.FONT_SMALL, str(_keys ? Rez.Strings.UpDown : Rez.Strings.ServeHintTap), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         }
     }
 
@@ -911,25 +908,26 @@ class ServeView extends WatchUi.View {
             // condensed one or "…" (no vector font on vivoactive5 and others).
             _headFit = fitServe(dc, head, [Graphics.FONT_XTINY], S(rowWidth(60, 28)));
             _askFit = fitServe(dc, str(Rez.Strings.WhoServes), [Graphics.FONT_SMALL, Graphics.FONT_TINY], S(rowWidth(112, 44)));
-            _hintFit = fitServe(dc, str(_keys ? Rez.Strings.ServeHintKeys : Rez.Strings.ServeHintTap), [Graphics.FONT_XTINY], S(rowWidth(400, 32)));
+            var tip = str(_keys ? Rez.Strings.ServeHintKeys : Rez.Strings.ServeHintTap);
+            _hintFit = wholeOrNothing(fitServe(dc, tip, [Graphics.FONT_XTINY], S(rowWidth(388, 32))), tip);
         }
         var head = _headFit as Array;
         var ask = _askFit as Array;
         var hint = _hintFit as Array;
         dc.setColor(sportColor(_sport), Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(cx), S(60), head[0] as Graphics.FontType, head[1] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dText(dc, cx, 60, head[0] as Graphics.FontType, head[1] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(C_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(cx), S(112), ask[0] as Graphics.FontType, ask[1] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dText(dc, cx, 112, ask[0] as Graphics.FontType, ask[1] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
         // Arcs next to the UP and DOWN buttons. A touch-only watch has no such buttons: no arcs.
         if (_keys && (dc has :drawArc)) {
-            dc.setPenWidth(S(8));
+            pen(dc, 8);
             // Same order as the score screen: UP = them (top), DOWN = us (bottom).
             dc.setColor(C_THEM, Graphics.COLOR_TRANSPARENT);
             dc.drawArc(S(cx), S(cy), S(cx - 5), Graphics.ARC_COUNTER_CLOCKWISE, SERVE_ANG_UP - 11, SERVE_ANG_UP + 11);
             dc.setColor(C_US, Graphics.COLOR_TRANSPARENT);
             dc.drawArc(S(cx), S(cy), S(cx - 5), Graphics.ARC_COUNTER_CLOCKWISE, SERVE_ANG_DOWN - 11, SERVE_ANG_DOWN + 11);
-            dc.setPenWidth(S(1));
+            pen(dc, 1);
         }
         // Ball position: 0 = at the US box, 1 = at the THEM box.
         var ph = _resting ? 0.0 : ((System.getTimer() - _start) % 1400) / 1400.0;
@@ -938,25 +936,27 @@ class ServeView extends WatchUi.View {
         drawChoice(dc, cx, 316, on ? mix(C_US, C_WHITE, 0.45 * (1.0 - seg(v, 0.0, 0.25))) : C_US, str(Rez.Strings.Us));
         drawChoice(dc, cx, 206, on ? mix(C_THEM, C_WHITE, 0.45 * seg(v, 0.75, 1.0)) : C_THEM, str(Rez.Strings.Them));
         if (on) {
-            var bx = cx + 104 + 18 * Math.sin(v * PI_F);
+            var bx = cx + 118 + 14 * Math.sin(v * PI_F);
             var by = 316 - 110 * v;
             for (var g = 3; g >= 1; g--) {
                 var vg = clamp01(v + (ph < 0.5 ? -g : g) * 0.05);
                 dc.setColor(fade(C_SOFT, 0.45 + g * 0.15), Graphics.COLOR_TRANSPARENT);
-                dc.fillCircle(S(cx + 104 + 18 * Math.sin(vg * PI_F)), S(206 + 110 * vg), S(7 - g));
+                fCirc(dc, cx + 118 + 14 * Math.sin(vg * PI_F), 316 - 110 * vg, 7 - g);
             }
             drawBall(dc, _sport, bx, by, 11, ph * 12.0, ph < 0.5 ? -PI_F / 2 : PI_F / 2);
         }
         dc.setColor(C_GRAY, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(cx), S(400), hint[0] as Graphics.FontType, hint[1] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dText(dc, cx, 388, hint[0] as Graphics.FontType, hint[1] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     hidden function drawChoice(dc as Graphics.Dc, cx as Number, y as Number, color as Number, text as String) as Void {
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.setPenWidth(S(3));
+        pen(dc, 3);
         dc.drawRoundedRectangle(S(cx - 150), S(y - 38), S(300), S(76), S(38));
-        dc.setPenWidth(S(1));
-        dc.drawText(S(cx), S(y), Graphics.FONT_MEDIUM, text, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        pen(dc, 1);
+        // Room for the ball at the right, on both sides because the text is centered.
+        var font = dc.getTextWidthInPixels(text, Graphics.FONT_MEDIUM) > S(196) ? Graphics.FONT_SMALL : Graphics.FONT_MEDIUM;
+        dText(dc, cx, y, font, text, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 }
 
@@ -1109,18 +1109,10 @@ class ServeDelegate extends WatchUi.BehaviorDelegate {
             (page as ServeView).rest();
         }
         try {
-            if (_game != null) {
-                var g = _game as Game;
-                g.newMatch(_rules, first);
-                g.resume();
-                if (_view != null) {
-                    (_view as ScoreView).changed();
-                }
-                WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
+            if (askPartner(_sport)) {
+                WatchUi.switchToView(partnerMenu(_sport), new PartnerDelegate(_sport, _rules, _game, _view, first, rematch), WatchUi.SLIDE_IMMEDIATE);
             } else {
-                // A new session replaces the unfinished one: the new Game writes its own session
-                // over it. If the start fails, the old session is still there for "Continue".
-                startGame(_sport, _rules, first, null, null);
+                beginMatch(_sport, _rules, _game, _view, first, -1);
             }
         } catch (e) {
             dbg("serve.choose failed");
@@ -1129,11 +1121,116 @@ class ServeDelegate extends WatchUi.BehaviorDelegate {
     }
 }
 
+// Starts the match, in the running session or in a new one. who = who of us serves first, -1 = not said.
+function beginMatch(sport as Number, rules as Array<Number>, game as Game?, view as ScoreView?, first as Number, who as Number) as Void {
+    if (game != null) {
+        game.newMatch(rules, first);
+        game.setOurServer(who, true);
+        game.resume();
+        if (view != null) {
+            view.changed();
+        }
+        WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
+        return;
+    }
+    // A new session replaces the unfinished one: the new Game writes its own session
+    // over it. If the start fails, the old session is still there for "Continue".
+    startGame(sport, rules, first, null, null);
+    var g = getApp().game;
+    if (g != null) {
+        g.setOurServer(who, true);
+    }
+}
+
+// ---- doubles: who of us serves first ----
+
+// True when the question comes at the start of a match: padel and tennis, until the user skips it once.
+// "Our server" in the menu of a match turns it on again.
+function askPartner(sport as Number) as Boolean {
+    if (sport != SPORT_PADEL && sport != SPORT_TENNIS) {
+        return false;
+    }
+    try {
+        var v = Application.Storage.getValue("partner" + sport);
+        return !(v instanceof Boolean) || v;
+    } catch (e) {
+        return false;
+    }
+}
+
+function setAskPartner(sport as Number, on as Boolean) as Void {
+    try {
+        Application.Storage.setValue("partner" + sport, on);
+    } catch (e) {
+        dbg("partner setting failed");
+    }
+}
+
+function partnerMenu(sport as Number) as WatchUi.Menu2 {
+    var menu = rmenu(new RTitle(sportUpper(sport), str(Rez.Strings.AskPartner), sportColor(sport)));
+    menu.addItem(new RItem(0, str(Rez.Strings.Me), null, IC_PLAY, C_US));
+    menu.addItem(new RItem(1, str(Rez.Strings.Mate), null, IC_PLAY, C_US));
+    menu.addItem(new RItem(:skip, str(Rez.Strings.SkipAsk), str(Rez.Strings.SkipHow), IC_X, sportColor(sport)));
+    return menu;
+}
+
+class PartnerDelegate extends WatchUi.Menu2InputDelegate {
+    hidden var _sport as Number;
+    hidden var _rules as Array<Number>;
+    hidden var _game as Game?;
+    hidden var _view as ScoreView?;
+    hidden var _first as Number;
+    hidden var _rematch as Boolean;
+    hidden var _done as Boolean = false;
+    hidden var _openAt as Number = System.getTimer();
+
+    function initialize(sport as Number, rules as Array<Number>, game as Game?, view as ScoreView?, first as Number, rematch as Boolean) {
+        Menu2InputDelegate.initialize();
+        _sport = sport;
+        _rules = rules;
+        _game = game;
+        _view = view;
+        _first = first;
+        _rematch = rematch;
+    }
+
+    function onSelect(item as WatchUi.MenuItem) as Void {
+        var id = item.getId();
+        dbg("partner.onSelect " + id);
+        // A double tap on "Who serves first?" must not answer this question too.
+        if (_done || System.getTimer() - _openAt < 400) {
+            return;
+        }
+        _done = true;
+        try {
+            if (id == :skip) {
+                setAskPartner(_sport, false);
+            }
+            beginMatch(_sport, _rules, _game, _view, _first, id == :skip ? -1 : id as Number);
+        } catch (e) {
+            dbg("partner.onSelect failed");
+            _done = false;
+        }
+    }
+
+    // Back to "Who serves first?".
+    function onBack() as Void {
+        dbg("partner.onBack");
+        if (_done) {
+            return;
+        }
+        var sv = new ServeView(_sport, _game);
+        var sd = new ServeDelegate(_sport, _rules, _game, _view);
+        sd.rematch = _rematch;
+        sd.page = sv;
+        WatchUi.switchToView(sv, sd, WatchUi.SLIDE_IMMEDIATE);
+    }
+}
+
 // ---- menu (START) ----
 
 // Texts of the pause menu, loaded on the first open only: later opens make no loadResource call.
 const PT_OVER = 0;
-const PT_PAUSED = 1;
 const PT_MATCHES = 2;
 const PT_NEW = 3;
 const PT_SAVE = 4;
@@ -1215,6 +1312,10 @@ function pauseMenu(game as Game, view as ScoreView) as WatchUi.Menu2 {
         menu.addItem(new RItem(:resume, tx[PT_RESUME], null, IC_PLAY, sc));
         menu.addItem(new RItem(:fix, tx[PT_FIX], m.hasPoints() ? m.liveText() : null, IC_FIX, sc));
         menu.addItem(new RItem(:swap, tx[PT_SWAP], tx[PT_SERVING] + " " + tx[m.serve == US ? PT_US : PT_THEM], IC_SWAP, sc));
+        if (m.usesGames()) {
+            var who = m.ourServer();
+            menu.addItem(new RItem(:ours, str(Rez.Strings.OurServer), who < 0 ? "–" : str(who == 0 ? Rez.Strings.Me : Rez.Strings.Mate), IC_SWAP, sc));
+        }
         if (m.canEndSet()) {
             menu.addItem(new RItem(:endSet, tx[PT_END_SET], m.ga + "-" + m.gb, IC_FIX, sc));
         }
@@ -1256,6 +1357,11 @@ class PauseMenuDelegate extends WatchUi.Menu2InputDelegate {
             } else if (id == :swap) {
                 _game.swapServe();
                 // No resume buzz here: it would cut the swap pattern.
+                close();
+            } else if (id == :ours) {
+                // The other one of us. The question at the start comes back too.
+                _game.setOurServer(_game.match.ourServer() == 0 ? 1 : 0, false);
+                setAskPartner(_game.sport, true);
                 close();
             } else if (id == :endSet) {
                 _game.endSet();

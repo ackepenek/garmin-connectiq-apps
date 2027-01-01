@@ -36,3 +36,6 @@ venu2.resourcePath = $(venu2.resourcePath);res/icon70
 venu2plus.resourcePath = $(venu2plus.resourcePath);res/icon70
 venu3.resourcePath = $(venu3.resourcePath);res/icon70
 venu3s.resourcePath = $(venu3s.resourcePath);res/icon70
+# Round window in the menus
+instinct3amoled45mm.resourcePath = $(instinct3amoled45mm.resourcePath);res/corner
+instinct3amoled50mm.resourcePath = $(instinct3amoled50mm.resourcePath);res/corner

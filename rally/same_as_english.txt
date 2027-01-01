@@ -1,0 +1,11 @@
+# Texts that are the same as English in a language. They are left out of that language: the watch then shows
+# the text of res/base, and the app is smaller. A text that is missing and not in this list is an error.
+deu: AppName Padel Badminton Volleyball PadelUp BadmintonUp VolleyballUp Tennis Squash TennisUp SquashUp MatchShort HintMenu MatchUp Kcal BestOf3 BestOf5 Labels0534 Labels15 MatchesShort FitNoUnit MomentumUp SideR SideL UpDown
+dut: AppName Padel Badminton PadelUp BadmintonUp Tennis Squash TennisUp SquashUp SetUp GameUp Set GameWord GamesSmall SetsSmall HintMenu StatsUp Kcal Percent Golden2 Star2 RuleSets BestOf3 BestOf5 OneSet SuperTbShort Labels0534 Labels15 RuleGames OneGame FitScore FitNoUnit MomentumUp Breaks SideR SideL UpDown Silver2 SideOut ProSet ComebackUp
+fre: AppName Padel Badminton PadelUp BadmintonUp Tennis Squash TennisUp SquashUp SetUp MatchShort Set SetsSmall HintMenu MatchUp StatsUp Kcal Points Star2 RuleSets OneSet SuperTbShort Labels0534 Labels15 RulePoints P21 P15 P11 FitScore FitNoUnit Breaks MatchTime SessionUp UpDown Silver2 SideOut
+ita: AppName Padel Badminton PadelUp BadmintonUp Tennis Squash TennisUp SquashUp SetUp GameUp Set GameWord HintMenu MatchPoint SetPoint Kcal Percent Star2 OneSet SuperTbShort Labels0534 Labels15 OneGame FitNoUnit MomentumUp UpDown Silver2
+por: AppName Padel Badminton PadelUp BadmintonUp Squash SquashUp SetUp GameUp Set GameWord GamesSmall SetsSmall HintMenu MatchPoint SetPoint GamePoint BreakPoint Kcal Percent Star2 RuleSets OneSet SuperTbShort Labels0534 Labels15 RuleGames OneGame FitNoUnit MomentumUp Breaks UpDown ProSet
+rus: AppName HintMenu Star2 Labels0534 Labels15 FitNoUnit UpDown Silver2
+spa: AppName Squash SquashUp SetUp Set SetsSmall HintMenu StatsUp Kcal Star2 RuleSets OneSet Labels0534 Labels15 FitNoUnit Breaks UpDown Silver2 SideOut
+swe: AppName Padel Badminton PadelUp BadmintonUp Tennis Squash TennisUp SquashUp SetUp GameUp MatchShort Set GameWord ServeNext MatchUp Kcal Golden2 Star2 OneSet Labels0534 Labels15 OneGame FitNoUnit MomentumUp MatchTime UpDown Silver2
+tur: AppName Padel Badminton PadelUp Squash SquashUp SetUp MatchShort Set Kcal Labels0534 Labels15 FitNoUnit MomentumUp SideR SideL UpDown

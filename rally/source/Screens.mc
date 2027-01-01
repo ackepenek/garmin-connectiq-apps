@@ -173,7 +173,7 @@ const ANIM_PLAN = [
 ];
 (:anims)
 const ANIM_SCENES = ["smash", "signature", "netcord", "rally", "lob", "bounce", "zoom", "comet", "spin",
-    "fireworks", "duel", "slowmo", "arena", "trophy", "final"];
+    "fireworks", "duel", "slowmo", "arena", "second", "trophy", "final", "comeback", "saved", "run"];
 (:anims)
 const ANIM_SPORTS = ["padel", "badminton", "volleyball", "tennis", "squash"];
 

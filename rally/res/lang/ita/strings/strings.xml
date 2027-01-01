@@ -1,33 +1,17 @@
 <strings>
-    <string id="AppName">Rally</string>
-    <string id="Padel">Padel</string>
-    <string id="Badminton">Badminton</string>
     <string id="Volleyball">Pallavolo</string>
-    <string id="PadelUp">PADEL</string>
-    <string id="BadmintonUp">BADMINTON</string>
     <string id="VolleyballUp">PALLAVOLO</string>
-    <string id="Tennis">Tennis</string>
-    <string id="Squash">Squash</string>
-    <string id="TennisUp">TENNIS</string>
-    <string id="SquashUp">SQUASH</string>
     <string id="Us">NOI</string>
     <string id="Them">LORO</string>
 
     <!-- score screen -->
-    <string id="SetUp">SET</string>
-    <string id="GameUp">GAME</string>
     <string id="MatchShort">P</string>
-    <string id="Set">Set</string>
-    <string id="GameWord">Game</string>
     <string id="Now">ora</string>
     <string id="GamesSmall">game</string>
     <string id="SetsSmall">set</string>
     <string id="HintUndo">ANNULLA</string>
-    <string id="HintMenu">MENU</string>
     <string id="Tiebreak">TIE-BREAK · ai 7</string>
     <string id="SuperTiebreak">SUPER TB · ai 10</string>
-    <string id="MatchPoint">MATCH POINT</string>
-    <string id="SetPoint">SET POINT</string>
     <string id="GamePoint">PALLA GAME</string>
     <string id="BreakPoint">PALLA BREAK</string>
     <string id="GoldenPoint">PUNTO D'ORO · decisivo</string>
@@ -49,7 +33,7 @@
     <string id="SaveFailed">Salvataggio non riuscito</string>
     <string id="StorageFailed">Backup non riuscito</string>
     <string id="Saved">Salvato</string>
-    <string id="AvgHr">FC media</string>
+    <string id="AvgHr">Ø FC</string>
     <string id="SummaryHint">Tasto per chiudere</string>
 
     <!-- match over -->
@@ -64,39 +48,31 @@
     <string id="LastMatch">Ultima:</string>
     <string id="StatsUp">STATISTICHE</string>
     <string id="Time">tempo</string>
-    <string id="HeartRate">freq. cardiaca</string>
-    <string id="Kcal">kcal</string>
+    <string id="HeartRate">FC</string>
     <string id="Points">punti</string>
     <string id="PointsWon">punti vinti</string>
-    <string id="Percent">$1$%</string>
 
     <!-- sport menu, setup -->
     <string id="Continue">Continua</string>
     <string id="NewMatch">Nuova partita</string>
     <string id="StartMatch">Inizia partita</string>
-    <string id="ThenServe">poi: chi serve per primo</string>
+    <string id="ThenServe">poi: chi serve</string>
     <string id="RuleDeuce">Sul 40-40</string>
     <string id="Advantage2">Vantaggi</string>
     <string id="Golden2">Punto d'oro</string>
-    <string id="Star2">Star point</string>
     <string id="NoAd">Punto decisivo</string>
     <string id="RuleSets">Set</string>
     <string id="BestOf3">Al meglio di 3</string>
     <string id="BestOf5">Al meglio di 5</string>
-    <string id="OneSet">1 set</string>
     <string id="RuleDecider">Set decisivo</string>
     <string id="FullSet">Set completo</string>
     <string id="SuperTb">Super tie-break ai 10</string>
-    <string id="SuperTbShort">super TB</string>
     <string id="RuleLabels">Stile punteggio</string>
-    <string id="Labels0534">0-5-3-4</string>
-    <string id="Labels15">0-15-30-40</string>
     <string id="RulePoints">Punti</string>
     <string id="P21">21 punti</string>
     <string id="P15">15 punti</string>
     <string id="P11">11 punti</string>
     <string id="RuleGames">Game</string>
-    <string id="OneGame">1 game</string>
     <string id="WhoServes">Chi serve per primo?</string>
     <string id="ServeHintKeys">UP = loro · DOWN = noi</string>
 
@@ -111,7 +87,6 @@
     <string id="MatchesShort">Partite</string>
     <string id="Save">Salva</string>
     <string id="Discard">Scarta</string>
-    <string id="DiscardAsk">Scartare tutta la sessione?</string>
     <string id="NewMatchAsk">Finire questa partita?</string>
     <string id="No">No, continua</string>
     <string id="YesNewMatch">Sì, nuova</string>
@@ -129,30 +104,23 @@
     <string id="FitPointsThem">Punti persi</string>
     <string id="FitMatchesUs">Partite vinte</string>
     <string id="FitMatchesThem">Partite perse</string>
-    <string id="FitNoUnit"> </string>
     <string id="Animations">Effetti</string>
-    <string id="On">On</string>
-    <string id="Off">Off</string>
     <string id="CourtUp">CAMPO</string>
     <string id="SideRight">DESTRA</string>
     <string id="SideLeft">SINISTRA</string>
     <string id="ReceiverPicks">Chi riceve sceglie il lato</string>
-    <string id="ServerPicks">Chi serve sceglie il riquadro</string>
     <string id="SwitchBox">Cambia riquadro</string>
     <string id="WinBy2">SCARTO DI 2</string>
     <string id="WhatsNew">Novità</string>
-    <string id="MomentumUp">MOMENTUM</string>
-    <string id="LongestRun">serie più lunga</string>
+    <string id="LongestRun">serie max</string>
     <string id="Breaks">break</string>
     <string id="PerPoint">per punto</string>
     <string id="MatchTime">partita</string>
     <string id="NoPointsYet">Ancora nessun punto</string>
     <string id="TooFast">Troppo veloce</string>
     <string id="Rematch">Rivincita</string>
-    <string id="ReplaceAsk">Scartare la sessione aperta?</string>
     <string id="KeepSession">No, tienila</string>
     <string id="StartNew">Sì, nuova</string>
-    <string id="ServeHint">Chi serve per primo?</string>
     <string id="WhatsNewBadge">NUOVO</string>
 
     <!-- serve picker: hint by input type, toast on START -->
@@ -165,7 +133,6 @@
     <string id="DiscardIt">Scartare?</string>
     <string id="SideR">D</string>
     <string id="SideL">S</string>
-    <string id="UpDown">UP / DOWN</string>
     <string id="HelpKeys">UP loro · DOWN noi · BACK annulla</string>
     <string id="HelpTap">Tocca sopra: loro · sotto: noi</string>
     <string id="HoldMorePages">Tieni UP: altre pagine</string>
@@ -173,7 +140,6 @@
     <string id="TryAgain">Riprova</string>
     <string id="ExitKeep">Esci, tieni per dopo</string>
     <string id="Unfinished">Non finita</string>
-    <string id="TapUp">TOCCA</string>
 
     <!-- recording: tip before the first match, start menu -->
     <string id="WristTitle">Orologio al polso</string>
@@ -185,12 +151,12 @@
     <string id="RecordIsOff">Registraz. off</string>
     <string id="WatchClosed">Chiuso dall'orologio</string>
     <string id="MatchSaved">Partita salvata</string>
+    <string id="ProSet">1 set, 9 game</string>
     <string id="OpenMatch">Partita libera</string>
     <string id="EndSet">Chiudi il set ora</string>
     <string id="SetEnded">Set chiuso</string>
     <string id="UndoneSet">Annullato: fine set</string>
     <string id="SilverPoint">SILVER POINT · decisivo</string>
-    <string id="Silver2">Silver point</string>
     <string id="LastMatches">Ultime partite</string>
     <string id="DeleteList">Cancella la lista</string>
     <string id="WonWord">Vinta</string>
@@ -203,4 +169,15 @@
     <string id="GoldenHow">Oro: 1ª parità</string>
     <string id="SilverHow">Silver: 2ª parità</string>
     <string id="StarHow">Star: 3ª parità</string>
+    <string id="AskPartner">Chi di noi per primo?</string>
+    <string id="Me">Io</string>
+    <string id="Mate">Il mio compagno</string>
+    <string id="SkipAsk">Salta</string>
+    <string id="SkipHow">non chiedere più</string>
+    <string id="OurServer">Chi serve di noi</string>
+    <string id="MeUp">IO</string>
+    <string id="MateUp">COMP</string>
+    <string id="ComebackUp">RIMONTA!</string>
+    <string id="SavedUp">ANCORA VIVI!</string>
+    <string id="RunUp">$1$ DI FILA</string>
 </strings>

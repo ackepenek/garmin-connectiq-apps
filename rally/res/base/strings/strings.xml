@@ -74,7 +74,7 @@
     <string id="Continue">Continue</string>
     <string id="NewMatch">New match</string>
     <string id="StartMatch">Start match</string>
-    <string id="ThenServe">next: who serves first</string>
+    <string id="ThenServe">next: who serves</string>
     <string id="RuleDeuce">At 40-40</string>
     <string id="Advantage2">Advantage</string>
     <string id="Golden2">Golden point</string>
@@ -111,7 +111,6 @@
     <string id="MatchesShort">Matches</string>
     <string id="Save">Save</string>
     <string id="Discard">Discard</string>
-    <string id="DiscardAsk">Discard the whole session?</string>
     <string id="NewMatchAsk">End this match?</string>
     <string id="No">No, go on</string>
     <string id="YesNewMatch">Yes, new match</string>
@@ -131,13 +130,10 @@
     <string id="FitMatchesThem">Matches lost</string>
     <string id="FitNoUnit"> </string>
     <string id="Animations">Effects</string>
-    <string id="On">On</string>
-    <string id="Off">Off</string>
     <string id="CourtUp">COURT</string>
     <string id="SideRight">RIGHT</string>
     <string id="SideLeft">LEFT</string>
     <string id="ReceiverPicks">Receiver picks the side</string>
-    <string id="ServerPicks">Server picks the box</string>
     <string id="SwitchBox">Switch box</string>
     <string id="WinBy2">WIN BY 2</string>
     <string id="WhatsNew">What's new</string>
@@ -149,10 +145,8 @@
     <string id="NoPointsYet">No points yet</string>
     <string id="TooFast">Too fast</string>
     <string id="Rematch">Rematch</string>
-    <string id="ReplaceAsk">Discard unfinished session?</string>
     <string id="KeepSession">No, keep it</string>
     <string id="StartNew">Yes, start new</string>
-    <string id="ServeHint">Pick who serves first</string>
     <string id="WhatsNewBadge">NEW</string>
 
     <!-- serve picker: hint by input type, toast on START -->
@@ -173,7 +167,6 @@
     <string id="TryAgain">Try again</string>
     <string id="ExitKeep">Exit, keep for later</string>
     <string id="Unfinished">Unfinished</string>
-    <string id="TapUp">TAP</string>
 
     <!-- recording: tip before the first match, start menu -->
     <string id="WristTitle">Keep the watch on</string>
@@ -185,6 +178,7 @@
     <string id="RecordIsOff">Recording is off</string>
     <string id="WatchClosed">Watch closed Rally</string>
     <string id="MatchSaved">Match saved</string>
+    <string id="ProSet">1 set, 9 games</string>
     <string id="OpenMatch">Open match</string>
     <string id="EndSet">End the set now</string>
     <string id="SetEnded">Set ended</string>
@@ -203,4 +197,15 @@
     <string id="GoldenHow">Golden: 1st deuce</string>
     <string id="SilverHow">Silver: 2nd deuce</string>
     <string id="StarHow">Star: 3rd deuce</string>
+    <string id="AskPartner">Who of us first?</string>
+    <string id="Me">Me</string>
+    <string id="Mate">My partner</string>
+    <string id="SkipAsk">Skip</string>
+    <string id="SkipHow">do not ask again</string>
+    <string id="OurServer">Our server</string>
+    <string id="MeUp">ME</string>
+    <string id="MateUp">MATE</string>
+    <string id="ComebackUp">COMEBACK!</string>
+    <string id="SavedUp">STILL IN IT!</string>
+    <string id="RunUp">$1$ IN A ROW</string>
 </strings>

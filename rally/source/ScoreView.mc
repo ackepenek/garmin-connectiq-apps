@@ -126,7 +126,7 @@ class ScoreView extends WatchUi.View {
         }
     }
 
-    // Touch-only watch (Venu, vivoactive): no UP / DOWN arcs, a "TAP" cue in each half instead.
+    // Touch-only watch (Venu, vivoactive): no UP / DOWN arcs, a "+1" cue in each half instead.
     hidden var _touchOnly as Boolean = false;
 
     function onShow() as Void {
@@ -233,10 +233,10 @@ class ScoreView extends WatchUi.View {
             var big = m.over != 0 ? (side == US ? m.sa : m.sb).toString() : m.pointLabel(side);
             var small = m.usesGames() ? (side == US ? m.ga : m.gb) : (side == US ? m.sa : m.sb);
             dc.setColor(C_GRAY, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(S(SX + dx), S(rowY(side) + dy), labelFont(big, 96), big, just);
+            dText(dc, SX + dx, rowY(side) + dy, labelFont(big, 96), big, just);
             if (m.over == 0) {
                 dc.setColor(C_CHROME, Graphics.COLOR_TRANSPARENT);
-                dc.drawText(S(SX + 128 + dx), S(rowY(side) + dy), numFont(44), small.toString(), just);
+                dText(dc, SX + 128 + dx, rowY(side) + dy, numFont(44), small.toString(), just);
             }
         }
     }
@@ -302,14 +302,14 @@ class ScoreView extends WatchUi.View {
         var h = (two ? 2 * fh : fh) + 16;
         var w = hf[5] as Number;
         dc.setColor(C_CARD2, Graphics.COLOR_TRANSPARENT);
-        dc.fillRoundedRectangle(S(cx - w / 2), S(y - h / 2), S(w), S(h), S(18));
+        fRound(dc, cx - w / 2, y - h / 2, w, h, 18);
         dc.setColor(C_WHITE, Graphics.COLOR_TRANSPARENT);
         var just = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
         if (two) {
-            dc.drawText(S(cx), S(y - fh / 2), hf[1] as Graphics.FontType, hf[2] as String, just);
-            dc.drawText(S(cx), S(y + fh / 2), hf[3] as Graphics.FontType, hf[4] as String, just);
+            dText(dc, cx, y - fh / 2, hf[1] as Graphics.FontType, hf[2] as String, just);
+            dText(dc, cx, y + fh / 2, hf[3] as Graphics.FontType, hf[4] as String, just);
         } else {
-            dc.drawText(S(cx), S(y), hf[1] as Graphics.FontType, hf[2] as String, just);
+            dText(dc, cx, y, hf[1] as Graphics.FontType, hf[2] as String, just);
         }
     }
 
@@ -378,8 +378,7 @@ class ScoreView extends WatchUi.View {
                 dc.setColor(C_WHITE, C_BG);
                 dc.clear();
                 var m = _game.match;
-                dc.drawText(S(SX), S(SY), Graphics.FONT_LARGE,
-                    m.pointLabel(US) + " - " + m.pointLabel(THEM), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+                dText(dc, SX, SY, Graphics.FONT_LARGE, m.pointLabel(US) + " - " + m.pointLabel(THEM), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
             } catch (e2) {
                 dbg("fallback draw failed");
             }
@@ -588,7 +587,7 @@ class ScoreView extends WatchUi.View {
 
         // Time of day at the very top: players watch the end of the court time.
         dc.setColor(C_GRAY, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(cx), S(24), Graphics.FONT_XTINY, dayTime(), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dText(dc, cx, 24, Graphics.FONT_XTINY, dayTime(), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
         // Second line: tiebreak rule, or finished sets, or the clock.
         if (m.isTiebreak()) {
@@ -630,7 +629,7 @@ class ScoreView extends WatchUi.View {
             var ly = rowY(_game.popSide);
             var lc = _game.popSide == US ? C_US : C_THEM;
             dc.setColor(fade(lc, lk), Graphics.COLOR_TRANSPARENT);
-            dc.setPenWidth(S(3));
+            pen(dc, 3);
             var e = easeOut(lk);
             var kind = _game.popKind;
             if (kind == 1) {
@@ -639,8 +638,7 @@ class ScoreView extends WatchUi.View {
                     var a = i * 0.628;
                     var r0 = 50 + 28 * e;
                     var r1 = r0 + 12 * (1.0 - lk);
-                    dc.drawLine(S(cx + r0 * 1.25 * Math.cos(a)), S(ly + r0 * Math.sin(a)),
-                        S(cx + r1 * 1.25 * Math.cos(a)), S(ly + r1 * Math.sin(a)));
+                    dLine(dc, cx + r0 * 1.25 * Math.cos(a), ly + r0 * Math.sin(a), cx + r1 * 1.25 * Math.cos(a), ly + r1 * Math.sin(a));
                 }
             } else {
                 // Small enough to stay off the US / THEM label at the left.
@@ -651,7 +649,7 @@ class ScoreView extends WatchUi.View {
                     dc.drawEllipse(S(cx), S(ly), S(52 + 28 * e2), S(30 + 18 * e2));
                 }
             }
-            dc.setPenWidth(S(1));
+            pen(dc, 1);
         }
         if (_game.popSide >= 0 && t >= 0 && t < POP_MS) {
             var k = 1.0 - t.toFloat() / POP_MS;
@@ -675,11 +673,13 @@ class ScoreView extends WatchUi.View {
 
         // Divider (centered), and the name of the small column under its lower number (no pill can cover it there).
         dc.setColor(C_LINE, Graphics.COLOR_TRANSPARENT);
-        dc.fillRoundedRectangle(S(cx - 150), S(260), S(300), S(3), S(1));
+        fRound(dc, cx - 150, 260, 300, 3, 1);
         var colName = m.usesGames() || setsAreGames(_game.sport) ? Rez.Strings.GamesSmall : Rez.Strings.SetsSmall;
         dc.setColor(C_GRAY, Graphics.COLOR_TRANSPARENT);
         // It ends left of the UNDO word and its arc (inner radius about 190 here), and starts right of the big number.
-        drawFit(dc, cx + 94, rowY(US) + 44, Graphics.FONT_XTINY, rs(colName), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER, 70);
+        // A watch without radial text or vector fonts draws no UNDO word, and has no small font for "games": it gets the free space.
+        var words = (dc has :drawRadialText) && numFont(22) instanceof Graphics.VectorFont;
+        drawFit(dc, cx + (words ? 94 : 100), rowY(US) + 44, Graphics.FONT_XTINY, rs(colName), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER, words ? 70 : 118);
 
         // Heart rate and activity time.
         drawFooter(dc, cx, 404, m.isTiebreak() || hist.length() > 0);
@@ -732,8 +732,7 @@ class ScoreView extends WatchUi.View {
         var sideColor = side == US ? C_US : C_THEM;
         var lx = cx - 116;
         dc.setColor(sideColor, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(lx), S(y - 20), Graphics.FONT_XTINY, rs(side == US ? Rez.Strings.Us : Rez.Strings.Them),
-            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dText(dc, lx, y - 20, Graphics.FONT_XTINY, rs(teamName(m, side)), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         if (m.serve == side && m.over == 0) {
             var courtSide = m.serveSide();
             // Match keeps "R" / "L" as codes; the screen shows the word of the language ("" = no side).
@@ -748,18 +747,18 @@ class ScoreView extends WatchUi.View {
                 courtSide = "";
             }
             var dx = courtSide.length() > 0 ? -12 : 0;
-            dc.fillCircle(S(lx + dx), S(y + 18), S(8));
+            fCirc(dc, lx + dx, y + 18, 8);
             if (courtSide.length() > 0) {
                 dc.setColor(C_WHITE, Graphics.COLOR_TRANSPARENT);
-                dc.drawText(S(lx + 14), S(y + 18), Graphics.FONT_XTINY, courtSide, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+                dText(dc, lx + 14, y + 18, Graphics.FONT_XTINY, courtSide, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
             }
         }
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
         var label = m.pointLabel(side);
-        dc.drawText(S(cx), S(y), labelFont(label, size), label, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dText(dc, cx, y, labelFont(label, size), label, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         var small = m.usesGames() ? (side == US ? m.ga : m.gb) : (side == US ? m.sa : m.sb);
         dc.setColor(C_SOFT, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(cx + 128), S(y), numFont(50), small.toString(), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dText(dc, cx + 128, y, numFont(50), small.toString(), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     // Arcs on the bezel next to the real buttons (the words come from drawHintTexts).
@@ -873,29 +872,26 @@ class ScoreView extends WatchUi.View {
         var cx = SX;
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
         if (dc has :drawArc) {
-            dc.setPenWidth(S(8));
+            pen(dc, 8);
             dc.drawArc(S(cx), S(SY), S(cx - 5), Graphics.ARC_COUNTER_CLOCKWISE, angle - 11, angle + 11);
-            dc.setPenWidth(S(1));
+            pen(dc, 1);
         }
     }
 
     // [text, font, fitted text] of the row cue, fitted once.
     hidden var _cueFit as Array? = null;
 
-    // A faint cue at the left of each score row: "TAP" on touch-only watches, or "+1" where
+    // A faint "+1" at the left of each score row: on touch-only watches (tap the row), or where
     // the "+1" words cannot be drawn on the bezel (no vector font).
     hidden function drawCues(dc as Graphics.Dc) as Void {
         if (_game.match.over != 0) {
             return;
         }
-        var text;
-        if (_touchOnly) {
-            text = rs(Rez.Strings.TapUp);
-        } else if (!(dc has :drawRadialText) || !(numFont(22) instanceof Graphics.VectorFont)) {
-            text = "+1";
-        } else {
+        if (!_touchOnly && (dc has :drawRadialText) && numFont(22) instanceof Graphics.VectorFont) {
             return;
         }
+        // No word like "TAP" here: it does not fit in most languages.
+        var text = "+1";
         var cf = _cueFit;
         if (cf == null || !(cf[0] as String).equals(text)) {
             // At most 70 px: it ends left of the US / THEM label and the serve dot.
@@ -908,7 +904,7 @@ class ScoreView extends WatchUi.View {
             var y = rowY(side);
             var x = SX - rowWidth(y, 0) / 2 + 12;
             dc.setColor(fade(side == US ? C_US : C_THEM, 0.4), Graphics.COLOR_TRANSPARENT);
-            dc.drawText(S(x), S(y), cf[1] as Graphics.FontType, cf[2] as String, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+            dText(dc, x, y, cf[1] as Graphics.FontType, cf[2] as String, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
         }
     }
 
@@ -936,7 +932,7 @@ class ScoreView extends WatchUi.View {
             }
             _fits.put(y, e);
         }
-        dc.drawText(S(x), S(y), e[3] as Graphics.FontType, e[4] as String, justify);
+        dText(dc, x, y, e[3] as Graphics.FontType, e[4] as String, justify);
     }
 
     // drawFit for text that moves: the fit is kept by slot and made again only when the text,
@@ -953,7 +949,7 @@ class ScoreView extends WatchUi.View {
             e = [text, font, w, ft[0], ft[1]];
             _moveFits.put(slot, e);
         }
-        dc.drawText(S(x), S(y), e[3] as Graphics.FontType, e[4] as String, justify);
+        dText(dc, x, y, e[3] as Graphics.FontType, e[4] as String, justify);
     }
 
     // Activity info, read at most once per second.
@@ -1010,18 +1006,18 @@ class ScoreView extends WatchUi.View {
         var color = fx.side == US ? C_US : C_THEM;
         var k = easeOut(seg(now - fx.at, 0, 300));
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        drawFitMoving(dc, 1, cx, toN(84 - 20 * (1.0 - k)), txtFont(36), info[0] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER, 0);
+        drawFitMoving(dc, 1, cx, toN(84 - 20 * (1.0 - k)), txtFont(36), fx.title != null ? fx.title as String : info[0] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER, 0);
         if (_game.match.over == 0 && _game.overlayEnds) {
             // Change ends must be seen at once, not only after the scene.
             pill(dc, cx, 132, rs(Rez.Strings.ChangeEnds), C_WHITE, true);
         }
         var y = toN(388 + 20 * (1.0 - k));
         dc.setColor(C_US, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(cx - 18), S(y), numFont(48), (info[1] as Number).toString(), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+        dText(dc, cx - 18, y, numFont(48), (info[1] as Number).toString(), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(C_CHROME, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(cx), S(y), txtFont(34), "–", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dText(dc, cx, y, txtFont(34), "–", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(C_THEM, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(cx + 18), S(y), numFont(48), (info[2] as Number).toString(), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+        dText(dc, cx + 18, y, numFont(48), (info[2] as Number).toString(), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     // Small ball from the pressed button to the score, with a tail.
@@ -1048,7 +1044,7 @@ class ScoreView extends WatchUi.View {
             var y = p[1];
             if (g > 0) {
                 dc.setColor(fade(col, 0.3 + g * 0.15), Graphics.COLOR_TRANSPARENT);
-                dc.fillCircle(S(x), S(y), S(9 - g * 1.4));
+                fCirc(dc, x, y, 9 - g * 1.4);
             } else {
                 var q = flyPos(x0, y0, x1, y1, clamp01(k + 0.05));
                 var nx = q[0];
@@ -1098,9 +1094,9 @@ class ScoreView extends WatchUi.View {
         var cx = SX;
         dc.setColor(fade(col, (0.82 - 0.5 * k).toFloat()), Graphics.COLOR_TRANSPARENT);
         // At the very edge, under the button arcs and away from the hint words.
-        dc.setPenWidth(S(3 + 3 * k));
-        dc.drawCircle(S(cx), S(cx), S(cx - 3));
-        dc.setPenWidth(S(1));
+        pen(dc, 3 + 3 * k);
+        dCirc(dc, cx, cx, cx - 3);
+        pen(dc, 1);
     }
 
     // True when the match point pulse of this point has done its breaths (it starts at its first frame).
@@ -1123,27 +1119,25 @@ class ScoreView extends WatchUi.View {
         var info = eventTitle();
 
         dc.setColor(fade(color, fk), Graphics.COLOR_TRANSPARENT);
-        dc.setPenWidth(S(3));
+        pen(dc, 3);
         // Inside the circle and away from the button arcs.
         dc.drawRoundedRectangle(S(cx - 165), S(122 + dy), S(330), S(228), S(36));
-        dc.setPenWidth(S(1));
+        pen(dc, 1);
         drawFitMoving(dc, 2, cx, 160 + dy, txtFont(40), info[0] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER, 300);
 
         dc.setColor(fade(C_US, fk), Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(cx - 26), S(238 + dy), numFont(96), (info[1] as Number).toString(), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+        dText(dc, cx - 26, 238 + dy, numFont(96), (info[1] as Number).toString(), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(fade(C_CHROME, fk), Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(cx), S(238 + dy), txtFont(60), "–", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dText(dc, cx, 238 + dy, txtFont(60), "–", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(fade(C_THEM, fk), Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(cx + 26), S(238 + dy), numFont(96), (info[2] as Number).toString(), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+        dText(dc, cx + 26, 238 + dy, numFont(96), (info[2] as Number).toString(), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
 
         if (g.overlayEnds) {
             pill(dc, cx, 316 + dy, rs(Rez.Strings.ChangeEnds), C_WHITE, true);
         } else {
             var server = m.serve;
             dc.setColor(fade(server == US ? C_US : C_THEM, fk), Graphics.COLOR_TRANSPARENT);
-            dc.drawText(S(cx), S(316 + dy), Graphics.FONT_TINY,
-                rs(Rez.Strings.ServeNext) + " " + rs(server == US ? Rez.Strings.Us : Rez.Strings.Them),
-                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            dText(dc, cx, 316 + dy, Graphics.FONT_TINY, rs(Rez.Strings.ServeNext) + " " + rs(teamName(m, server)), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         }
         drawFooter(dc, cx, 404, false);
     }
@@ -1188,13 +1182,13 @@ class ScoreView extends WatchUi.View {
         // Matches of this session.
         var t = g.tally();
         dc.setColor(C_GRAY, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(cx), S(274), Graphics.FONT_XTINY, rs(Rez.Strings.MatchesToday), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dText(dc, cx, 274, Graphics.FONT_XTINY, rs(Rez.Strings.MatchesToday), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(C_US, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(cx - 22), S(314), numFont(52), t[0].toString(), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+        dText(dc, cx - 22, 314, numFont(52), t[0].toString(), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(C_CHROME, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(cx), S(314), txtFont(36), "–", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dText(dc, cx, 314, txtFont(36), "–", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(C_THEM, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(cx + 22), S(314), numFont(52), t[1].toString(), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+        dText(dc, cx + 22, 314, numFont(52), t[1].toString(), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
 
         pill(dc, cx, 368, rs(Rez.Strings.NextMatchHint), accent, true);
         dc.setColor(C_GRAY, Graphics.COLOR_TRANSPARENT);
@@ -1217,7 +1211,7 @@ class ScoreView extends WatchUi.View {
             var mine = w[i] == US;
             var h = mine ? 26 : 12;
             dc.setColor(mine ? C_US : C_THEM, Graphics.COLOR_TRANSPARENT);
-            dc.fillRoundedRectangle(S(x), S(bottom - h), S(bw), S(h), S(2));
+            fRound(dc, x, bottom - h, bw, h, 2);
             x += bw + gap;
         }
     }
@@ -1256,11 +1250,16 @@ class ScoreView extends WatchUi.View {
             var r = rows[i];
             var live = r[2] as Boolean;
             dc.setColor(live ? C_CARD2 : C_CARD, Graphics.COLOR_TRANSPARENT);
-            dc.fillRoundedRectangle(S(left), S(y), S(280), S(50), S(16));
+            fRound(dc, left, y, 280, 50, 16);
             dc.setColor(live ? accent : C_GRAY, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(S(left + 20), S(y + 25), Graphics.FONT_XTINY, r[0] as String, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+            var label = r[0] as String;
+            if (live && dc.getTextWidthInPixels(label, Graphics.FONT_XTINY) + dc.getTextWidthInPixels(r[1] as String, txtFont(34)) > S(228)) {
+                // No room for "now" next to the score. The row has its own color anyway.
+                label = label.substring(0, label.find(" · ")) as String;
+            }
+            dText(dc, left + 20, y + 25, Graphics.FONT_XTINY, label, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
             dc.setColor(C_WHITE, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(S(left + 260), S(y + 25), txtFont(34), r[1] as String, Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+            dText(dc, left + 260, y + 25, txtFont(34), r[1] as String, Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
             y += 58;
         }
 
@@ -1268,13 +1267,13 @@ class ScoreView extends WatchUi.View {
         var end = y - 8;
         var t = g.tally();
         dc.setColor(C_GRAY, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(cx), S(end + 26), Graphics.FONT_XTINY, rs(Rez.Strings.MatchesToday), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dText(dc, cx, end + 26, Graphics.FONT_XTINY, rs(Rez.Strings.MatchesToday), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(C_US, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(cx - 22), S(end + 64), numFont(52), t[0].toString(), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+        dText(dc, cx - 22, end + 64, numFont(52), t[0].toString(), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(C_CHROME, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(cx), S(end + 64), txtFont(36), "–", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dText(dc, cx, end + 64, txtFont(36), "–", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(C_THEM, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(cx + 22), S(end + 64), numFont(52), t[1].toString(), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+        dText(dc, cx + 22, end + 64, numFont(52), t[1].toString(), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
         if (n > 0) {
             var r = g.results[n - 1];
             var res = r[0] as Number;
@@ -1287,6 +1286,7 @@ class ScoreView extends WatchUi.View {
     // ---- stats page ----
 
     // Six values in two columns. They come in one after the other; the heart beats at the heart rate.
+    hidden var _cellFit as Dictionary<Number, Array> = {} as Dictionary<Number, Array>;
     hidden function drawStats(dc as Graphics.Dc, accent as Number, now as Number) as Void {
         var g = _game;
         var m = g.match;
@@ -1294,7 +1294,7 @@ class ScoreView extends WatchUi.View {
         var on = animEnabled();
         var since = now - _pageAt;
         dc.setColor(accent, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(cx), S(64), Graphics.FONT_XTINY, rs(Rez.Strings.StatsUp), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dText(dc, cx, 64, Graphics.FONT_XTINY, rs(Rez.Strings.StatsUp), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
         var info = actInfo();
         var hrN = 0;
@@ -1361,14 +1361,22 @@ class ScoreView extends WatchUi.View {
             if (v instanceof Array) {
                 var a = v as Array<Number>;
                 dc.setColor(fade(C_US, fk), Graphics.COLOR_TRANSPARENT);
-                dc.drawText(S(x - 8), S(y), numFont(40), a[0].toString(), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+                dText(dc, x - 8, y, numFont(40), a[0].toString(), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
                 dc.setColor(fade(C_CHROME, fk), Graphics.COLOR_TRANSPARENT);
-                dc.drawText(S(x), S(y), txtFont(28), "–", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+                dText(dc, x, y, txtFont(28), "–", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
                 dc.setColor(fade(C_THEM, fk), Graphics.COLOR_TRANSPARENT);
-                dc.drawText(S(x + 8), S(y), numFont(40), a[1].toString(), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+                dText(dc, x + 8, y, numFont(40), a[1].toString(), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
             } else {
                 dc.setColor(fade(cells[i][2] as Number, fk), Graphics.COLOR_TRANSPARENT);
-                dc.drawText(S(x), S(y), (cells[i][3] as Boolean) ? numFont(40) : txtFont(40), v as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+                dText(dc, x, y, (cells[i][3] as Boolean) ? numFont(40) : txtFont(40), v as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            }
+            // A long label moves out, away from the line in the middle.
+            var lf = _cellFit.get(i);
+            if (lf == null || !(cells[i][1] as String).equals(lf[2])) {
+                lf = fitText(dc, cells[i][1] as String, Graphics.FONT_XTINY, S(180), 14);
+                var over = textW(dc, lf[1] as String, lf[0] as Graphics.FontType) / 2 + 4 - 84;
+                lf = [lf[0], lf[1], cells[i][1], over <= 0 ? 0 : (i % 2 == 0 ? -over : over)];
+                _cellFit.put(i, lf);
             }
             dc.setColor(fade(C_GRAY, fk), Graphics.COLOR_TRANSPARENT);
             if (i == 0) {
@@ -1379,23 +1387,23 @@ class ScoreView extends WatchUi.View {
                     beat = ph < 0.25 ? Math.sin(ph / 0.25 * PI_F).toFloat() : 0.0;
                 }
                 if (_hrLabelW < 0) {
-                    _hrLabelW = textW(dc, cells[i][1] as String, Graphics.FONT_XTINY);
+                    _hrLabelW = textW(dc, lf[1] as String, lf[0] as Graphics.FontType);
                 }
-                var hx = x - _hrLabelW / 2 - 14;
+                var hx = x + (lf[3] as Number) - _hrLabelW / 2 - 14;
                 var r = 4 + toN(2 * beat);
                 dc.setColor(fade(C_HEART, fk), Graphics.COLOR_TRANSPARENT);
-                dc.fillCircle(S(hx - r + 1), S(y + 32), S(r));
-                dc.fillCircle(S(hx + r - 1), S(y + 32), S(r));
+                fCirc(dc, hx - r + 1, y + 32, r);
+                fCirc(dc, hx + r - 1, y + 32, r);
                 dc.fillPolygon(SP([[hx - 2 * r + 1, y + 33], [hx + 2 * r - 1, y + 33], [hx, y + 35 + 2 * r]] as Array<[Numeric, Numeric]>));
                 dc.setColor(fade(C_GRAY, fk), Graphics.COLOR_TRANSPARENT);
             }
-            dc.drawText(S(x), S(y + 34), Graphics.FONT_XTINY, cells[i][1] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            dText(dc, x + (lf[3] as Number), y + 34, lf[0] as Graphics.FontType, lf[1] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         }
         // Thin lines between the rows.
         dc.setColor(C_LINE, Graphics.COLOR_TRANSPARENT);
-        dc.fillRectangle(S(cx - 150), S(182), S(300), S(1));
-        dc.fillRectangle(S(cx - 150), S(274), S(300), S(1));
-        dc.fillRectangle(S(cx), S(96), S(1), S(266));
+        fRect(dc, cx - 150, 182, 300, 1);
+        fRect(dc, cx - 150, 274, 300, 1);
+        fRect(dc, cx, 96, 1, 266);
     }
 
     // ---- serve page: points won on serve and on return ----
@@ -1417,27 +1425,27 @@ class ScoreView extends WatchUi.View {
         dc.setColor(accent, Graphics.COLOR_TRANSPARENT);
         fitDraw(dc, cx, 58, Graphics.FONT_XTINY, rs(Rez.Strings.PointsWon), just);
         dc.setColor(C_US, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(cx - 84), S(98), Graphics.FONT_XTINY, rs(Rez.Strings.Us), just);
+        dText(dc, cx - 84, 98, Graphics.FONT_XTINY, rs(Rez.Strings.Us), just);
         dc.setColor(C_THEM, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(cx + 84), S(98), Graphics.FONT_XTINY, rs(Rez.Strings.Them), just);
+        dText(dc, cx + 84, 98, Graphics.FONT_XTINY, rs(Rez.Strings.Them), just);
         // Points won / points played, so the percent is easy to trust.
         var parts = [s[1] + "/" + s[0], s[3] + "/" + s[2], (s[2] - s[3]) + "/" + s[2], (s[0] - s[1]) + "/" + s[0]];
         for (var i = 0; i < 4; i++) {
             var x = cx + (i % 2 == 0 ? -84 : 84);
             var y = i < 2 ? 150 : 292;
             dc.setColor(i % 2 == 0 ? C_US : C_THEM, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(S(x), S(y), txtFont(54), _serveTx[i], just);
+            dText(dc, x, y, txtFont(54), _serveTx[i], just);
             var total = s[i == 0 || i == 3 ? 0 : 2];
             if (total >= SERVE_MIN) {
                 dc.setColor(C_GRAY, Graphics.COLOR_TRANSPARENT);
-                dc.drawText(S(x), S(y + 36), Graphics.FONT_XTINY, parts[i], just);
+                dText(dc, x, y + 36, Graphics.FONT_XTINY, parts[i], just);
             }
         }
         dc.setColor(C_WHITE, Graphics.COLOR_TRANSPARENT);
         fitDraw(dc, cx, 218, Graphics.FONT_XTINY, rs(Rez.Strings.OnServe), just);
         fitDraw(dc, cx, 360, Graphics.FONT_XTINY, rs(_game.sport == SPORT_VOLLEY ? Rez.Strings.SideOut : Rez.Strings.OnReturn), just);
         dc.setColor(C_LINE, Graphics.COLOR_TRANSPARENT);
-        dc.fillRectangle(S(cx - 130), S(242), S(260), S(1));
+        fRect(dc, cx - 130, 242, 260, 1);
     }
 
     hidden var _cells as Array<Array>? = null;
@@ -1471,7 +1479,7 @@ class ScoreView extends WatchUi.View {
         for (var i = 0; i < PAGES; i++) {
             var w = i == _page ? 18 : 6;
             dc.setColor(i == _page ? C_SOFT : C_TRACK, Graphics.COLOR_TRANSPARENT);
-            dc.fillRoundedRectangle(S(x), S(y - 3), S(w), S(6), S(3));
+            fRound(dc, x, y - 3, w, 6, 3);
             x += w + 6;
         }
     }
@@ -1503,15 +1511,15 @@ class ScoreView extends WatchUi.View {
         var hx = cx - (tw + 26) / 2 + 9;
         var r = 5;
         dc.setColor(C_HEART, Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(S(hx - r + 1), S(y - 3), S(r));
-        dc.fillCircle(S(hx + r - 1), S(y - 3), S(r));
+        fCirc(dc, hx - r + 1, y - 3, r);
+        fCirc(dc, hx + r - 1, y - 3, r);
         if (_heartX != hx) {
             _heartPts = SP([[hx - 2 * r + 1, y - 1], [hx + 2 * r - 1, y - 1], [hx, y + 2 * r]]);
             _heartX = hx;
         }
         dc.fillPolygon(_heartPts as Array<[Numeric, Numeric]>);
         dc.setColor(C_SOFT, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(hx + 17), S(y), Graphics.FONT_TINY, text, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+        dText(dc, hx + 17, y, Graphics.FONT_TINY, text, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     // Filled pill: color background, black text. Outline pill: color border and text.
@@ -1536,17 +1544,17 @@ class ScoreView extends WatchUi.View {
         var h = 46;
         if (filled) {
             dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-            dc.fillRoundedRectangle(S(cx - w / 2), S(y - h / 2), S(w), S(h), S(h / 2));
+            fRound(dc, cx - w / 2, y - h / 2, w, h, h / 2);
             dc.setColor(C_INK, Graphics.COLOR_TRANSPARENT);
         } else {
             dc.setColor(C_BG, Graphics.COLOR_TRANSPARENT);
-            dc.fillRoundedRectangle(S(cx - w / 2), S(y - h / 2), S(w), S(h), S(h / 2));
+            fRound(dc, cx - w / 2, y - h / 2, w, h, h / 2);
             dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-            dc.setPenWidth(S(2));
+            pen(dc, 2);
             dc.drawRoundedRectangle(S(cx - w / 2), S(y - h / 2), S(w), S(h), S(h / 2));
-            dc.setPenWidth(S(1));
+            pen(dc, 1);
         }
-        dc.drawText(S(cx), S(y), font, text, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dText(dc, cx, y, font, text, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     hidden function clockText() as String {

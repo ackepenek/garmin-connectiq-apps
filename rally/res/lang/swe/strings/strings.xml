@@ -1,24 +1,10 @@
 <strings>
-    <string id="AppName">Rally</string>
-    <string id="Padel">Padel</string>
-    <string id="Badminton">Badminton</string>
     <string id="Volleyball">Volleyboll</string>
-    <string id="PadelUp">PADEL</string>
-    <string id="BadmintonUp">BADMINTON</string>
     <string id="VolleyballUp">VOLLEYBOLL</string>
-    <string id="Tennis">Tennis</string>
-    <string id="Squash">Squash</string>
-    <string id="TennisUp">TENNIS</string>
-    <string id="SquashUp">SQUASH</string>
     <string id="Us">VI</string>
     <string id="Them">DE</string>
 
     <!-- score screen -->
-    <string id="SetUp">SET</string>
-    <string id="GameUp">GAME</string>
-    <string id="MatchShort">M</string>
-    <string id="Set">Set</string>
-    <string id="GameWord">Game</string>
     <string id="Now">nu</string>
     <string id="GamesSmall">game</string>
     <string id="SetsSmall">set</string>
@@ -37,7 +23,6 @@
     <string id="DeuceHint">DEUCE $1$ · 2 i rad</string>
     <string id="ChangeEnds">BYT SIDA</string>
     <string id="Interval">PAUS · 60 s</string>
-    <string id="ServeNext">Serve:</string>
     <string id="UndoneUs">Ångrat: poäng VI</string>
     <string id="UndoneThem">Ångrat: poäng DE</string>
     <string id="UndoneServe">Ångrat: servebyte</string>
@@ -49,7 +34,7 @@
     <string id="SaveFailed">Kunde inte spara</string>
     <string id="StorageFailed">Backup misslyckades</string>
     <string id="Saved">Sparat</string>
-    <string id="AvgHr">snittpuls</string>
+    <string id="AvgHr">Ø puls</string>
     <string id="SummaryHint">Valfri knapp stänger</string>
 
     <!-- match over -->
@@ -60,12 +45,10 @@
     <string id="UndoHint">BACK · ångra</string>
 
     <!-- other pages -->
-    <string id="MatchUp">MATCH</string>
     <string id="LastMatch">Senast:</string>
     <string id="StatsUp">STATISTIK</string>
     <string id="Time">tid</string>
     <string id="HeartRate">puls</string>
-    <string id="Kcal">kcal</string>
     <string id="Points">poäng</string>
     <string id="PointsWon">vunna poäng</string>
     <string id="Percent">$1$ %</string>
@@ -74,29 +57,23 @@
     <string id="Continue">Fortsätt</string>
     <string id="NewMatch">Ny match</string>
     <string id="StartMatch">Starta match</string>
-    <string id="ThenServe">sedan: vem servar först</string>
+    <string id="ThenServe">sedan: vem servar</string>
     <string id="RuleDeuce">Vid 40-40</string>
     <string id="Advantage2">Fördel</string>
-    <string id="Golden2">Golden point</string>
-    <string id="Star2">Star point</string>
     <string id="NoAd">No-ad (nästa avgör)</string>
     <string id="RuleSets">Set</string>
     <string id="BestOf3">Bäst av 3</string>
     <string id="BestOf5">Bäst av 5</string>
-    <string id="OneSet">1 set</string>
     <string id="RuleDecider">Avgörande set</string>
     <string id="FullSet">Helt set</string>
     <string id="SuperTb">Super-tiebreak till 10</string>
     <string id="SuperTbShort">super-TB</string>
     <string id="RuleLabels">Poängvisning</string>
-    <string id="Labels0534">0-5-3-4</string>
-    <string id="Labels15">0-15-30-40</string>
     <string id="RulePoints">Poäng</string>
     <string id="P21">21 poäng</string>
     <string id="P15">15 poäng</string>
     <string id="P11">11 poäng</string>
     <string id="RuleGames">Game</string>
-    <string id="OneGame">1 game</string>
     <string id="WhoServes">Vem servar först?</string>
     <string id="ServeHintKeys">UP = de · DOWN = vi</string>
 
@@ -111,7 +88,6 @@
     <string id="MatchesShort">Matcher</string>
     <string id="Save">Spara</string>
     <string id="Discard">Kasta</string>
-    <string id="DiscardAsk">Kasta hela passet?</string>
     <string id="NewMatchAsk">Avsluta matchen?</string>
     <string id="No">Nej, fortsätt</string>
     <string id="YesNewMatch">Ja, ny match</string>
@@ -129,30 +105,22 @@
     <string id="FitPointsThem">Förlorade poäng</string>
     <string id="FitMatchesUs">Vunna matcher</string>
     <string id="FitMatchesThem">Förlorade matcher</string>
-    <string id="FitNoUnit"> </string>
     <string id="Animations">Effekter</string>
-    <string id="On">På</string>
-    <string id="Off">Av</string>
     <string id="CourtUp">BANA</string>
     <string id="SideRight">HÖGER</string>
     <string id="SideLeft">VÄNSTER</string>
     <string id="ReceiverPicks">Mottagaren väljer sida</string>
-    <string id="ServerPicks">Servaren väljer ruta</string>
     <string id="SwitchBox">Byt ruta</string>
     <string id="WinBy2">VINN MED 2</string>
     <string id="WhatsNew">Nyheter</string>
-    <string id="MomentumUp">MOMENTUM</string>
     <string id="LongestRun">längsta svit</string>
     <string id="Breaks">break</string>
     <string id="PerPoint">per poäng</string>
-    <string id="MatchTime">match</string>
     <string id="NoPointsYet">Inga poäng än</string>
     <string id="TooFast">För snabbt</string>
     <string id="Rematch">Revansch</string>
-    <string id="ReplaceAsk">Kasta oavslutat pass?</string>
     <string id="KeepSession">Nej, behåll</string>
     <string id="StartNew">Ja, börja nytt</string>
-    <string id="ServeHint">Vem servar först?</string>
     <string id="WhatsNewBadge">NYTT</string>
 
     <!-- serve picker: hint by input type, toast on START -->
@@ -165,7 +133,6 @@
     <string id="DiscardIt">Kasta passet?</string>
     <string id="SideR">H</string>
     <string id="SideL">V</string>
-    <string id="UpDown">UP / DOWN</string>
     <string id="HelpKeys">UP de · DOWN vi · BACK ångra</string>
     <string id="HelpTap">Tryck uppe: de · nere: vi</string>
     <string id="HoldMorePages">Håll UP: fler sidor</string>
@@ -173,7 +140,6 @@
     <string id="TryAgain">Försök igen</string>
     <string id="ExitKeep">Avsluta, behåll</string>
     <string id="Unfinished">Oavslutad</string>
-    <string id="TapUp">TRYCK</string>
 
     <!-- recording: tip before the first match, start menu -->
     <string id="WristTitle">Ha klockan på dig</string>
@@ -185,12 +151,12 @@
     <string id="RecordIsOff">Inspelning är av</string>
     <string id="WatchClosed">Klockan stängde Rally</string>
     <string id="MatchSaved">Matchen sparad</string>
+    <string id="ProSet">1 set, 9 game</string>
     <string id="OpenMatch">Öppen match</string>
     <string id="EndSet">Avsluta setet nu</string>
     <string id="SetEnded">Set avslutat</string>
     <string id="UndoneSet">Ångrat: setets slut</string>
     <string id="SilverPoint">SILVER POINT · avgör</string>
-    <string id="Silver2">Silver point</string>
     <string id="LastMatches">Senaste matcher</string>
     <string id="DeleteList">Radera listan</string>
     <string id="WonWord">Vinst</string>
@@ -203,4 +169,15 @@
     <string id="GoldenHow">Golden: 1:a deuce</string>
     <string id="SilverHow">Silver: 2:a deuce</string>
     <string id="StarHow">Star: 3:e deuce</string>
+    <string id="AskPartner">Vem av oss först?</string>
+    <string id="Me">Jag</string>
+    <string id="Mate">Min partner</string>
+    <string id="SkipAsk">Hoppa över</string>
+    <string id="SkipHow">fråga inte igen</string>
+    <string id="OurServer">Vår servare</string>
+    <string id="MeUp">JAG</string>
+    <string id="MateUp">PART</string>
+    <string id="ComebackUp">VÄNDNING!</string>
+    <string id="SavedUp">KVAR I MATCHEN!</string>
+    <string id="RunUp">$1$ I RAD</string>
 </strings>

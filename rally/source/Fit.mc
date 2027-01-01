@@ -77,7 +77,7 @@ function fitText(dc as Graphics.Dc, text as String, font as Graphics.FontType, m
             }
         }
     }
-    return cutText(dc, text, best, maxW);
+    return fitParts(dc, text, best, maxW);
 }
 
 // [font, text]: the text in the given font, cut with "…" when it does not fit in maxW.
@@ -88,6 +88,45 @@ function fitEllipsis(dc as Graphics.Dc, text as String, font as Graphics.FontTyp
         return [font, text];
     }
     return cutText(dc, text, font, maxW);
+}
+
+// A hint is only a help: when it does not fit it is left out, not cut.
+function wholeOrNothing(ft as Array, text as String) as Array {
+    return (ft[1] as String).equals(text) ? ft : [ft[0], ""];
+}
+
+// Like fitEllipsis, for "part · part · part": drops whole parts at the end before it cuts a word.
+// A dropped score ("3-2") leaves " …": a part of a score must not look like the whole one.
+function fitParts(dc as Graphics.Dc, text as String, font as Graphics.FontType, maxW as Number) as Array {
+    var t = text;
+    var tail = "";
+    while (dc.getTextWidthInPixels(t + tail, font) > maxW) {
+        var last = -1;
+        for (var i = t.find(" · "); i != null; i = (t.substring(last + 3, t.length()) as String).find(" · ")) {
+            last = last < 0 ? i : last + 3 + i;
+        }
+        if (last <= 0) {
+            return fitEllipsis(dc, t, font, maxW);
+        }
+        var part = t.substring(last + 3, t.length()) as String;
+        var dash = part.find("-");
+        if (dash != null && part.substring(0, dash).toNumber() != null) {
+            tail = " " + ELLIPSIS;
+        }
+        t = t.substring(0, last) as String;
+    }
+    return [font, t + tail];
+}
+
+// The space next to the middle of a text, or null: where to split it in two lines.
+function middleSpace(text as String) as Number? {
+    var gap = null;
+    for (var i = 1; i < text.length() - 1; i++) {
+        if (" ".equals(text.substring(i, i + 1)) && (gap == null || (2 * i - text.length()).abs() < (2 * gap - text.length()).abs())) {
+            gap = i;
+        }
+    }
+    return gap;
 }
 
 function cutText(dc as Graphics.Dc, text as String, font as Graphics.FontType, maxW as Number) as Array {
@@ -107,5 +146,5 @@ function drawFit(dc as Graphics.Dc, x as Number, y as Number, font as Graphics.F
         w = maxW;
     }
     var ft = fitText(dc, text, font, S(w), 16);
-    dc.drawText(S(x), S(y), ft[0] as Graphics.FontType, ft[1] as String, justify);
+    dText(dc, x, y, ft[0] as Graphics.FontType, ft[1] as String, justify);
 }

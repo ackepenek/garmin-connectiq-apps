@@ -49,11 +49,11 @@ class SummaryView extends WatchUi.View {
         var just = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
         // Check mark in a circle.
         dc.setColor(_color, Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(S(SX), S(56), S(20));
+        fCirc(dc, SX, 56, 20);
         dc.setColor(C_BG, Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(S(4) > 1 ? S(4) : 2);
-        dc.drawLine(S(SX - 9), S(57), S(SX - 2), S(64));
-        dc.drawLine(S(SX - 2), S(64), S(SX + 10), S(49));
+        dLine(dc, SX - 9, 57, SX - 2, 64);
+        dLine(dc, SX - 2, 64, SX + 10, 49);
         dc.setPenWidth(1);
 
         dc.setColor(_color, Graphics.COLOR_TRANSPARENT);
@@ -97,7 +97,9 @@ class SummaryView extends WatchUi.View {
             dc.fillPolygon(SP([[SX - 22, 410], [SX - 6, 410], [SX - 14, 398]]) as Array<[Numeric, Numeric]>);
             dc.fillPolygon(SP([[SX + 6, 398], [SX + 22, 398], [SX + 14, 410]]) as Array<[Numeric, Numeric]>);
         } else {
-            drawFit(dc, SX, 404, Graphics.FONT_XTINY, str(pages() > 1 ? Rez.Strings.UpDown : Rez.Strings.SummaryHint), just, 0);
+            var tip = str(pages() > 1 ? Rez.Strings.UpDown : Rez.Strings.SummaryHint);
+            var ft = wholeOrNothing(fitText(dc, tip, Graphics.FONT_XTINY, S(rowWidth(396, 44)), 16), tip);
+            dText(dc, SX, 396, ft[0] as Graphics.FontType, ft[1] as String, just);
         }
     }
 
@@ -148,11 +150,11 @@ class SummaryView extends WatchUi.View {
     hidden function paintMany(dc as Graphics.Dc, list as Array<Array>) as Void {
         var just = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
         dc.setColor(C_US, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(SX - 18), S(142), Graphics.FONT_MEDIUM, (_sum[1] as Number).toString(), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+        dText(dc, SX - 18, 142, Graphics.FONT_MEDIUM, (_sum[1] as Number).toString(), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(C_GRAY, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(SX), S(142), Graphics.FONT_MEDIUM, "–", just);
+        dText(dc, SX, 142, Graphics.FONT_MEDIUM, "–", just);
         dc.setColor(C_THEM, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(S(SX + 18), S(142), Graphics.FONT_MEDIUM, (_sum[2] as Number).toString(), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+        dText(dc, SX + 18, 142, Graphics.FONT_MEDIUM, (_sum[2] as Number).toString(), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
         var n = list.size();
         // With more than 4 matches: 3 lines at a time, UP and DOWN (or a swipe) turn the pages.
         var rows = n > 4 ? 3 : n;

@@ -34,13 +34,13 @@ class Game {
     var popSide as Number = -1;
     var popAt as Number = 0;
     var popKind as Number = 0;     // style of the point animation, changes on every point
+    hidden var _savedAt as Number = 0;   // points played when we last saved a match point, 0 = none
     var overlayEv as Number = 0;       // EV_GAME or EV_SET while the "game won" card shows
     var overlaySide as Number = US;
     var overlayEnds as Boolean = false;
     var overlayUntil as Number = 0;
     // Win animations (game, set, match).
     var fx as Fx;
-    var lastPointAt as Number = 0;
     // Match clock value (matchMs) of each point of this match in this run (not saved), for the average point time.
     var pointTimes as Array<Number> = [] as Array<Number>;
 
@@ -129,22 +129,30 @@ class Game {
             // No room left in the log: keep this match in the results and go on in a new one,
             // so scoring never stops and no point is lost.
             archive();
+            var who = match.ourServer();
+            _savedAt = 0;
             match = new Match(sport, rules, match.serve);
+            match.setOurServer(who);
             restartClock();
             pointTimes = [] as Array<Number>;
             persist();
             showToast(str(Rez.Strings.LogFull), C_WARN, 3000);
         }
+        // Their match point, and our team wins this point: saved.
+        var saves = side == US && match.peek(THEM) == EV_MATCH;
         var ev = match.point(side);
         if (ev == 0) {
             return 0;
+        }
+        var played = match.wa + match.wb;
+        if (saves) {
+            _savedAt = played;
         }
         var now = System.getTimer();
         popSide = side;
         popAt = now;
         // A different flight than the last point.
         popKind = (popKind + 1 + Math.rand() % 3) % 4;
-        lastPointAt = now;
         _newPlay = true;
         pointTimes.add(matchMs());
         if (pointTimes.size() > 400) {
@@ -154,6 +162,19 @@ class Game {
         overlayEv = 0;
         var ends = match.changeEnds;
         fx.stop();
+        var wins = side == US && (ev >= EV_SET || (match.usesGames() && ev == EV_GAME));
+        var wasSaved = _savedAt > 0;
+        if (wins) {
+            _savedAt = 0;
+        }
+        if (wins && animEnabled()) {
+            var sp = specialMoment(match, ev, wasSaved);
+            fx.next = sp[0];
+            fx.moments = sp[1];
+            // A won match after a save: its own scene, but the title says "you won".
+            fx.nextTitle = sp[0] == MO_NONE || (sp[0] == MO_SAVED && ev == EV_MATCH) ? null : (sp[0] == MO_RUN ? Lang.format(str(Rez.Strings.RunUp), [sp[1]])
+                : str(sp[0] == MO_SAVED ? Rez.Strings.SavedUp : Rez.Strings.ComebackUp));
+        }
         if ((match.usesGames() && ev == EV_GAME) || ev == EV_SET) {
             overlayEv = ev;
             overlaySide = side;
@@ -166,6 +187,9 @@ class Game {
             showToast(str(Rez.Strings.ChangeEnds), C_WHITE, 3500);
         } else if (match.interval) {
             showToast(str(Rez.Strings.Interval), C_WHITE, 3500);
+        } else if (saves && match.peek(THEM) != EV_MATCH) {
+            // Only when no other match point waits: that banner is more important.
+            showToast(str(Rez.Strings.SavedUp), C_GOLD, 2500);
         }
         var extra = ends ? VIBE_ENDS : null;
         var pointVibe = side == US ? VIBE_POINT_US : VIBE_POINT_THEM;
@@ -195,6 +219,7 @@ class Game {
         if (_closed || !match.removeLast(side)) {
             return false;
         }
+        _savedAt = 0;   // the score before it was wrong, so maybe it was no match point
         // The removed point and the later points that no longer fit.
         var n = pointTimes.size() - 1 - match.dropped;
         pointTimes = pointTimes.slice(0, n > 0 ? n : 0);
@@ -206,6 +231,9 @@ class Game {
         dbg("game.undo");
         if (_closed) {
             return false;
+        }
+        if (_savedAt >= match.wa + match.wb && match.lastEntry() == US && match.undoRestores() < 0) {
+            _savedAt = 0;   // the save itself is undone
         }
         // Undo after Fix > Remove point puts that point back (its time is not known: no point time).
         var back = match.undoRestores();
@@ -248,6 +276,19 @@ class Game {
         return true;
     }
 
+    // Doubles: who of us serves now or next (0 = me, 1 = my partner). quiet = at the start of a match.
+    function setOurServer(who as Number, quiet as Boolean) as Void {
+        if (_closed) {
+            return;
+        }
+        match.setOurServer(who);
+        if (!quiet) {
+            showToast(str(Rez.Strings.OurServer) + ": " + str(who == 0 ? Rez.Strings.Me : Rez.Strings.Mate), C_US, 1800);
+            _haptics.play(VIBE_SWAP, null);
+        }
+        saved();
+    }
+
     // "End the set now": closes the set with the games of this moment. BACK undoes it like a point.
     function endSet() as Boolean {
         dbg("game.endSet");
@@ -286,6 +327,7 @@ class Game {
         dbg("game.newMatch");
         archive();
         rules = cleanRules(sport, r);
+        _savedAt = 0;
         match = new Match(sport, rules, firstServer);
         restartClock();
         // Now, not at the next quiet moment: after a crash the ended match must not be there twice.
@@ -664,6 +706,7 @@ class Game {
                 "sport" => sport,
                 "rules" => rules as Array<Application.Storage.ValueType>,
                 "first" => match.first,
+                "ours" => match.ours as Array<Application.Storage.ValueType>,
                 "log" => match.log() as Array<Application.Storage.ValueType>,
                 "res" => results as Array<Application.Storage.ValueType>,
                 "fit" => _base as Array<Application.Storage.ValueType>,
@@ -743,6 +786,14 @@ class Game {
             var v = Application.Storage.getValue(KEY_LIVE);
             if (!(v instanceof Dictionary)) {
                 return;
+            }
+            var o = v.get("ours");
+            if (o instanceof Array) {
+                var ours = [] as Array<Number>;
+                for (var i = 0; i < o.size(); i++) {
+                    ours.add(o[i] == 0 ? 0 : (o[i] == 1 ? 1 : -1));
+                }
+                match.ours = ours;
             }
             var mt = v.get("mt");
             if (mt instanceof Number && mt > 0) {

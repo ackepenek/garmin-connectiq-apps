@@ -34,10 +34,11 @@ const SET_SUPER = 2;      // super tiebreak to 10 (stored as points)
 const SET_CUT = 3;        // closed by hand before its end: shown with a "*"
 
 const SETS_OPEN = 0;      // rules[1] of padel and tennis: no set limit, the players decide when to stop
+const SETS_PRO = 9;       // rules[1] of padel and tennis: one long set to 9 games, tiebreak at 8-8 (format D1 of the French federation)
 
 // Rules of a match: 4 numbers, the meaning depends on the sport.
-//   padel:      [deuce mode, sets (1, 3 or SETS_OPEN), deciding set (0 full, 1 super tiebreak), labels (0 = 0-5-3-4, 1 = 0-15-30-40, default)]
-//   tennis:     [deuce mode (advantage or golden = no-ad), sets (1, 3 or SETS_OPEN), deciding set (0 full, 1 super tiebreak), 1]
+//   padel:      [deuce mode, sets (1, 3, SETS_OPEN or SETS_PRO), deciding set (0 full, 1 super tiebreak), labels (0 = 0-5-3-4, 1 = 0-15-30-40, default)]
+//   tennis:     [deuce mode (advantage or golden = no-ad), sets (1, 3, SETS_OPEN or SETS_PRO), deciding set (0 full, 1 super tiebreak), 1]
 //   badminton:  [points per game (21, 15, 11), games (1 or 3), 0, 0]
 //   squash:     [11 (PAR-11, win by 2), games (5 or 3), 0, 0]
 //   volleyball: [sets (5 or 3), 0, 0, 0]
@@ -70,11 +71,6 @@ function setsAreGames(sport as Number) as Boolean {
     return sport == SPORT_BADMINTON || sport == SPORT_SQUASH;
 }
 
-// Rally scoring: every rally is a point (badminton, squash, volleyball).
-function isRallySport(sport as Number) as Boolean {
-    return sport == SPORT_BADMINTON || sport == SPORT_SQUASH || sport == SPORT_VOLLEY;
-}
-
 // Saved rules can be old or broken: returns valid rules, never null.
 function cleanRules(sport as Number, v as Object?) as Array<Number> {
     var r = defaultRules(sport);
@@ -88,11 +84,11 @@ function cleanRules(sport as Number, v as Object?) as Array<Number> {
     }
     var x = [v[0], v[1], v[2], v[3]] as Array<Number>;
     if (sport == SPORT_PADEL) {
-        if (x[0] >= 0 && x[0] <= DEUCE_SILVER && (x[1] == 1 || x[1] == 3 || x[1] == SETS_OPEN) && x[2] >= 0 && x[2] <= 1 && x[3] >= 0 && x[3] <= 1) {
+        if (x[0] >= 0 && x[0] <= DEUCE_SILVER && (x[1] == 1 || x[1] == 3 || x[1] == SETS_OPEN || x[1] == SETS_PRO) && x[2] >= 0 && x[2] <= 1 && x[3] >= 0 && x[3] <= 1) {
             return x;
         }
     } else if (sport == SPORT_TENNIS) {
-        if ((x[0] == DEUCE_ADV || x[0] == DEUCE_GOLDEN) && (x[1] == 1 || x[1] == 3 || x[1] == SETS_OPEN) && x[2] >= 0 && x[2] <= 1) {
+        if ((x[0] == DEUCE_ADV || x[0] == DEUCE_GOLDEN) && (x[1] == 1 || x[1] == 3 || x[1] == SETS_OPEN || x[1] == SETS_PRO) && x[2] >= 0 && x[2] <= 1) {
             return [x[0], x[1], x[2], 1];
         }
     } else if (sport == SPORT_SQUASH) {
@@ -154,6 +150,10 @@ class Match {
     hidden var _deuces as Number = 0;    // padel: deuces in the current game
     hidden var _tbFirst as Number = US;  // first server of the current tiebreak
     hidden var _setFirst as Number = US; // first server of the current set
+    // Padel and tennis doubles: which of us serves (0 = me, 1 = my partner). Not in the log: it changes no score.
+    // First of us in each set, -1 = not said. A set without a choice goes on in turns from the set before.
+    var ours as Array<Number> = [] as Array<Number>;
+    hidden var _turns as Array<Number> = [] as Array<Number>;   // serve turns of our team in each finished set
     hidden var _run as Number = 0;       // squash: points the server won in a row since the serve came over
     hidden var _log as Array<Number> = [] as Array<Number>;
     hidden var _gameStart as Number = 0; // log index where the current game (padel) or set (others) started
@@ -170,7 +170,7 @@ class Match {
         reset();
     }
 
-    // Padel and tennis: points make games, games make sets (15-30-40, tiebreak at 6-6).
+    // Padel and tennis: points make games, games make sets (15-30-40, tiebreak at 6-6, in a pro set at 8-8).
     function usesGames() as Boolean {
         return sport == SPORT_PADEL || sport == SPORT_TENNIS;
     }
@@ -180,7 +180,8 @@ class Match {
     }
 
     function isTiebreak() as Boolean {
-        return usesGames() && ((ga == 6 && gb == 6) || isSuperTiebreak());
+        var at = rules[1] == SETS_PRO ? 8 : 6;
+        return usesGames() && ((ga == at && gb == at) || isSuperTiebreak());
     }
 
     function tiebreakTarget() as Number {
@@ -197,7 +198,7 @@ class Match {
         if (isOpen()) {
             return 100000;   // never reached: the log is shorter
         }
-        return rules[1] == 1 ? 1 : 2;
+        return rules[1] == 1 || rules[1] == SETS_PRO ? 1 : 2;
     }
 
     // Padel and tennis without a set limit. Such a match never ends by itself.
@@ -245,10 +246,6 @@ class Match {
         return wa + wb > 0;
     }
 
-    function pointCount(side as Number) as Number {
-        return side == US ? wa : wb;
-    }
-
     // Adds a point for side. Returns the highest event (EV_*), or 0 if nothing changed.
     function point(side as Number) as Number {
         if (over != 0 || (side != US && side != THEM) || _log.size() >= MAX_LOG) {
@@ -278,7 +275,7 @@ class Match {
 
     // Equal games in a match of one set: closing it would leave no winner and start a second set.
     hidden function canCut() as Boolean {
-        return usesGames() && !isSuperTiebreak() && ga + gb > 0 && !(rules[1] == 1 && ga == gb);
+        return usesGames() && !isSuperTiebreak() && ga + gb > 0 && !(ga == gb && setsToWin() == 1);
     }
 
     // Closes the set with the games of this moment, e.g. when the court time ends. The team with more games
@@ -311,9 +308,14 @@ class Match {
         if (n == 0) {
             return false;
         }
+        var last = _log[n - 1];
         _log = _log.slice(0, n - 1);
         rev += 1;
         replay();
+        if (last == LOG_END && ours.size() > sets.size() + 1) {
+            // The set was closed by mistake: a choice made for the set after it does not count.
+            ours = ours.slice(0, sets.size() + 1);
+        }
         return true;
     }
 
@@ -352,6 +354,49 @@ class Match {
         return -1;
     }
 
+    // Serve turns our team had in this set before the current one (while they serve: before our next one).
+    // In a set the teams serve in turns, and so do the partners. In a tiebreak a turn is 1 point, then 2 points each.
+    hidden function ourTurn() as Number {
+        var g = ga + gb;
+        if (isTiebreak()) {
+            var k = (a + b + 1) / 2;
+            return g / 2 + (_tbFirst == US ? (k + 1) / 2 : k / 2);
+        }
+        // Did our team serve the first game of this set?
+        var usFirst = (g % 2 == 0) == (serve == US);
+        return usFirst ? (g + 1) / 2 : g / 2;
+    }
+
+    // Who of us serves now, or next while they serve: 0 = me, 1 = my partner, -1 = not known.
+    function ourServer() as Number {
+        if (!usesGames()) {
+            return -1;
+        }
+        var s = -1;
+        for (var i = 0; i <= sets.size(); i++) {
+            if (i < ours.size() && ours[i] >= 0) {
+                s = ours[i];
+            } else if (s >= 0 && i > 0) {
+                s = (s + _turns[i - 1]) % 2;
+            }
+        }
+        return s < 0 ? -1 : (s + ourTurn()) % 2;
+    }
+
+    // Says who of us serves now (or next). The order in a set is fixed, so this corrects the whole set.
+    function setOurServer(who as Number) as Void {
+        if (!usesGames() || (who != 0 && who != 1)) {
+            return;
+        }
+        var n = sets.size();
+        var list = ours.slice(0, ours.size() < n ? ours.size() : n);
+        while (list.size() < n) {
+            list.add(-1);
+        }
+        list.add((who + ourTurn()) % 2);
+        ours = list;
+    }
+
     // Copy of the log, to save the match.
     function log() as Array<Number> {
         return _log.slice(0, null);
@@ -387,6 +432,7 @@ class Match {
         interval = false;
         sets = [] as Array<Array<Number> >;
         winners = [] as Array<Number>;
+        _turns = [] as Array<Number>;
         _gp = 0;
         _deuces = 0;
         _tbFirst = first;
@@ -475,6 +521,47 @@ class Match {
                 }
                 p[1] = EV_SET;
                 setAt = out.size();
+            }
+        }
+        changeEnds = ends;
+        interval = iv;
+        return out;
+    }
+
+    // About the last point, when it ended a game or set: [points our team won in a row, lowest lead in that game (points),
+    // lowest lead in that set (games), lowest lead in that set (points)]. Lead = us minus them, 0 when never behind.
+    // One pass like timeline(), but without its big list: Game.point() needs it while a page may hold that list.
+    function lastWin() as Array<Number> {
+        var n = _log.size();
+        var ends = changeEnds;
+        var iv = interval;
+        var run = 0;
+        var d = [0, 0, 0] as Array<Number>;      // lead now: game points, set games, set points
+        var low = [0, 0, 0] as Array<Number>;
+        var out = [0, 0, 0, 0] as Array<Number>;
+        reset();
+        for (var i = 0; i < n && over == 0; i++) {
+            var e = _log[i];
+            var ev = step(i);
+            if (e == US || e == THEM) {
+                var w = e == US ? 1 : -1;
+                run = w > 0 ? run + 1 : 0;
+                d[0] += w;
+                d[1] += ev >= EV_GAME ? w : 0;
+                d[2] += w;
+                for (var j = 0; j < 3; j++) {
+                    low[j] = d[j] < low[j] ? d[j] : low[j];
+                    out[j + 1] = low[j];
+                }
+                out[0] = run;
+            }
+            if (ev >= EV_GAME) {
+                d[0] = 0;
+                low[0] = 0;
+            }
+            if (ev >= EV_SET) {
+                d = [0, 0, 0] as Array<Number>;
+                low = [0, 0, 0] as Array<Number>;
             }
         }
         changeEnds = ends;
@@ -754,7 +841,7 @@ class Match {
         changeEnds = (ga + gb) % 2 == 1;
         var x = side == US ? ga : gb;
         var y = side == US ? gb : ga;
-        if (wasTiebreak || (x >= 6 && x - y >= 2)) {
+        if (wasTiebreak || (x >= (rules[1] == SETS_PRO ? 9 : 6) && x - y >= 2)) {
             var ends = changeEnds;
             var ev = winSet(side, [ga, gb, wasTiebreak ? SET_TIEBREAK : SET_NORMAL]);
             changeEnds = ends;
@@ -783,6 +870,7 @@ class Match {
         var res = [ga, gb, SET_CUT] as Array<Number>;
         var ev;
         if (ga == gb) {
+            _turns.add(ourTurn());
             sets.add(res);
             ga = 0;
             gb = 0;
@@ -841,6 +929,7 @@ class Match {
     }
 
     hidden function winSet(side as Number, res as Array<Number>) as Number {
+        _turns.add(usesGames() ? ourTurn() : 0);
         sets.add(res);
         ga = 0;
         gb = 0;
@@ -888,6 +977,7 @@ class Match {
         var nw = s[11] as Number;
         if (sets.size() > ns) {
             sets = sets.slice(0, ns);
+            _turns = _turns.slice(0, ns);
         }
         if (winners.size() > nw) {
             winners = winners.slice(0, nw);

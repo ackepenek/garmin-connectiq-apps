@@ -1,29 +1,15 @@
 <strings>
-    <string id="AppName">Rally</string>
-    <string id="Padel">Padel</string>
-    <string id="Badminton">Badminton</string>
     <string id="Volleyball">Volley</string>
-    <string id="PadelUp">PADEL</string>
-    <string id="BadmintonUp">BADMINTON</string>
     <string id="VolleyballUp">VOLLEY</string>
-    <string id="Tennis">Tennis</string>
-    <string id="Squash">Squash</string>
-    <string id="TennisUp">TENNIS</string>
-    <string id="SquashUp">SQUASH</string>
     <string id="Us">NOUS</string>
     <string id="Them">EUX</string>
 
     <!-- score screen -->
-    <string id="SetUp">SET</string>
     <string id="GameUp">JEU</string>
-    <string id="MatchShort">M</string>
-    <string id="Set">Set</string>
     <string id="GameWord">Jeu</string>
     <string id="Now">en cours</string>
     <string id="GamesSmall">jeux</string>
-    <string id="SetsSmall">sets</string>
     <string id="HintUndo">ANNULER</string>
-    <string id="HintMenu">MENU</string>
     <string id="Tiebreak">TIE-BREAK · en 7</string>
     <string id="SuperTiebreak">SUPER TB · en 10</string>
     <string id="MatchPoint">BALLE DE MATCH</string>
@@ -49,7 +35,7 @@
     <string id="SaveFailed">Échec de l'enregistrement</string>
     <string id="StorageFailed">Échec de la sauvegarde</string>
     <string id="Saved">Enregistré</string>
-    <string id="AvgHr">FC moy.</string>
+    <string id="AvgHr">Ø FC</string>
     <string id="SummaryHint">Touche pour fermer</string>
 
     <!-- match over -->
@@ -60,41 +46,27 @@
     <string id="UndoHint">BACK · annuler</string>
 
     <!-- other pages -->
-    <string id="MatchUp">MATCH</string>
     <string id="LastMatch">Dernier :</string>
-    <string id="StatsUp">STATS</string>
     <string id="Time">durée</string>
     <string id="HeartRate">fréq. card.</string>
-    <string id="Kcal">kcal</string>
-    <string id="Points">points</string>
     <string id="PointsWon">points gagnés</string>
     <string id="Percent">$1$ %</string>
 
     <!-- sport menu, setup -->
     <string id="Continue">Continuer</string>
     <string id="NewMatch">Nouveau match</string>
-    <string id="StartMatch">Lancer le match</string>
-    <string id="ThenServe">ensuite : 1er serveur</string>
+    <string id="StartMatch">Commencer</string>
+    <string id="ThenServe">puis : 1er serveur</string>
     <string id="RuleDeuce">À 40-40</string>
     <string id="Advantage2">Avantage</string>
     <string id="Golden2">Point d'or</string>
-    <string id="Star2">Star point</string>
     <string id="NoAd">Point décisif</string>
-    <string id="RuleSets">Sets</string>
-    <string id="BestOf3">2 manches gagnantes</string>
-    <string id="BestOf5">3 manches gagnantes</string>
-    <string id="OneSet">1 set</string>
+    <string id="BestOf3">2 gagnants</string>
+    <string id="BestOf5">3 gagnants</string>
     <string id="RuleDecider">Set décisif</string>
     <string id="FullSet">Set complet</string>
     <string id="SuperTb">Super tie-break à 10</string>
-    <string id="SuperTbShort">super TB</string>
     <string id="RuleLabels">Style de score</string>
-    <string id="Labels0534">0-5-3-4</string>
-    <string id="Labels15">0-15-30-40</string>
-    <string id="RulePoints">Points</string>
-    <string id="P21">21 points</string>
-    <string id="P15">15 points</string>
-    <string id="P11">11 points</string>
     <string id="RuleGames">Jeux</string>
     <string id="OneGame">1 jeu</string>
     <string id="WhoServes">Qui sert en 1er ?</string>
@@ -111,7 +83,6 @@
     <string id="MatchesShort">Matchs</string>
     <string id="Save">Enregistrer</string>
     <string id="Discard">Supprimer</string>
-    <string id="DiscardAsk">Supprimer la session ?</string>
     <string id="NewMatchAsk">Finir ce match ?</string>
     <string id="No">Non, continuer</string>
     <string id="YesNewMatch">Oui, nouveau</string>
@@ -122,37 +93,28 @@
     <string id="NothingToRemove">aucun dans ce jeu</string>
 
     <!-- FIT -->
-    <string id="FitScore">Score</string>
     <string id="FitSetsUs">Sets gagnés</string>
     <string id="FitSetsThem">Sets perdus</string>
     <string id="FitPointsUs">Points gagnés</string>
     <string id="FitPointsThem">Points perdus</string>
     <string id="FitMatchesUs">Matchs gagnés</string>
     <string id="FitMatchesThem">Matchs perdus</string>
-    <string id="FitNoUnit"> </string>
     <string id="Animations">Effets</string>
-    <string id="On">Oui</string>
-    <string id="Off">Non</string>
     <string id="CourtUp">TERRAIN</string>
     <string id="SideRight">DROITE</string>
     <string id="SideLeft">GAUCHE</string>
     <string id="ReceiverPicks">Le relanceur choisit</string>
-    <string id="ServerPicks">Le serveur choisit le carré</string>
     <string id="SwitchBox">Changez de carré</string>
     <string id="WinBy2">2 PTS D'ÉCART</string>
     <string id="WhatsNew">Nouveautés</string>
     <string id="MomentumUp">DYNAMIQUE</string>
-    <string id="LongestRun">plus longue série</string>
-    <string id="Breaks">breaks</string>
+    <string id="LongestRun">série max</string>
     <string id="PerPoint">par point</string>
-    <string id="MatchTime">match</string>
     <string id="NoPointsYet">Aucun point</string>
     <string id="TooFast">Trop rapide</string>
     <string id="Rematch">Revanche</string>
-    <string id="ReplaceAsk">Supprimer la session en cours ?</string>
     <string id="KeepSession">Non, la garder</string>
     <string id="StartNew">Oui, nouvelle</string>
-    <string id="ServeHint">Qui sert en premier ?</string>
     <string id="WhatsNewBadge">NOUVEAU</string>
 
     <!-- serve picker: hint by input type, toast on START -->
@@ -161,11 +123,9 @@
 
     <!-- new keys for review 2 wave 2 (code switches to them later) -->
     <string id="PickBox">choix du carré</string>
-    <string id="SessionUp">SESSION</string>
     <string id="DiscardIt">Supprimer ?</string>
     <string id="SideR">D</string>
     <string id="SideL">G</string>
-    <string id="UpDown">UP / DOWN</string>
     <string id="HelpKeys">UP eux · DOWN nous · BACK annule</string>
     <string id="HelpTap">Touchez haut : eux · bas : nous</string>
     <string id="HoldMorePages">Maintenir UP : plus de pages</string>
@@ -173,7 +133,6 @@
     <string id="TryAgain">Réessayer</string>
     <string id="ExitKeep">Quitter, garder</string>
     <string id="Unfinished">Inachevé</string>
-    <string id="TapUp">TOUCHER</string>
 
     <!-- recording: tip before the first match, start menu -->
     <string id="WristTitle">Montre au poignet</string>
@@ -185,12 +144,12 @@
     <string id="RecordIsOff">Enreg. coupé</string>
     <string id="WatchClosed">Fermé par la montre</string>
     <string id="MatchSaved">Match enregistré</string>
+    <string id="ProSet">1 set, 9 jeux</string>
     <string id="OpenMatch">Match libre</string>
     <string id="EndSet">Terminer le set</string>
     <string id="SetEnded">Set terminé</string>
     <string id="UndoneSet">Annulé : fin du set</string>
     <string id="SilverPoint">SILVER POINT · décisif</string>
-    <string id="Silver2">Silver point</string>
     <string id="LastMatches">Derniers matchs</string>
     <string id="DeleteList">Effacer la liste</string>
     <string id="WonWord">Gagné</string>
@@ -198,9 +157,19 @@
     <string id="DrawWord">Égalité</string>
     <string id="OnServe">au service</string>
     <string id="OnReturn">en retour</string>
-    <string id="SideOut">side-out</string>
     <string id="AdvHow">Avantage : 2 pts</string>
     <string id="GoldenHow">Or : 1re égalité</string>
     <string id="SilverHow">Silver : 2e égalité</string>
     <string id="StarHow">Star : 3e égalité</string>
+    <string id="AskPartner">Qui de nous d'abord ?</string>
+    <string id="Me">Moi</string>
+    <string id="Mate">Mon partenaire</string>
+    <string id="SkipAsk">Passer</string>
+    <string id="SkipHow">ne plus demander</string>
+    <string id="OurServer">Notre serveur</string>
+    <string id="MeUp">MOI</string>
+    <string id="MateUp">PART</string>
+    <string id="ComebackUp">REMONTÉE !</string>
+    <string id="SavedUp">TOUJOURS LÀ !</string>
+    <string id="RunUp">$1$ D'AFFILÉE</string>
 </strings>

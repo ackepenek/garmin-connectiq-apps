@@ -1,23 +1,14 @@
 <strings>
-    <string id="AppName">Rally</string>
-    <string id="Padel">Padel</string>
-    <string id="Badminton">Badminton</string>
     <string id="Volleyball">Voleybol</string>
-    <string id="PadelUp">PADEL</string>
     <string id="BadmintonUp">BADMİNTON</string>
     <string id="VolleyballUp">VOLEYBOL</string>
     <string id="Tennis">Tenis</string>
-    <string id="Squash">Squash</string>
     <string id="TennisUp">TENİS</string>
-    <string id="SquashUp">SQUASH</string>
     <string id="Us">BİZ</string>
     <string id="Them">ONLAR</string>
 
     <!-- score screen -->
-    <string id="SetUp">SET</string>
     <string id="GameUp">OYUN</string>
-    <string id="MatchShort">M</string>
-    <string id="Set">Set</string>
     <string id="GameWord">Oyun</string>
     <string id="Now">şimdi</string>
     <string id="GamesSmall">oyun</string>
@@ -49,7 +40,7 @@
     <string id="SaveFailed">Kaydedilemedi</string>
     <string id="StorageFailed">Yedekleme başarısız</string>
     <string id="Saved">Kaydedildi</string>
-    <string id="AvgHr">ort. nabız</string>
+    <string id="AvgHr">Ø nabız</string>
     <string id="SummaryHint">Kapatmak için tuş</string>
 
     <!-- match over -->
@@ -65,7 +56,6 @@
     <string id="StatsUp">İSTATİSTİK</string>
     <string id="Time">süre</string>
     <string id="HeartRate">nabız</string>
-    <string id="Kcal">kcal</string>
     <string id="Points">sayı</string>
     <string id="PointsWon">kazanılan sayı</string>
     <string id="Percent">%$1$</string>
@@ -74,7 +64,7 @@
     <string id="Continue">Devam et</string>
     <string id="NewMatch">Yeni maç</string>
     <string id="StartMatch">Maçı başlat</string>
-    <string id="ThenServe">sonra: ilk servis kimde</string>
+    <string id="ThenServe">sonra: ilk servis</string>
     <string id="RuleDeuce">40-40'ta</string>
     <string id="Advantage2">Avantaj</string>
     <string id="Golden2">Altın sayı</string>
@@ -89,8 +79,6 @@
     <string id="SuperTb">10'luk süper tiebreak</string>
     <string id="SuperTbShort">süper TB</string>
     <string id="RuleLabels">Skor yazımı</string>
-    <string id="Labels0534">0-5-3-4</string>
-    <string id="Labels15">0-15-30-40</string>
     <string id="RulePoints">Sayı</string>
     <string id="P21">21 sayı</string>
     <string id="P15">15 sayı</string>
@@ -111,7 +99,6 @@
     <string id="MatchesShort">Maçlar</string>
     <string id="Save">Kaydet</string>
     <string id="Discard">Sil</string>
-    <string id="DiscardAsk">Tüm oturum silinsin mi?</string>
     <string id="NewMatchAsk">Bu maç bitsin mi?</string>
     <string id="No">Hayır, devam</string>
     <string id="YesNewMatch">Evet, yeni maç</string>
@@ -129,19 +116,14 @@
     <string id="FitPointsThem">Kaybedilen sayı</string>
     <string id="FitMatchesUs">Kazanılan maç</string>
     <string id="FitMatchesThem">Kaybedilen maç</string>
-    <string id="FitNoUnit"> </string>
     <string id="Animations">Efektler</string>
-    <string id="On">Açık</string>
-    <string id="Off">Kapalı</string>
     <string id="CourtUp">SAHA</string>
     <string id="SideRight">SAĞ</string>
     <string id="SideLeft">SOL</string>
     <string id="ReceiverPicks">Alıcı tarafı seçer</string>
-    <string id="ServerPicks">Servisçi kutuyu seçer</string>
     <string id="SwitchBox">Kutu değiştir</string>
     <string id="WinBy2">2 SAYI FARK</string>
     <string id="WhatsNew">Yenilikler</string>
-    <string id="MomentumUp">MOMENTUM</string>
     <string id="LongestRun">en uzun seri</string>
     <string id="Breaks">break</string>
     <string id="PerPoint">sayı başı</string>
@@ -149,10 +131,8 @@
     <string id="NoPointsYet">Henüz sayı yok</string>
     <string id="TooFast">Çok hızlı</string>
     <string id="Rematch">Rövanş</string>
-    <string id="ReplaceAsk">Bitmemiş oturum silinsin mi?</string>
     <string id="KeepSession">Hayır, kalsın</string>
     <string id="StartNew">Evet, yeni</string>
-    <string id="ServeHint">İlk servisi kim atacak?</string>
     <string id="WhatsNewBadge">YENİ</string>
 
     <!-- serve picker: hint by input type, toast on START -->
@@ -163,9 +143,6 @@
     <string id="PickBox">kutu seç</string>
     <string id="SessionUp">OTURUM</string>
     <string id="DiscardIt">Silinsin mi?</string>
-    <string id="SideR">R</string>
-    <string id="SideL">L</string>
-    <string id="UpDown">UP / DOWN</string>
     <string id="HelpKeys">UP onlar · DOWN biz · BACK geri al</string>
     <string id="HelpTap">Üste dokun: onlar · alta: biz</string>
     <string id="HoldMorePages">UP basılı tut: diğer sayfalar</string>
@@ -173,7 +150,6 @@
     <string id="TryAgain">Tekrar dene</string>
     <string id="ExitKeep">Çık, sonra devam et</string>
     <string id="Unfinished">Bitmedi</string>
-    <string id="TapUp">DOKUN</string>
 
     <!-- recording: tip before the first match, start menu -->
     <string id="WristTitle">Saati çıkarma</string>
@@ -185,6 +161,7 @@
     <string id="RecordIsOff">Kayıt kapalı</string>
     <string id="WatchClosed">Saat Rally'yi kapattı</string>
     <string id="MatchSaved">Maçın kayıtlı</string>
+    <string id="ProSet">9 oyunluk set</string>
     <string id="OpenMatch">Serbest maç</string>
     <string id="EndSet">Seti şimdi bitir</string>
     <string id="SetEnded">Set bitti</string>
@@ -203,4 +180,15 @@
     <string id="GoldenHow">Altın: 1. deuce</string>
     <string id="SilverHow">Gümüş: 2. deuce</string>
     <string id="StarHow">Yıldız: 3. deuce</string>
+    <string id="AskPartner">Bizden ilk kim?</string>
+    <string id="Me">Ben</string>
+    <string id="Mate">Partnerim</string>
+    <string id="SkipAsk">Geç</string>
+    <string id="SkipHow">bir daha sorma</string>
+    <string id="OurServer">Bizim servis</string>
+    <string id="MeUp">BEN</string>
+    <string id="MateUp">PART</string>
+    <string id="ComebackUp">GERİ DÖNÜŞ!</string>
+    <string id="SavedUp">MAÇ DEVAM!</string>
+    <string id="RunUp">ÜST ÜSTE $1$ SAYI</string>
 </strings>

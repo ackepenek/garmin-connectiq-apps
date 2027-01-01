@@ -113,18 +113,18 @@ class IntroView extends WatchUi.View {
             // Shadow grows as the ball comes down.
             var h = (groundY - (p[1] as Numeric)) / 260.0;
             dc.setColor(C_LINE, Graphics.COLOR_TRANSPARENT);
-            dc.fillEllipse(S(SX), S(groundY + 14), S(22 - 12 * h), S(5 - 3 * h));
+            fEll(dc, SX, groundY + 14, 22 - 12 * h, 5 - 3 * h);
             if (squash > 0.0 && _sport != SPORT_BADMINTON) {
                 // Squash on contact: a wider, flatter ball.
                 var by = toN(p[1] as Numeric) + 4;
                 var rx = toN(18 + 6 * squash);
                 var ry = toN(18 - 6 * squash);
                 dc.setColor(ballColor(_sport), Graphics.COLOR_TRANSPARENT);
-                dc.fillEllipse(S(SX), S(by), S(rx), S(ry));
+                fEll(dc, SX, by, rx, ry);
                 if (_sport == SPORT_SQUASH) {
                     // Black ball: the light rim, then the dark body in it.
                     dc.setColor(C_SQUASH_BALL, Graphics.COLOR_TRANSPARENT);
-                    dc.fillEllipse(S(SX), S(by), S(rx - 2), S(ry - 2));
+                    fEll(dc, SX, by, rx - 2, ry - 2);
                 }
             } else {
                 drawBall(dc, _sport, SX, p[1] as Numeric, 18, t * 6.0, PI_F / 2);
@@ -145,22 +145,21 @@ class IntroView extends WatchUi.View {
             for (var g = 4; g >= 1; g--) {
                 var eg = easeIn(clamp01(fly - g * 0.06));
                 dc.setColor(fade(accent, 0.3 + g * 0.15), Graphics.COLOR_TRANSPARENT);
-                dc.fillCircle(S(SX + 240 * eg), S(groundY - 30 - 300 * eg), S(14 - g * 2));
+                fCirc(dc, SX + 240 * eg, groundY - 30 - 300 * eg, 14 - g * 2);
             }
             drawBall(dc, _sport, x, y, 18 - 6 * e, 6.0 + fly * 10.0, -0.85);
             // Impact flash.
             var f = seg(fly, 0.0, 0.4);
             if (f < 1.0) {
                 dc.setColor(fade(C_WHITE, f), Graphics.COLOR_TRANSPARENT);
-                dc.setPenWidth(S(3));
+                pen(dc, 3);
                 for (var i = 0; i < 8; i++) {
                     var a = 2.0 * PI_F * i / 8;
                     var r0 = 22 + 30 * easeOut(f);
                     var r1 = r0 + 18 * (1.0 - f);
-                    dc.drawLine(S(SX + r0 * Math.cos(a)), S(groundY - 30 + r0 * Math.sin(a)),
-                        S(SX + r1 * Math.cos(a)), S(groundY - 30 + r1 * Math.sin(a)));
+                    dLine(dc, SX + r0 * Math.cos(a), groundY - 30 + r0 * Math.sin(a), SX + r1 * Math.cos(a), groundY - 30 + r1 * Math.sin(a));
                 }
-                dc.setPenWidth(S(1));
+                pen(dc, 1);
             }
         }
         // Letters pop in one by one.
@@ -174,18 +173,17 @@ class IntroView extends WatchUi.View {
             }
             var dy = toN(40 * (1.0 - easeBack(k)));
             dc.setColor(fade(mix(accent, C_WHITE, k), out), Graphics.COLOR_TRANSPARENT);
-            dc.drawText(S(x0 + i * gap), S(200 + dy), _font, word[i], Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            dText(dc, x0 + i * gap, 200 + dy, _font, word[i], Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         }
         // Underline grows from the center.
         var u = easeOut(seg(t, 0.78, 0.98));
         if (u > 0.0) {
             var w = toN(130 * u);
             dc.setColor(fade(accent, out), Graphics.COLOR_TRANSPARENT);
-            dc.fillRoundedRectangle(S(SX - w), S(246), S(w * 2), S(5), S(2));
+            fRound(dc, SX - w, 246, w * 2, 5, 2);
             var sk = 1.0 - u;
             dc.setColor(fade(C_SOFT, sk > out ? sk : out), Graphics.COLOR_TRANSPARENT);
-            dc.drawText(S(SX), S(282), Graphics.FONT_XTINY, "SCORE KEEPER",
-                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            dText(dc, SX, 282, Graphics.FONT_XTINY, "SCORE KEEPER", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         }
     }
 
