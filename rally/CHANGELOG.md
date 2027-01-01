@@ -1,6 +1,8 @@
 # Rally changelog
 
 ## Unreleased
+
+## 0.16.0
 - New win scenes for special moments: a comeback, a saved match point, a long run of points.
 - Every sport has one more win scene.
 - Padel and tennis doubles: say once who of you serves first, and the watch shows whose turn it is. You can skip it.
