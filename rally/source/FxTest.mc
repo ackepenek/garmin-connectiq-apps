@@ -345,10 +345,19 @@ function lastWinKeepsTheState(logger as Logger) as Boolean {
     return true;
 }
 
+// Every letter is 10 wide. The simulator on GitHub has no font files: it crashes when a test measures real text.
+(:test)
+class FixedDc {
+    function initialize() {
+    }
+    function getTextWidthInPixels(text as String, font as Graphics.FontType) as Number {
+        return text.length() * 10;
+    }
+}
+
 (:test)
 function longLinesLoseWholeParts(logger as Logger) as Boolean {
-    var bmp = Graphics.createBufferedBitmap({ :width => 100, :height => 40 });
-    var dc = (bmp.get() as BufferedBitmap).getDc();
+    var dc = new FixedDc() as Object as Graphics.Dc;
     var f = Graphics.FONT_XTINY;
     var a = "6-4 · 3-2";
     var b = a + " · 30-15";
